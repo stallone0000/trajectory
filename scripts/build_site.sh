@@ -19,6 +19,12 @@ if [[ -f mswea-projects.json ]]; then cp mswea-projects.json site.tmp/data/mswea
 # NetBench public task pages (scripts/netbench_tasks_export.py -> netbench-site/netbench-tasks-site.json).
 if [[ -f netbench-site/netbench-tasks-site.json ]]; then cp netbench-site/netbench-tasks-site.json site.tmp/data/; else echo '{"tasks": []}' > site.tmp/data/netbench-tasks-site.json; fi
 
+# Publish the independently exported 120-task matrix when its evaluation is complete.
+if [[ -f netbench-site/benchmark-120/index.html ]]; then
+  mkdir -p site.tmp/public/benchmark-120
+  cp netbench-site/benchmark-120/index.html site.tmp/public/benchmark-120/index.html
+fi
+
 # Deep links work on any static host: every client route gets its own copy of index.html.
 for route in public public/mswea public/benchmark public/tasks public/statistics public/search; do
   mkdir -p "site.tmp/$route" && cp site.tmp/index.html "site.tmp/$route/index.html"
