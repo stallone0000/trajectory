@@ -284,12 +284,12 @@ OVERVIEWS = {
 }
 
 
-def final_detail(task, directory, config, category):
+def final_detail(task, directory, config, category, review_path=None):
     detail = base_entry(task["id"], directory, config)
     meta = config.get("metadata", {})
-    status_file = ROOT / "authoring" / task["id"] / "C-STATUS.json"
+    status_file = review_path or ROOT / "authoring" / task["id"] / "C-STATUS.json"
     status = json.loads(status_file.read_text(encoding="utf-8")) if status_file.is_file() else {}
-    score = status.get("score")
+    score = status.get("score", status.get("quality_score"))
     description = task["title"]
     overview = task["kind"] == "overview"
     source = directory / "README.md"
@@ -301,7 +301,7 @@ def final_detail(task, directory, config, category):
         "description": description, "overview": overview, "instruction": task["statement"],
         "readme": scrub_prose(readme) if readme else description,
         "review": {"status": "Final CPU set", "score": score if type(score) is int and 0 <= score <= 100 else None,
-                   "formal": str(meta.get("formal_status", "not recorded")).replace("_", " ")},
+                   "formal": str(meta.get("formal_status", meta.get("formal_validation", "not recorded"))).replace("_", " ")},
         "files": [] if overview else collect_files(directory, False, public_index=True, security=task["category"] == "security"),
     })
     if overview:
@@ -327,6 +327,11 @@ def final_catalog(selection: pathlib.Path, details_dir=None):
         if not re.fullmatch(r"[0-9]+-[a-z0-9-]+", task_id):
             raise ValueError(f"unexpected task ID: {task_id}")
         directory = ROOT / "tasks" / task_id
+        if row.get("package"):
+            stage_root = ROOT / "authoring" / task_id
+            directory = (ROOT / row["package"]).resolve()
+            if not directory.is_relative_to(stage_root) or directory.name != "task":
+                raise ValueError(f"unexpected accepted task package for {task_id}")
         config = tomllib.loads((directory / "task.toml").read_text(encoding="utf-8"))
         if task_id in OVERVIEWS:
             title, statement = OVERVIEWS[task_id]
@@ -342,7 +347,12 @@ def final_catalog(selection: pathlib.Path, details_dir=None):
         task = {"id": task_id, "category": row["primary"], "title": title, "statement": statement, "kind": kind}
         tasks.append(task)
         if details_dir:
-            detail = final_detail(task, directory, config, categories[row["primary"]])
+            reviewed = None
+            if row.get("package") or not (ROOT / "authoring" / task_id / "C-STATUS.json").is_file():
+                evidence = (ROOT / row["evidence"]).resolve()
+                if evidence.is_relative_to(ROOT / "authoring" / task_id) and evidence.suffix == ".json":
+                    reviewed = evidence
+            detail = final_detail(task, directory, config, categories[row["primary"]], reviewed)
             (details_dir / f"{task_id}.json").write_text(
                 json.dumps(detail, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8",
             )

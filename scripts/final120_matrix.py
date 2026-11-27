@@ -26,6 +26,10 @@ PUBLIC_FAILURE_REASONS = {
     "output_limit_exhausted_at_registered_cap": "Output limit exhausted",
 }
 REPO = Path(__file__).resolve().parents[1]
+SUPPLEMENT_APPROVALS = {
+    ("178-express-backbone", "MiniMax-M3.1-Flash"): "d3b30ca0",
+    **{("70-localhost-tracking", model): "b6fdffbf" for model in MODELS},
+}
 WORKSPACE_CLOSEOUTS = {
     "179-cc-isolation": ("20261126T191301-179-cc-isolation-GLM-5.3-Flash-9f5949d11d", "6f2c93d4"),
     "351-atlas-backhaul-energy": ("20261126T194326-351-atlas-backhaul-energy-GLM-5.3-Flash-64e8dabbd0", "6f2c93d4"),
@@ -87,7 +91,7 @@ def historical_results(path, overlap):
     return result
 
 
-def new_results(eval_dir, task_ids, retested_previous):
+def new_results(eval_dir, task_ids, retested_previous, active_supplements):
     accepted = {}
     observed = {}
     context_attempts = Counter()
@@ -102,6 +106,8 @@ def new_results(eval_dir, task_ids, retested_previous):
         if status == "cancelled" and str(data.get("reason", "")).startswith("duplicate_retry_cancelled_"):
             continue
         key = (task, model)
+        if SUPPLEMENT_APPROVALS.get(key, "") == data.get("retest_approval") and status in {"running", "pass", "fail"}:
+            active_supplements.add(key)
         terminal = (data.get("agent") or {}).get("exit_status")
         finished = data.get("finished_at") or (data.get("started") or 0) + (data.get("elapsed_seconds") or 0)
         gradeable = terminal in {"Submitted", "TimeExceeded"} or authorized_workspace(path, data)
@@ -188,7 +194,10 @@ def matrix(eval_dir, final_csv, old_csv):
     for key in RETESTED_PREVIOUS:
         del results[key]
     reused = len(results)
-    results.update(new_results(eval_dir, task_ids - overlap - skipped.keys(), RETESTED_PREVIOUS))
+    active_supplements = set()
+    results.update(new_results(eval_dir, task_ids - overlap - skipped.keys(), RETESTED_PREVIOUS, active_supplements))
+    # An active or scored supplement supersedes only its specific prior disposition.
+    ungraded = {key: value for key, value in ungraded.items() if key not in active_supplements}
     if any(results.get(key, {}).get("status") in {"pass", "fail", "running"} for key in ungraded):
         raise ValueError("ungraded decision conflicts with a scored or active trial")
     results.update(ungraded)

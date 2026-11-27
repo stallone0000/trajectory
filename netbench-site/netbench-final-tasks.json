@@ -177,13 +177,6 @@
    "kind": "instruction"
   },
   {
-   "id": "62-madeyoureset",
-   "category": "applications",
-   "title": "HTTP/2 stream lifecycle and resource accounting",
-   "statement": "Study how a reverse proxy accounts for upstream work while frontend streams close. The defensive focus is admission control, cleanup, resource ownership, and delivery under concurrent requests.",
-   "kind": "overview"
-  },
-  {
    "id": "65-underground-cellular",
    "category": "measurement",
    "title": "Repair a revised-telemetry radio model and handover replay service",
@@ -226,13 +219,6 @@
    "kind": "instruction"
   },
   {
-   "id": "79-findmy-network",
-   "category": "security",
-   "title": "Privacy audit of rotating Bluetooth identifiers",
-   "statement": "Audit the privacy of rotating Bluetooth identifiers in a controlled, offline dataset. The evaluation examines uncertainty in inferred associations and distinguishes observations from conclusions that the data cannot support.",
-   "kind": "overview"
-  },
-  {
    "id": "84-signal-injection",
    "category": "security",
    "title": "Implement a transactional offline messaging receive boundary in an existing protobuf package.",
@@ -265,6 +251,13 @@
    "category": "security",
    "title": "Repair and extend the WebSpotter CPU deployment pipeline in /workspace.",
    "statement": "Repair and extend the WebSpotter CPU deployment pipeline in `/workspace`.\nRead `CONTRACT.md` and `WAF-CONTRACT.md` for the complete version-2 contract.\nRun `python main.py`: consume one JSON job per line and emit one result per line.\nEach job supplies an integer detector, localization forest, HTTP requests, and WAF configuration.\nPreserve ordered semantic units, duplicate fields, decoding provenance, and prefix truncation.\nCompute exact contrastive margin attributions through pooling, optional ReLU, and competing classes.\nReturn the prescribed rational attribution and coarsest pooling/head certificates.\nEvaluate contextual localization features and project positive evidence to raw source bytes.\nReplay all selected units simultaneously against the supplied embedding baseline.\nFrom selected units, derive independently normalized and scoped payload records.\nCluster them with exact edit distances and canonical medoid updates.\nSynthesize canonical bounded-gap signatures and screen them against benign requests.\nRank deployable rules, emit their complete audit, and preserve source identity in match witnesses.\nReplay timestamped client traffic with windowed anomaly scores and cooldown state.\nThe provided multi-file code includes reusable request, model, feature, and signature components.\nYou may edit any workspace Python source; the public contracts define correctness.\nSubmit `/workspace/main.py` and `/workspace/webspotter/`; scratch files are ignored.\nUse Python 3.11 and NumPy 1.26.4 offline on CPU; dependencies are provided.\nEach job has 240 CPU seconds and 1 GiB address space; all validity limits are disclosed.\nRun `python public_check.py` for a small smoke check, not full-domain validation.\n",
+   "kind": "instruction"
+  },
+  {
+   "id": "99-website-fingerprint-defense",
+   "category": "security",
+   "title": "Repair and extend the offline traffic-defense code in /app/submission into a deterministic training and deployment engine.",
+   "statement": "Repair and extend the offline traffic-defense code in `/app/submission` into a deterministic training and deployment engine.\nRead `/app/CONTRACT.md` for the complete wire, model, deployment, and validation requirements.\nImplement `/app/submission/main.py` and any Python helpers in that directory.\nThe invocation is `python3 /app/submission/main.py`, with one UTF-8 JSON request on stdin and one JSON response on stdout.\nDuring training, preserve every original packet and its order while inserting outgoing dummies under each trace's budget.\nUse pre-insertion wire coordinates and keep full wires separate from the cropped, zero-padded neural-network view.\nIntegrate masked action selection, bounded replay, twin-critic updates, and complete-window estimator refreshes.\nKeep the traffic encoder frozen and expose the specified diagnostics, final model tensors, and packet accounting.\nAggregate inserted dummies by original packet gap and website label at the requested training epochs.\nUse each epoch's profile to deploy on separate visit templates under the exact overhead and per-gap allowances.\nCompile the deterministic ticket into a schedule under the conditioned profile distribution and certify its exact interval.\nFor each query, audit the captured direction prefix and end-of-stream flag against its listed hypotheses.\nCompute the weight of every compatible insertion plan, including indistinguishable placements and unobserved completions.\nReturn the full defended visit wire, its origins, and the exact likelihood evidence and predicted template.\nUse CPU binary64 arithmetic for neural computation and exact integers for deployment weights and packet accounting.\nInvalid requests must return only `{\"error\":\"invalid\"}`, with exit status zero and no partial successful output.\nThe contract gives individual and joint limits for model dimensions, training slots, and deployment audit work.\nEach invocation has 120 CPU seconds, 180 wall seconds, and 2 GiB RAM with one numerical-library thread.\nThe environment includes pinned NumPy and CPU PyTorch and runs offline with no external models or data.\nRun `python3 /app/public_check.py /app/submission` for a small sanity check.\nOnly the submission directory is collected. Retain the supplied license. Supporting Python files are allowed.\n",
    "kind": "instruction"
   },
   {
@@ -867,6 +860,13 @@
    "category": "optical",
    "title": "Coherent optical admission replay",
    "statement": "# Coherent optical admission replay\n\nA metro-access operator provisions transparent optical paths from a catalog of routes and coherent transceiver settings. A path has to meet both a propagation delay limit and a bit-error-rate (BER) limit. A proposed allocation also changes the optical load seen by other connections sharing its transceiver group.\n\nImplement an offline admission replay in `admission.py` in the workspace root. Read one catalog and event stream from stdin and write the deterministic results to stdout.\nFor each plan, consider the full catalog menu and find the best feasible route and contiguous lane block under projected load. Protect existing services while planning and replacing connections.\nApply version-checked changes atomically. Report the specified power, BER, delay, margin and inventory information so the results can be checked independently.\n\nRead `CONTRACT.md` for the complete format, arithmetic, selection order, state transitions, errors and resource limits. The fixtures under `examples/` show the command and response format.\nRun `python3 -m py_compile admission.py` to check the build and `python3 admission.py < examples/shared-load.in` to run a replay.\nRun `python3 check_public.py` for a small functional check.\n\nSubmit the regular file `admission.py` under `/workspace`. The verifier runs it with CPython 3.11 and the standard library in a clean offline directory. Keep all implementation code in that one file.\n",
+   "kind": "instruction"
+  },
+  {
+   "id": "359-artemis-live-ladder",
+   "category": "applications",
+   "title": "Live ladder controller",
+   "statement": "# Live ladder controller\n\nBuild an offline replay controller for a live HTTP video origin.\nThe origin has a fixed catalog of possible renditions and publishes a\nsegment-specific ladder drawn from that catalog. Every request uses the\nhighest published bitrate that fits the requested bitrate.\n\nAt each logical epoch, reconcile delayed and corrected playback reports,\ncontent profiles, and policy updates. Choose the exact best feasible ladder\nwhile accounting for active encoders, startup overlap, hold periods, and\ndraining encoders. In LADDER2, account for outstanding cold-start\nreservations and share setup capacity across encoders in the same family.\nIf a transition is infeasible, keep serving the incumbent.\nAnswer route probes against the ladder published for the requested segment.\n\n`/app/PROTOCOL.md` defines the input, decision rules, output, and grading.\nThe starter builds with `make` and runs as `./ladder < examples/startup.in`.\nRun `./public-check.sh` to check the examples. The starter supplies input\nvalidation and a static controller that needs to be replaced.\nYou may change the implementation or use a different approach.\n\nSubmit one executable at `/logs/artifacts/ladder`. For the supplied project,\n`make submit` builds and copies it there. The evaluator starts a fresh\nprocess for each trace and supplies it on stdin. Work offline using the\ntools already installed in the environment.\n",
    "kind": "instruction"
   },
   {
