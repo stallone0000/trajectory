@@ -19,6 +19,7 @@ if [[ -f mswea-projects.json ]]; then cp mswea-projects.json site.tmp/data/mswea
 # NetBench public task pages (scripts/netbench_tasks_export.py -> netbench-site/netbench-tasks-site.json).
 if [[ -f netbench-site/netbench-tasks-site.json ]]; then cp netbench-site/netbench-tasks-site.json site.tmp/data/; else echo '{"tasks": []}' > site.tmp/data/netbench-tasks-site.json; fi
 if [[ -f netbench-site/netbench-final-tasks.json ]]; then cp netbench-site/netbench-final-tasks.json site.tmp/data/; fi
+if [[ -d netbench-site/netbench-final ]]; then cp -R netbench-site/netbench-final site.tmp/data/; fi
 
 # Publish the finalized matrix data for the shared benchmark page.
 if [[ -f netbench-site/benchmark-120.json ]]; then

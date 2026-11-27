@@ -179,9 +179,9 @@
   {
    "id": "62-madeyoureset",
    "category": "applications",
-   "title": "Implement the missing offline reverse-proxy replay engine in /workspace.",
-   "statement": "Implement the missing offline reverse-proxy replay engine in `/workspace`.\nRead `PROTOCOL.md` for the complete contract, schemas and execution limits.\nAn HTTP/2 reset frees a frontend stream while shared upstream work may persist.\nReconstruct stream admission, control frames, upstream leases and delivery.\nRequests fan out to keys and share live generations or unexpired cache entries.\nPurges, delayed cancellation and physical aborts can overlap generations.\nCompleted responses require explicit writes and both HTTP/2 send windows.\nReturn exact event snapshots, frame records, ownership ledgers and metrics.\nImplement `submission.Replay(model.Input) (model.Result, error)` in Go.\nOnly flat non-test `.go` files in `/workspace/submission/` are submitted.\nThe fixed CLI handles bounded JSON Lines parsing and real frame construction.\nUse its supplied types and the vendored offline dependencies; do not change it.\nGo 1.23.4 and Python 3.11.14 are installed; no network or hardware is needed.\nBuild with `./build.sh`; the executable is `./bin/replay` and uses stdin/stdout.\nRun `python3 sanity.py` for the public examples; the starter should fail.\nThe scored worker allows Go runtime threads but denies child processes.\nAll whole-batch, parser, CPU, memory, file and syscall limits are public.\n",
-   "kind": "instruction"
+   "title": "HTTP/2 stream lifecycle and resource accounting",
+   "statement": "Study how a reverse proxy accounts for upstream work while frontend streams close. The defensive focus is admission control, cleanup, resource ownership, and delivery under concurrent requests.",
+   "kind": "overview"
   },
   {
    "id": "65-underground-cellular",

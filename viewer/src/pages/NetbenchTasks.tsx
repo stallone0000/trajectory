@@ -25,6 +25,7 @@ interface TaskFile {
 	vendored?: boolean;
 	large?: boolean;
 	count?: number;
+	metadataOnly?: boolean;
 }
 export interface NetbenchTask {
 	id: string;
@@ -44,6 +45,7 @@ export interface NetbenchTask {
 	readme: string;
 	instruction: string;
 	files: TaskFile[];
+	overview?: boolean;
 }
 interface SiteData {
 	benchmark: string;
@@ -237,7 +239,9 @@ function FilesTab({ task }: { task: NetbenchTask }) {
 								? `${file.path} (${fmtBytes(file.size)}) is part of vendored upstream code; its content is not reproduced on this preview page (it is in the full release repository).`
 								: file.large
 									? `${file.path} is larger than 1 MB (${fmtBytes(file.size)}); only its presence is shown here (full content is in the release repository).`
-									: `${file.path} is a binary file (${fmtBytes(file.size)}).`}
+							: file.metadataOnly
+								? `${file.path} (${fmtBytes(file.size)}) is listed for reference.`
+								: `${file.path} is a binary file (${fmtBytes(file.size)}).`}
 					</div>
 				)}
 			</div>
@@ -270,28 +274,35 @@ export function NetbenchTaskPage() {
 	const { id } = useParams();
 	const [params] = useSearchParams();
 	const archive = <EarlierTaskDetail />;
-	return params.get("collection") === "archive" ? archive : <FinalTaskDetail id={id} archive={archive} />;
+	return params.get("collection") === "archive" ? archive : <FinalTaskDetail id={id} archive={archive}
+		render={(task, category) => <TaskDetails key={task.id} task={task} category={category} />} />;
 }
 
 function EarlierTaskDetail() {
 	const { id } = useParams();
 	const data = useNetbench();
-	const [params, setParams] = useSearchParams();
-	const tab = (params.get("tab") as Tab) || "readme";
 	const task = data?.tasks.find((t) => t.id === id);
 	if (data === undefined) return <Page><div role="status" className="text-muted">Loading task…</div></Page>;
 	if (!task) return <Page><EmptyState title="Task not found"><Link to="/tasks" className="underline">All tasks</Link></EmptyState></Page>;
+	return <TaskDetails key={task.id} task={task} />;
+}
+
+function TaskDetails({ task, category }: { task: NetbenchTask; category?: string }) {
+	const [params, setParams] = useSearchParams();
+	const tab = TABS.some((item) => item.id === params.get("tab")) ? params.get("tab") as Tab : "readme";
 	return (
 		<Page className="pb-16">
 			<div className="text-[13px] text-muted">
-				<Link to="/tasks?collection=archive" className="hover:underline">Earlier task catalog</Link> / {task.slug}
+				<Link to={category ? `/tasks?category=${category}` : "/tasks?collection=archive"} className="hover:underline">
+					{category ? task.category : "Earlier task catalog"}
+				</Link> / {task.slug}
 			</div>
 			<PageTitle>netbench / {task.slug}{isLegacy(task) ? " (legacy v1)" : ""}</PageTitle>
 			<p className="mt-2 max-w-[820px] text-[15px] leading-[1.55]">{task.description}</p>
 			<div className="mt-3 flex flex-wrap items-center gap-2"><StatusPill task={task} /><Tags task={task} /></div>
-			<div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
+			{!task.overview && <div className="mt-4 grid gap-6 lg:grid-cols-[minmax(0,1fr)_380px]">
 				<CopyCommand text={runCommand(task)} />
-			</div>
+			</div>}
 			<div className="mt-5"><Facts task={task} /></div>
 			<div role="tablist" className="mt-7 flex gap-5 border-b border-line text-[14px]">
 				{TABS.map((t) => (
@@ -308,7 +319,7 @@ function EarlierTaskDetail() {
 						}}
 						className={cx("-mb-px border-b-2 pb-2", tab === t.id ? "border-ink font-medium" : "border-transparent text-muted hover:text-ink")}
 					>
-						{t.label}
+						{task.overview && t.id === "instruction" ? "Overview" : t.label}
 					</button>
 				))}
 			</div>
@@ -316,11 +327,11 @@ function EarlierTaskDetail() {
 				{tab === "readme" && (task.readme ? <Markdown text={task.readme} /> : <EmptyState title="No README" />)}
 				{tab === "instruction" && (
 					<>
-						<div className="mb-2 font-mono text-[12.5px] text-muted">instruction.md</div>
+						{!task.overview && <div className="mb-2 font-mono text-[12.5px] text-muted">instruction.md</div>}
 						<Markdown text={task.instruction} />
 					</>
 				)}
-				{tab === "files" && <FilesTab task={task} />}
+				{tab === "files" && (task.files.length ? <FilesTab task={task} /> : <EmptyState title="Public overview" />)}
 			</div>
 		</Page>
 	);

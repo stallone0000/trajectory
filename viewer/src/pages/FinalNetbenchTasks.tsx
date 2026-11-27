@@ -1,11 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
-import { Markdown } from "../components/Markdown";
 import { PikaLink as Link } from "../components/PikaLink";
 import { Icon } from "../components/icons";
-import { cx, EmptyState, Page, PageTitle, Pill } from "../components/ui";
+import { cx, EmptyState, Page, PageTitle } from "../components/ui";
 import { readBasePath, withBase } from "../lib/base";
+import type { NetbenchTask } from "./NetbenchTasks";
 
 interface FinalTask {
 	id: string;
@@ -129,33 +129,32 @@ export function FinalTaskCatalog() {
 	);
 }
 
-export function FinalTaskDetail({ id, archive }: { id: string | undefined; archive: ReactNode }) {
+export function FinalTaskDetail({ id, archive, render }: {
+	id: string | undefined;
+	archive: ReactNode;
+	render: (task: NetbenchTask, category: string) => ReactNode;
+}) {
 	const catalog = useCatalog();
+	const task = catalog.data?.tasks.find((entry) => entry.id === id);
+	const detail = useQuery({
+		queryKey: ["netbench-final-task", task?.id],
+		enabled: !!task,
+		queryFn: async ({ signal }): Promise<NetbenchTask> => {
+			if (!task) throw new Error("Task is missing from the final set");
+			const path = `data/netbench-final/${encodeURIComponent(task.id)}.json`;
+			const response = await fetch(withBase(readBasePath(), path), { signal });
+			if (!response.ok) throw new Error("Could not load task information");
+			return response.json();
+		},
+	});
 	if (catalog.isPending) return <Page><p role="status" className="text-muted">Loading task…</p></Page>;
 	if (!catalog.data) return <Page><EmptyState title="Could not load task">
 		<button type="button" className="underline" onClick={() => void catalog.refetch()}>Try again</button>
 	</EmptyState></Page>;
-	const task = catalog.data.tasks.find((entry) => entry.id === id);
 	if (!task) return archive;
-	const category = catalog.data.categories.find((entry) => entry.id === task.category);
-	const heading = `# ${task.title}\n`;
-	const body = task.statement.startsWith(heading) ? task.statement.slice(heading.length) : task.statement;
-	return (
-		<Page className="pb-16">
-			<div className="mb-3 flex flex-wrap items-center gap-2 text-[13px] text-muted">
-				<Link to="/tasks" className="hover:text-ink hover:underline">NetBench tasks</Link>
-				{category && <><span aria-hidden="true">/</span>
-					<Link to={`/tasks?category=${category.id}`} className="hover:text-ink hover:underline">{category.label}</Link>
-				</>}
-			</div>
-			<header className="max-w-[860px] rounded-xl border border-line bg-soft p-5 sm:p-7">
-				<p className="mb-2 break-words font-mono text-[12px] text-muted">{task.id}</p>
-				<PageTitle>{task.title}</PageTitle>
-				<div className="mt-3"><Pill>{task.kind === "instruction" ? "Original instruction" : "Task overview"}</Pill></div>
-			</header>
-			<article className="mt-6 max-w-[860px] rounded-xl border border-line bg-page p-5 sm:p-7">
-				<Markdown text={body} />
-			</article>
-		</Page>
-	);
+	if (detail.isPending) return <Page><p role="status" className="text-muted">Loading task information…</p></Page>;
+	if (!detail.data) return <Page><EmptyState title="Could not load task information">
+		<button type="button" className="underline" onClick={() => void detail.refetch()}>Try again</button>
+	</EmptyState></Page>;
+	return render(detail.data, task.category);
 }

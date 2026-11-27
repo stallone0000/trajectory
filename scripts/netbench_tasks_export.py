@@ -85,10 +85,17 @@ def scrub_prose(text: str) -> str:
     return "\n".join(out) + "\n"
 
 
-def collect_files(d: pathlib.Path, legacy: bool):
+PRIVATE_TEXT = re.compile(
+    r"-----BEGIN (?:(?:RSA|EC|OPENSSH) )?PRIVATE KEY|(?:ghp_|sk-)[A-Za-z0-9_-]{20,}|"
+    r"/root/|/share/network-agent-benchmark|/home/sql/|\x00",
+    re.I,
+)
+
+
+def collect_files(d: pathlib.Path, legacy: bool, *, public_index=False, security=False):
     """Every public file is listed with its size. Text files up to 1 MB are shown in full; files over 1 MB, binaries and
     files inside large vendored upstream directories get a placeholder (the full release repository has them)."""
-    allp = [p for p in sorted(d.rglob("*")) if p.is_file() and not (SKIP_PARTS & set(p.parts))]
+    allp = [p for p in sorted(d.rglob("*")) if not p.is_symlink() and p.is_file() and not (SKIP_PARTS & set(p.parts))]
     rels = [p.relative_to(d).as_posix() for p in allp]
     counts = {}
     for r in rels:
@@ -119,18 +126,22 @@ def collect_files(d: pathlib.Path, legacy: bool):
             entry["vendored"] = True
         elif size > MAX_FILE_CONTENT:
             entry["large"] = True
+        elif public_index and security and rel.startswith("environment/") and not rel.endswith((".md", "Dockerfile")):
+            entry["metadataOnly"] = True
         else:
             c = text_or_none(p)
             if c is None:
                 entry["binary"] = True
             elif len(c) > budget:
                 entry["large"] = True
+            elif public_index and PRIVATE_TEXT.search(c):
+                entry["metadataOnly"] = True
             else:
                 if rel == "task.toml":
                     c = scrub_toml(c)
-                elif rel.endswith((".md", ".txt")):
+                elif rel.endswith((".md", ".txt")) and not (public_index and rel == "instruction.md"):
                     c = scrub_prose(c)
-                else:
+                elif not rel.endswith((".md", ".txt")):
                     c = "\n".join(l for l in c.splitlines() if not re.search(r"(?i)arxiv\.org|doi\.org|usenix\.org|dl\.acm", l)) + "\n"
                 entry["content"] = c; budget -= len(c)
         entries[rel] = entry
@@ -258,7 +269,47 @@ def legacy_entry(tid: str, scores):
     return e
 
 
-def final_catalog(selection: pathlib.Path):
+OVERVIEWS = {
+    "62-madeyoureset": (
+        "HTTP/2 stream lifecycle and resource accounting",
+        "Study how a reverse proxy accounts for upstream work while frontend streams close. "
+        "The defensive focus is admission control, cleanup, resource ownership, and delivery under concurrent requests.",
+    ),
+    "79-findmy-network": (
+        "Privacy audit of rotating Bluetooth identifiers",
+        "Audit the privacy of rotating Bluetooth identifiers in a controlled, offline dataset. "
+        "The evaluation examines uncertainty in inferred associations and distinguishes observations "
+        "from conclusions that the data cannot support.",
+    ),
+}
+
+
+def final_detail(task, directory, config, category):
+    detail = base_entry(task["id"], directory, config)
+    meta = config.get("metadata", {})
+    status_file = ROOT / "authoring" / task["id"] / "C-STATUS.json"
+    status = json.loads(status_file.read_text(encoding="utf-8")) if status_file.is_file() else {}
+    score = status.get("score")
+    description = task["title"]
+    overview = task["kind"] == "overview"
+    source = directory / "README.md"
+    readme = text_or_none(source) if source.is_file() and not source.is_symlink() and not overview else None
+    if readme and PRIVATE_TEXT.search(readme):
+        readme = None
+    detail.update({
+        "slug": task["id"], "version": "current", "category": category, "hardware": "CPU",
+        "description": description, "overview": overview, "instruction": task["statement"],
+        "readme": scrub_prose(readme) if readme else description,
+        "review": {"status": "Final CPU set", "score": score if type(score) is int and 0 <= score <= 100 else None,
+                   "formal": str(meta.get("formal_status", "not recorded")).replace("_", " ")},
+        "files": [] if overview else collect_files(directory, False, public_index=True, security=task["category"] == "security"),
+    })
+    if overview:
+        detail["keywords"] = []
+    return detail
+
+
+def final_catalog(selection: pathlib.Path, details_dir=None):
     """Export the final CPU task statements and their authoritative category labels."""
     with selection.open(newline="", encoding="utf-8") as stream:
         rows = [row for row in csv.DictReader(stream) if row["selected"].lower() == "true"]
@@ -276,33 +327,37 @@ def final_catalog(selection: pathlib.Path):
         if not re.fullmatch(r"[0-9]+-[a-z0-9-]+", task_id):
             raise ValueError(f"unexpected task ID: {task_id}")
         directory = ROOT / "tasks" / task_id
-        if task_id == "79-findmy-network":
-            title = "Privacy audit of rotating Bluetooth identifiers"
-            statement = (
-                "Audit the privacy of rotating Bluetooth identifiers in a controlled, offline dataset. "
-                "The evaluation examines uncertainty in inferred associations and distinguishes observations "
-                "from conclusions that the data cannot support."
-            )
+        config = tomllib.loads((directory / "task.toml").read_text(encoding="utf-8"))
+        if task_id in OVERVIEWS:
+            title, statement = OVERVIEWS[task_id]
             kind = "overview"
         else:
             statement = (directory / "instruction.md").read_text(encoding="utf-8")
             if not statement.strip():
                 raise ValueError(f"task statement is empty: {task_id}")
-            config = tomllib.loads((directory / "task.toml").read_text(encoding="utf-8"))
             heading = next(line for line in statement.splitlines() if line.strip()).strip()
             title = (heading[2:] if heading.startswith("# ") else config.get("task", {}).get("description") or heading)
             title = " ".join(title.replace("`", "").split())
             kind = "instruction"
-        tasks.append({"id": task_id, "category": row["primary"], "title": title, "statement": statement, "kind": kind})
+        task = {"id": task_id, "category": row["primary"], "title": title, "statement": statement, "kind": kind}
+        tasks.append(task)
+        if details_dir:
+            detail = final_detail(task, directory, config, categories[row["primary"]])
+            (details_dir / f"{task_id}.json").write_text(
+                json.dumps(detail, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8",
+            )
     return {"categories": [{"id": category, "label": label} for category, label in categories.items()], "tasks": tasks}
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--final-csv", type=pathlib.Path, help="export the selected CPU task statements")
+    parser.add_argument("--details-dir", type=pathlib.Path, help="write the public detail files for the selected set")
     args = parser.parse_args()
     if args.final_csv:
-        json.dump(final_catalog(args.final_csv), sys.stdout, ensure_ascii=False, indent=1)
+        if args.details_dir:
+            args.details_dir.mkdir(parents=True, exist_ok=True)
+        json.dump(final_catalog(args.final_csv, args.details_dir), sys.stdout, ensure_ascii=False, indent=1)
         print()
         return
     tasks = []
