@@ -13,6 +13,7 @@ import { Markdown } from "../components/Markdown";
 import { Icon } from "../components/icons";
 import { cx, EmptyState, Page, PageTitle, Pill } from "../components/ui";
 import { readBasePath, withBase } from "../lib/base";
+import { FinalTaskCatalog, FinalTaskDetail } from "./FinalNetbenchTasks";
 
 interface TaskFile {
 	path: string;
@@ -90,6 +91,11 @@ function Tags({ task }: { task: NetbenchTask }) {
 }
 
 export function NetbenchTasksPage() {
+	const [params] = useSearchParams();
+	return params.get("collection") === "archive" ? <EarlierTasksPage /> : <FinalTaskCatalog />;
+}
+
+function EarlierTasksPage() {
 	const data = useNetbench();
 	const [query, setQuery] = useState("");
 	const tasks = useMemo(() => {
@@ -100,7 +106,8 @@ export function NetbenchTasksPage() {
 	return (
 		<Page className="pb-16">
 			<div className="text-[13px] text-muted">Datasets / netbench</div>
-			<PageTitle>netbench / tasks</PageTitle>
+			<PageTitle>Earlier task catalog</PageTitle>
+			<Link to="/tasks" className="mt-2 inline-block text-[13px] underline underline-offset-4">Final 120 tasks</Link>
 			<p className="mt-2 max-w-[760px] text-[14px] leading-[1.6] text-muted">
 				Network-research agent tasks. Each task was authored, given an
 				independent grader, reviewed by a separate agent, and must defeat a gpt-6-luna (high) baseline in at least one of two
@@ -135,7 +142,7 @@ export function NetbenchTasksPage() {
 							{tasks.map((t) => (
 								<tr key={t.id} className="border-b border-line align-top hover:bg-hover">
 									<td className="py-3 pr-4 font-medium whitespace-nowrap">
-										<Link to={`/tasks/${t.id}`} className="hover:underline">{t.slug}</Link>
+										<Link to={`/tasks/${t.id}?collection=archive`} className="hover:underline">{t.slug}</Link>
 									</td>
 									<td className="py-3 pr-4 leading-[1.5]">
 										{t.description}
@@ -261,6 +268,13 @@ function Facts({ task }: { task: NetbenchTask }) {
 
 export function NetbenchTaskPage() {
 	const { id } = useParams();
+	const [params] = useSearchParams();
+	const archive = <EarlierTaskDetail />;
+	return params.get("collection") === "archive" ? archive : <FinalTaskDetail id={id} archive={archive} />;
+}
+
+function EarlierTaskDetail() {
+	const { id } = useParams();
 	const data = useNetbench();
 	const [params, setParams] = useSearchParams();
 	const tab = (params.get("tab") as Tab) || "readme";
@@ -270,7 +284,7 @@ export function NetbenchTaskPage() {
 	return (
 		<Page className="pb-16">
 			<div className="text-[13px] text-muted">
-				<Link to="/tasks" className="hover:underline">Tasks</Link> / netbench / {task.slug}
+				<Link to="/tasks?collection=archive" className="hover:underline">Earlier task catalog</Link> / {task.slug}
 			</div>
 			<PageTitle>netbench / {task.slug}{isLegacy(task) ? " (legacy v1)" : ""}</PageTitle>
 			<p className="mt-2 max-w-[820px] text-[15px] leading-[1.55]">{task.description}</p>
@@ -286,7 +300,12 @@ export function NetbenchTaskPage() {
 						role="tab"
 						type="button"
 						aria-selected={tab === t.id}
-						onClick={() => setParams(t.id === "readme" ? {} : { tab: t.id }, { replace: true })}
+						onClick={() => {
+							const next = new URLSearchParams(params);
+							if (t.id === "readme") next.delete("tab");
+							else next.set("tab", t.id);
+							setParams(next, { replace: true });
+						}}
 						className={cx("-mb-px border-b-2 pb-2", tab === t.id ? "border-ink font-medium" : "border-transparent text-muted hover:text-ink")}
 					>
 						{t.label}

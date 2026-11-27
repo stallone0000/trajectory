@@ -18,6 +18,7 @@ if [[ -f mswea-projects.json ]]; then cp mswea-projects.json site.tmp/data/mswea
 
 # NetBench public task pages (scripts/netbench_tasks_export.py -> netbench-site/netbench-tasks-site.json).
 if [[ -f netbench-site/netbench-tasks-site.json ]]; then cp netbench-site/netbench-tasks-site.json site.tmp/data/; else echo '{"tasks": []}' > site.tmp/data/netbench-tasks-site.json; fi
+if [[ -f netbench-site/netbench-final-tasks.json ]]; then cp netbench-site/netbench-final-tasks.json site.tmp/data/; fi
 
 # Publish the finalized matrix data for the shared benchmark page.
 if [[ -f netbench-site/benchmark-120.json ]]; then
@@ -39,10 +40,13 @@ PY
 python3 -I - <<PY
 import json, pathlib, shutil
 root = pathlib.Path("site.tmp")
-for t in json.loads((root / "data/netbench-tasks-site.json").read_text()).get("tasks", []):
-    d = root / "public/tasks" / t["id"]
-    d.mkdir(parents=True, exist_ok=True)
-    shutil.copy(root / "index.html", d / "index.html")
+for catalog in ("netbench-tasks-site.json", "netbench-final-tasks.json"):
+    path = root / "data" / catalog
+    if path.is_file():
+        for t in json.loads(path.read_text()).get("tasks", []):
+            d = root / "public/tasks" / t["id"]
+            d.mkdir(parents=True, exist_ok=True)
+            shutil.copy(root / "index.html", d / "index.html")
 PY
 cp viewer/LICENSE-pika site.tmp/LICENSE-pika.txt
 rm -rf site && mv site.tmp site
