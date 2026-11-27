@@ -222,19 +222,41 @@ def matrix(eval_dir, final_csv, old_csv):
     }
 
 
+def public_snapshot(data):
+    """Project unfinished outcomes into the public viewer's unscored cells."""
+    descriptions = {
+        "running": "Evaluation in progress",
+        "pending": "Awaiting evaluation",
+        "scoring_pending": "Awaiting scoring",
+        "pending_decision": "Awaiting a scoring decision",
+        "review_required": "Awaiting review of the evaluation failure",
+        "infrastructure_error": "Evaluation ended without a score",
+        "cancelled": "Evaluation cancelled",
+    }
+    for row in data["tasks"]:
+        for cell in row["cells"].values():
+            if cell["status"] in descriptions:
+                cell["reason"] = cell.get("reason") or descriptions[cell["status"]]
+                cell["status"] = "ungraded"
+    data["ungraded"] = sum(cell["status"] == "ungraded" for row in data["tasks"] for cell in row["cells"].values())
+    return data
+
+
 def main():
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("--evaluation", type=Path, required=True)
     cli.add_argument("--final-csv", type=Path, required=True)
     cli.add_argument("--previous-csv", type=Path, required=True)
     cli.add_argument("--output", type=Path, required=True)
-    cli.add_argument("--format", choices=("html", "json"), default="html")
+    cli.add_argument("--format", choices=("html", "json", "public-json"), default="html")
     cli.add_argument("--preview", action="store_true", help="include the current state of incomplete evaluations")
     args = cli.parse_args()
     data = matrix(args.evaluation, args.final_csv, args.previous_csv)
     recorded = data["scored"] + data["ungraded"]
     if not args.preview and recorded != data["eligible"]:
         cli.error(f"only {recorded}/{data['eligible']} eligible combinations have final outcomes")
+    if args.format == "public-json":
+        data = public_snapshot(data)
     payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     rendered = payload + "\n"
     if args.format == "html":
