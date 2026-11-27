@@ -6,7 +6,7 @@
  * average). The task × model grid uses status colour plus a ✓/✗ glyph (never colour alone), validated for colour-vision
  * deficiency in light and dark mode.
  */
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { PikaLink as Link } from "../components/PikaLink";
 import { ModelName } from "../components/ModelName";
@@ -36,6 +36,63 @@ const bare = (model: string) => model.split("/").pop() ?? model;
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 
 export function BenchmarkPage() {
+	const [params, setParams] = useSearchParams();
+	const showFinal = params.get("set") === "120";
+
+	function selectBenchmark(final: boolean) {
+		if (final === showFinal) return;
+		const next = new URLSearchParams(params);
+		if (final) next.set("set", "120");
+		else next.delete("set");
+		setParams(next);
+	}
+
+	return (
+		<Page className="pb-24">
+			<PageTitle>Benchmark</PageTitle>
+			<div className="mt-4 flex flex-wrap gap-1.5 text-[13px]" role="group" aria-label="Benchmark size">
+				{[false, true].map((final) => (
+					<button
+						key={String(final)}
+						type="button"
+						aria-pressed={showFinal === final}
+						onClick={() => selectBenchmark(final)}
+						className={cx("h-8 rounded-sm border px-3", showFinal === final ? "border-ink bg-ink text-page" : "border-line hover:bg-hover")}
+					>
+						{final ? "120 tasks" : "20 tasks"}
+					</button>
+				))}
+			</div>
+			{showFinal ? <FinalBenchmarkResults /> : <OriginalBenchmarkResults />}
+		</Page>
+	);
+}
+
+function FinalBenchmarkResults() {
+	const [height, setHeight] = useState(720);
+	const observer = useRef<ResizeObserver | null>(null);
+	useEffect(() => () => observer.current?.disconnect(), []);
+
+	return (
+		<iframe
+			title="NetBench 120-task results"
+			src="/public/benchmark-120/?embedded=1"
+			className="mt-5 block w-full border-0"
+			style={{ height }}
+			onLoad={(event) => {
+				observer.current?.disconnect();
+				const content = event.currentTarget.contentDocument?.querySelector("main");
+				if (!content) return;
+				const resize = () => setHeight(Math.ceil(content.getBoundingClientRect().height));
+				observer.current = new ResizeObserver(resize);
+				observer.current.observe(content);
+				resize();
+			}}
+		/>
+	);
+}
+
+function OriginalBenchmarkResults() {
 	const data = useMsweaData();
 	const [params, setParams] = useSearchParams();
 	const [hover, setHover] = useState<Cell>();
@@ -76,20 +133,14 @@ export function BenchmarkPage() {
 	}, [data, project]);
 
 	if (data && !rows.length) {
-		return (
-			<Page className="pb-24">
-				<PageTitle>Benchmark</PageTitle>
-				<EmptyState title="No benchmark results">No translated benchmark runs are published yet.</EmptyState>
-			</Page>
-		);
+		return <EmptyState title="No benchmark results">No translated benchmark runs are published yet.</EmptyState>;
 	}
 	const trajectories = rows.reduce((a, r) => a + r.total, 0);
 	const solved = rows.reduce((a, r) => a + r.solved, 0);
 	const brief = (task: string) => data?.tasks.get(task);
 
 	return (
-		<Page className="pb-24">
-			<PageTitle>Benchmark</PageTitle>
+		<>
 			<p className="mt-3 max-w-[860px] text-[14px] leading-[1.6] text-muted">
 				<span className="text-ink">{project}</span>: {tasks.length} networking tasks, each attempted once by every model with the
 				mini-swe-agent harness and checked by a hidden verifier. Models are ranked by tasks solved; models with the same
@@ -283,6 +334,6 @@ export function BenchmarkPage() {
 					"Hover or focus a cell to see that trajectory's figures; click it to open the trajectory."
 				)}
 			</div>
-		</Page>
+		</>
 	);
 }
