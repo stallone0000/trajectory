@@ -69,6 +69,7 @@ export function AppRoutes() {
 				<Route index element={<SessionListPage />} />
 				<Route path="mswea" element={<SessionListPage source="mswea" />} />
 				<Route path="benchmark" element={<BenchmarkPage />} />
+				<Route path="benchmark-120" element={<Navigate to="/public/benchmark?set=120" replace />} />
 				<Route path="tasks" element={<NetbenchTasksPage />} />
 				<Route path="tasks/:id" element={<NetbenchTaskPage />} />
 				<Route path="s/:id" element={<Suspense fallback={<SessionPageLoading />}><SessionViewPage /></Suspense>} />

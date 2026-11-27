@@ -219,15 +219,18 @@ def main():
     cli.add_argument("--final-csv", type=Path, required=True)
     cli.add_argument("--previous-csv", type=Path, required=True)
     cli.add_argument("--output", type=Path, required=True)
+    cli.add_argument("--format", choices=("html", "json"), default="html")
     cli.add_argument("--preview", action="store_true", help="include the current state of incomplete evaluations")
     args = cli.parse_args()
     data = matrix(args.evaluation, args.final_csv, args.previous_csv)
     recorded = data["scored"] + data["ungraded"]
     if not args.preview and recorded != data["eligible"]:
         cli.error(f"only {recorded}/{data['eligible']} eligible combinations have final outcomes")
-    template = (REPO / "netbench-site/benchmark-120.html").read_text(encoding="utf-8")
-    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")
-    rendered = template.replace("/*BENCHMARK_DATA*/null", payload)
+    payload = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    rendered = payload + "\n"
+    if args.format == "html":
+        template = (REPO / "netbench-site/benchmark-120.html").read_text(encoding="utf-8")
+        rendered = template.replace("/*BENCHMARK_DATA*/null", payload.replace("<", "\\u003c"))
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=args.output.parent, delete=False) as stream:
         stream.write(rendered)

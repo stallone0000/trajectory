@@ -36,19 +36,11 @@ td[data-status=running],td[data-status=infrastructure_error],td[data-status=revi
 td[data-status=pending],td[data-status=skipped],td[data-status=ungraded],td[data-status=cancelled]{color:var(--muted)}
 #foot{margin-top:13px}
 @media(max-width:560px){#summary{grid-template-columns:1fr}.metric{display:grid;grid-template-columns:1fr auto;gap:1px 8px}.metric strong{grid-column:2;grid-row:1/3;align-self:center}th,td{padding:8px 10px}}
-.embedded body{background:transparent}
-.embedded main{max-width:none;padding:0 1px 1px}
-.embedded .top{justify-content:flex-end;margin-bottom:8px}
-.embedded .top a,.embedded h1{display:none}
-.embedded .scroll{max-height:34rem}
 </style>
-<script>
-if (new URLSearchParams(location.search).get("embedded") === "1") document.documentElement.classList.add("embedded");
-</script>
 </head>
 <body>
 <main>
-<div class="top"><a href="/public/benchmark">20-task benchmark</a><time id="updated" class="muted"></time></div>
+<div class="top"><a href="/public/benchmark?set=120">Live benchmark</a><time id="updated" class="muted"></time></div>
 <h1>NetBench · 120 CPU tasks</h1>
 <p class="muted">One scored trial per task and model. The matrix includes results from the 20-task benchmark.</p>
 <section id="summary" aria-label="Model results"></section>

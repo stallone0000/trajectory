@@ -6,34 +6,61 @@
  * average). The task × model grid uses status colour plus a ✓/✗ glyph (never colour alone), validated for colour-vision
  * deficiency in light and dark mode.
  */
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { useMemo, useState, type ReactNode } from "react";
 import { useSearchParams } from "react-router";
 import { PikaLink as Link } from "../components/PikaLink";
 import { ModelName } from "../components/ModelName";
 import { cx, EmptyState, Page, PageTitle } from "../components/ui";
+import { readBasePath, withBase } from "../lib/base";
 import { formatCost, formatCount, formatDuration } from "../lib/format";
 import { useMsweaData, type MsweaSession } from "../lib/mswea";
 
-const PASS_CELL = "bg-[#0f9480] dark:bg-[#1aa898]";
-const FAIL_CELL = "bg-[#d52b1e] dark:bg-[#ef5a4c]";
+const verdicts = {
+	pass: { label: "Passed", mark: "✓", color: "bg-[#0f9480] dark:bg-[#1aa898] text-white" },
+	fail: { label: "Failed", mark: "✗", color: "bg-[#d52b1e] dark:bg-[#ef5a4c] text-white" },
+	unscored: { label: "Unscored", mark: "–", color: "bg-soft text-muted" },
+	skipped: { label: "Skipped", mark: "·", color: "bg-soft text-muted" },
+} as const;
 
-interface Cell extends MsweaSession {
-	id: string;
+interface Cell extends Omit<MsweaSession, "verdict"> {
+	id?: string;
+	verdict: keyof typeof verdicts;
+	cases?: [number, number] | null;
+	previous?: boolean;
 }
 interface Row {
 	model: string;
 	name: string;
 	solved: number;
 	total: number;
-	avgSteps: number;
-	avgTokens: number;
-	avgDuration: number;
-	cost: number;
+	metrics?: { avgSteps: number; avgTokens: number; avgDuration: number; cost: number };
+	provider?: string;
 	cells: Map<string, Cell>;
+}
+
+interface FinalBenchmark {
+	models: { id: string; provider: string }[];
+	tasks: {
+		id: string;
+		number: number;
+		category: string;
+		cells: Record<string, {
+			status: "pass" | "fail" | "ungraded" | "skipped";
+			cases?: [number, number] | null;
+			reason?: string;
+			source?: "previous" | "new";
+		}>;
+	}[];
+	scored: number;
+	eligible: number;
+	ungraded: number;
+	reused: number;
 }
 
 const bare = (model: string) => model.split("/").pop() ?? model;
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+const providers: Record<string, string> = { paratera: "Paratera", bailian: "Alibaba Cloud Model Studio" };
 
 export function BenchmarkPage() {
 	const [params, setParams] = useSearchParams();
@@ -69,33 +96,75 @@ export function BenchmarkPage() {
 }
 
 function FinalBenchmarkResults() {
-	const [height, setHeight] = useState(720);
-	const observer = useRef<ResizeObserver | null>(null);
-	useEffect(() => () => observer.current?.disconnect(), []);
-
+	const [search, setSearch] = useState("");
+	const [category, setCategory] = useState("");
+	const query = useQuery({
+		queryKey: ["netbench-120"],
+		queryFn: async ({ signal }): Promise<FinalBenchmark> => {
+			const response = await fetch(withBase(readBasePath(), "data/benchmark-120.json"), { signal });
+			if (!response.ok) throw new Error("Could not load the 120-task benchmark");
+			return response.json();
+		},
+	});
+	const data = query.data;
+	const rows = useMemo(() => (data?.models.map(({ id, provider }): Row => {
+		const cells = new Map(data.tasks.map(({ id: task, cells: results }): [string, Cell] => {
+			const result = results[id];
+			return [task, {
+				task,
+				model: id,
+				verdict: result.status === "ungraded" ? "unscored" : result.status,
+				cases: result.cases,
+				detail: result.reason,
+				previous: result.source === "previous",
+			}];
+		}));
+		const verdicts = [...cells.values()].map((cell) => cell.verdict);
+		return {
+			model: id, name: id, provider: providers[provider] ?? provider, cells,
+			solved: verdicts.filter((s) => s === "pass").length,
+			total: verdicts.filter((s) => s === "pass" || s === "fail").length,
+		};
+	}) ?? []).sort((a, b) => b.solved - a.solved || a.name.localeCompare(b.name)), [data]);
+	if (query.isPending) return <p className="mt-6 text-muted" role="status">Loading benchmark results…</p>;
+	if (!data) return <EmptyState title="Could not load benchmark results">
+		<button className="underline" type="button" onClick={() => void query.refetch()}>Try again</button>
+	</EmptyState>;
+	const categories = [...new Set(data.tasks.map((task) => task.category))].sort();
+	const term = search.trim().toLowerCase();
+	const tasks = data.tasks.filter((task) => (!category || category === task.category) &&
+		(!term || `${task.number} ${task.id} ${task.category}`.toLowerCase().includes(term)));
 	return (
-		<iframe
-			title="NetBench 120-task results"
-			src="/public/benchmark-120/?embedded=1"
-			className="mt-5 block w-full border-0"
-			style={{ height }}
-			onLoad={(event) => {
-				observer.current?.disconnect();
-				const content = event.currentTarget.contentDocument?.querySelector("main");
-				if (!content) return;
-				const resize = () => setHeight(Math.ceil(content.getBoundingClientRect().height));
-				observer.current = new ResizeObserver(resize);
-				observer.current.observe(content);
-				resize();
-			}}
-		/>
+		<>
+			<p className="mt-3 max-w-[860px] text-[14px] leading-[1.6] text-muted">
+				<span className="text-ink">NetBench CPU</span> · {data.scored} of {data.eligible} eligible results scored,
+				{" "}{data.ungraded} unscored, {data.reused} from the 20-task benchmark. Solve rates use scored results.
+			</p>
+			<BenchmarkTables rows={rows} tasks={tasks.map((task) => task.id)} totalTasks={data.tasks.length}
+				brief={(id) => data.tasks.find((task) => task.id === id)?.category} final
+				filters={
+					<div className="mb-3 mt-3 flex flex-wrap items-end gap-3 text-[13px]">
+						<label className="grid gap-1 text-muted">Find a task
+							<input type="search" value={search} onChange={(event) => setSearch(event.target.value)}
+								className="h-8 rounded-sm border border-line bg-page px-2.5 text-ink" />
+						</label>
+						<label className="grid gap-1 text-muted">Category
+							<select value={category} onChange={(event) => setCategory(event.target.value)}
+								className="h-8 rounded-sm border border-line bg-page px-2.5 text-ink">
+								<option value="">All categories</option>
+								{categories.map((option) => <option key={option}>{option}</option>)}
+							</select>
+						</label>
+					</div>
+				}
+			/>
+		</>
 	);
 }
 
 function OriginalBenchmarkResults() {
 	const data = useMsweaData();
 	const [params, setParams] = useSearchParams();
-	const [hover, setHover] = useState<Cell>();
 
 	const projects = useMemo(() => {
 		const count = new Map<string, number>();
@@ -111,7 +180,8 @@ function OriginalBenchmarkResults() {
 	const project = params.get("project") ?? projects[0];
 
 	const { rows, tasks, perTask } = useMemo(() => {
-		const cells = [...(data?.sessions.entries() ?? [])].filter(([, s]) => s.project === project).map(([id, s]) => ({ ...s, id }));
+		const cells: Cell[] = [...(data?.sessions.entries() ?? [])].filter(([, s]) => s.project === project)
+			.map(([id, s]) => ({ ...s, id, verdict: s.verdict === "pass" ? "pass" : "fail" }));
 		const tasks = [...new Set(cells.map((c) => c.task))].sort();
 		const byModel = new Map<string, Cell[]>();
 		for (const c of cells) byModel.set(c.model, [...(byModel.get(c.model) ?? []), c]);
@@ -120,14 +190,16 @@ function OriginalBenchmarkResults() {
 			name: bare(model),
 			solved: list.filter((c) => c.verdict === "pass").length,
 			total: list.length,
-			avgSteps: mean(list.map((c) => c.steps ?? 0)),
-			avgTokens: mean(list.map((c) => c.tokens ?? 0)),
-			avgDuration: mean(list.map((c) => c.durationMs ?? 0)),
-			cost: list.reduce((a, c) => a + (c.cost ?? 0), 0),
+			metrics: {
+				avgSteps: mean(list.map((c) => c.steps ?? 0)),
+				avgTokens: mean(list.map((c) => c.tokens ?? 0)),
+				avgDuration: mean(list.map((c) => c.durationMs ?? 0)),
+				cost: list.reduce((a, c) => a + (c.cost ?? 0), 0),
+			},
 			cells: new Map(list.map((c) => [c.task, c])),
 		}));
 		// Most tasks solved first; equal scores go to the shorter trajectories.
-		rows.sort((a, b) => b.solved - a.solved || a.avgSteps - b.avgSteps || a.name.localeCompare(b.name));
+		rows.sort((a, b) => b.solved - a.solved || (a.metrics?.avgSteps ?? 0) - (b.metrics?.avgSteps ?? 0) || a.name.localeCompare(b.name));
 		const perTask = new Map(tasks.map((t) => [t, cells.filter((c) => c.task === t && c.verdict === "pass").length]));
 		return { rows, tasks, perTask };
 	}, [data, project]);
@@ -135,8 +207,6 @@ function OriginalBenchmarkResults() {
 	if (data && !rows.length) {
 		return <EmptyState title="No benchmark results">No translated benchmark runs are published yet.</EmptyState>;
 	}
-	const trajectories = rows.reduce((a, r) => a + r.total, 0);
-	const solved = rows.reduce((a, r) => a + r.solved, 0);
 	const brief = (task: string) => data?.tasks.get(task);
 
 	return (
@@ -161,13 +231,35 @@ function OriginalBenchmarkResults() {
 					))}
 				</div>
 			)}
+			<BenchmarkTables rows={rows} tasks={tasks} totalTasks={tasks.length} brief={brief} project={project} perTask={perTask} />
+		</>
+	);
+}
 
+function BenchmarkTables({ rows, tasks, totalTasks, brief, project, perTask, final = false, filters }: {
+	rows: Row[];
+	tasks: string[];
+	totalTasks: number;
+	brief: (task: string) => string | undefined;
+	project?: string;
+	perTask?: Map<string, number>;
+	final?: boolean;
+	filters?: ReactNode;
+}) {
+	const [hover, setHover] = useState<Cell>();
+	const selected = hover && tasks.includes(hover.task) ? hover : undefined;
+	const trajectories = rows.reduce((total, row) => total + row.total, 0);
+	const solved = rows.reduce((total, row) => total + row.solved, 0);
+	const visibleVerdicts = final ? (["pass", "fail", "unscored", "skipped"] as const) : (["pass", "fail"] as const);
+
+	return (
+		<>
 			{/* Headline figures */}
 			<dl className="mt-7 grid grid-cols-4 border-y border-line max-md:grid-cols-2" data-benchmark-kpis="">
 				{[
 					["Models", String(rows.length)],
-					["Tasks", String(tasks.length)],
-					["Trajectories", String(trajectories)],
+					["Tasks", String(totalTasks)],
+					[final ? "Scored results" : "Trajectories", String(trajectories)],
 					["Solved overall", trajectories ? `${Math.round((100 * solved) / trajectories)}%` : "–"],
 				].map(([label, value], i) => (
 					<div key={label} className={cx("px-5 py-4", i > 0 && "border-l border-line max-md:[&:nth-child(3)]:border-l-0")}>
@@ -180,36 +272,34 @@ function OriginalBenchmarkResults() {
 			{/* Leaderboard */}
 			<h2 className="mt-10 text-[17px] font-semibold tracking-[-0.01em]">Leaderboard</h2>
 			<div className="mt-3 overflow-x-auto">
-				<table className="w-full min-w-[760px] border-collapse text-[13.5px]" data-leaderboard="">
+				<table className={cx("w-full border-collapse text-[13.5px]", final ? "min-w-[560px]" : "min-w-[760px]")} data-leaderboard="">
 					<thead>
 						<tr className="h-8 border-b border-ink text-left text-[12px] font-medium text-muted">
 							<th className="w-10 pl-1.5 font-medium">#</th>
 							<th className="font-medium">Model</th>
 							<th className="w-[260px] font-medium">Solved</th>
-							<th className="text-right font-medium" title="Model calls per task that produced an answer (trajectory length)">
-								Avg steps
-							</th>
-							<th className="text-right font-medium">Avg tokens</th>
-							<th className="text-right font-medium">Avg time</th>
-							<th className="pr-2 text-right font-medium" title="Estimated from list prices">
-								Total cost
-							</th>
+							{final ? <th className="pr-2 text-right font-medium">Provider</th> : <>
+								<th className="text-right font-medium" title="Model calls per task that produced an answer (trajectory length)">Avg steps</th>
+								<th className="text-right font-medium">Avg tokens</th>
+								<th className="text-right font-medium">Avg time</th>
+								<th className="pr-2 text-right font-medium" title="Estimated from list prices">Total cost</th>
+							</>}
 						</tr>
 					</thead>
 					<tbody>
 						{rows.map((r, i) => {
-							const rank = i === 0 || rows[i - 1].solved !== r.solved || rows[i - 1].avgSteps !== r.avgSteps ? i + 1 : undefined;
+							const rank = i === 0 || rows[i - 1].solved !== r.solved || rows[i - 1].metrics?.avgSteps !== r.metrics?.avgSteps ? i + 1 : undefined;
 							return (
 								<tr key={r.model} className="h-12 border-b border-line hover:bg-hover" data-leader={r.name}>
 									<td className="pl-1.5 text-[15px] font-semibold tabular-nums">{rank ?? ""}</td>
 									<td>
-										<Link
+										{final ? <ModelName model={r.name} /> : <Link
 											to={`/mswea?project=${encodeURIComponent(project ?? "")}&model=${encodeURIComponent(r.name)}`}
 											className="inline-flex min-w-0 items-center gap-1.5 font-medium hover:underline"
 											title={`Open ${r.name}'s trajectories`}
 										>
 											<ModelName model={r.name} />
-										</Link>
+										</Link>}
 									</td>
 									<td>
 										<div className="flex items-center gap-3">
@@ -228,10 +318,12 @@ function OriginalBenchmarkResults() {
 											</span>
 										</div>
 									</td>
-									<td className="text-right tabular-nums">{r.avgSteps.toFixed(1)}</td>
-									<td className="text-right tabular-nums">{formatCount(r.avgTokens)}</td>
-									<td className="text-right tabular-nums">{formatDuration(r.avgDuration)}</td>
-									<td className="pr-2 text-right tabular-nums">{formatCost(r.cost)}</td>
+									{r.metrics ? <>
+										<td className="text-right tabular-nums">{r.metrics.avgSteps.toFixed(1)}</td>
+										<td className="text-right tabular-nums">{formatCount(r.metrics.avgTokens)}</td>
+										<td className="text-right tabular-nums">{formatDuration(r.metrics.avgDuration)}</td>
+										<td className="pr-2 text-right tabular-nums">{formatCost(r.metrics.cost)}</td>
+									</> : <td className="pr-2 text-right text-muted">{r.provider}</td>}
 								</tr>
 							);
 						})}
@@ -242,22 +334,25 @@ function OriginalBenchmarkResults() {
 			{/* Task × model results */}
 			<div className="mt-12 flex flex-wrap items-end justify-between gap-3">
 				<h2 className="text-[17px] font-semibold tracking-[-0.01em]">Results by task</h2>
-				<div className="flex items-center gap-4 text-[12.5px] text-muted" aria-label="Legend">
-					<span className="inline-flex items-center gap-1.5">
-						<span className={cx("inline-flex size-4 items-center justify-center rounded-[4px] text-[10px] font-bold text-white", PASS_CELL)}>✓</span>
-						Passed
-					</span>
-					<span className="inline-flex items-center gap-1.5">
-						<span className={cx("inline-flex size-4 items-center justify-center rounded-[4px] text-[10px] font-bold text-white", FAIL_CELL)}>✗</span>
-						Failed
-					</span>
+				<div className="flex flex-wrap items-center gap-4 text-[12.5px] text-muted" aria-label="Legend">
+					{visibleVerdicts.map((status) => (
+						<span key={status} className="inline-flex items-center gap-1.5">
+							<span aria-hidden="true" className={cx("inline-flex size-4 items-center justify-center rounded-[4px] text-[10px] font-bold", verdicts[status].color)}>
+								{verdicts[status].mark}
+							</span>
+							{verdicts[status].label}
+						</span>
+					))}
 				</div>
 			</div>
-			<div className="mt-3 overflow-x-auto" onMouseLeave={() => setHover(undefined)}>
+			{filters}
+			{tasks.length === 0 && final ? <p className="py-4 text-[13px] text-muted">No tasks match these filters.</p> : (
+			<div className="mt-3 overflow-x-auto" role="region" aria-label="Task results grid" tabIndex={0}
+				onMouseLeave={() => { if (!final) setHover(undefined); }}>
 				<table className="table-fixed border-separate border-spacing-[3px] pr-16 text-[12.5px]" data-results-grid="">
 					<thead>
 						<tr>
-							<th className="min-w-[190px]" />
+							<th className={cx("min-w-[190px]", final && "sticky left-0 z-10 bg-page")} />
 							{tasks.map((t) => (
 								<th key={t} className="relative h-[150px] w-8 min-w-8 max-w-8 p-0 align-bottom font-normal" title={brief(t) ? `${t}: ${brief(t)}` : t}>
 									{/* Rotated labels take no column width: every column stays one cell wide. */}
@@ -270,30 +365,29 @@ function OriginalBenchmarkResults() {
 					<tbody>
 						{rows.map((r) => (
 							<tr key={r.model}>
-								<td className="pr-3">
+								<th scope="row" className={cx("pr-3 text-left font-normal", final && "sticky left-0 z-10 bg-page")}>
 									<ModelName model={r.name} />
-								</td>
+								</th>
 								{tasks.map((t) => {
 									const c = r.cells.get(t);
 									if (!c) return <td key={t} className="size-8 rounded-[4px] bg-soft" title={`${t} · ${r.name}: no run`} />;
-									const pass = c.verdict === "pass";
-									const label = `${t} · ${r.name}: ${pass ? "Passed" : "Failed"}${c.steps !== undefined ? ` · ${c.steps} steps` : ""}`;
+									const verdict = verdicts[c.verdict];
+									const label = `${t} · ${r.name}: ${verdict.label}${c.steps !== undefined ? ` · ${c.steps} steps` : ""}`;
+									const control = {
+										"aria-label": label,
+										title: label,
+										onMouseEnter: () => setHover(c),
+										onFocus: () => setHover(c),
+										className: cx(
+											"flex size-8 items-center justify-center rounded-[4px] text-[13px] font-bold outline-offset-2 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-ink",
+											verdict.color,
+											selected === c && "ring-2 ring-ink ring-offset-2 ring-offset-page",
+										),
+									};
 									return (
 										<td key={t} className="size-8 p-0">
-											<Link
-												to={`/s/${encodeURIComponent(c.id)}`}
-												aria-label={label}
-												title={label}
-												onMouseEnter={() => setHover(c)}
-												onFocus={() => setHover(c)}
-												className={cx(
-													"flex size-8 items-center justify-center rounded-[4px] text-[13px] font-bold text-white outline-offset-2 hover:opacity-85 focus-visible:outline-2 focus-visible:outline-ink",
-													pass ? PASS_CELL : FAIL_CELL,
-													hover?.id === c.id && "ring-2 ring-ink ring-offset-2 ring-offset-page",
-												)}
-											>
-												{pass ? "✓" : "✗"}
-											</Link>
+											{c.id ? <Link to={`/s/${encodeURIComponent(c.id)}`} {...control}>{verdict.mark}</Link>
+												: <button type="button" {...control} onClick={() => setHover(c)}>{verdict.mark}</button>}
 										</td>
 									);
 								})}
@@ -304,34 +398,36 @@ function OriginalBenchmarkResults() {
 							</tr>
 						))}
 						<tr>
-							<td className="pt-1.5 pr-3 text-[12px] font-medium text-muted">Models solving</td>
-							{tasks.map((t) => (
-								<td key={t} className="pt-1.5 text-center text-[12px] text-muted tabular-nums" title={`${t}: ${perTask.get(t)} of ${rows.length} models`}>
-									{perTask.get(t)}
-								</td>
-							))}
+							<th scope="row" className={cx("pt-1.5 pr-3 text-left text-[12px] font-medium text-muted", final && "sticky left-0 z-10 bg-page")}>Models solving</th>
+							{tasks.map((t) => {
+								const count = perTask?.get(t) ?? rows.filter((r) => r.cells.get(t)?.verdict === "pass").length;
+								return <td key={t} className="pt-1.5 text-center text-[12px] text-muted tabular-nums" title={`${t}: ${count} of ${rows.length} models`}>{count}</td>;
+							})}
 							<td />
 						</tr>
 					</tbody>
 				</table>
 			</div>
+			)}
 			{/* Readout of the hovered or focused cell; every figure is also on the trajectory page. */}
 			<div className="mt-3 min-h-[44px] rounded-md border border-line bg-soft px-3.5 py-2.5 text-[13px] leading-[1.5] text-muted" aria-live="polite" data-grid-readout="">
-				{hover ? (
+				{selected ? (
 					<>
-						<span className="font-medium text-ink">{hover.task}</span> · {bare(hover.model)} ·{" "}
-						<span className={cx("font-medium", hover.verdict === "pass" ? "text-[#0b7a6a] dark:text-[#5fd3c4]" : "text-red")}>
-							{hover.verdict === "pass" ? "Passed" : "Failed"}
+						<span className="font-medium text-ink">{selected.task}</span> · {bare(selected.model)} ·{" "}
+						<span className={cx("font-medium", selected.verdict === "pass" && "text-[#0b7a6a] dark:text-[#5fd3c4]", selected.verdict === "fail" && "text-red")}>
+							{verdicts[selected.verdict].label}
 						</span>
-						{hover.steps !== undefined && ` · ${hover.steps} steps`}
-						{hover.tokens !== undefined && ` · ${formatCount(hover.tokens)} tokens`}
-						{hover.durationMs !== undefined && ` · ${formatDuration(hover.durationMs)}`}
-						{hover.cost !== undefined && ` · ${formatCost(hover.cost)}`}
-						{hover.detail && <span> · {hover.detail}</span>}
-						{brief(hover.task) && <div className="mt-0.5">{brief(hover.task)}</div>}
+						{selected.cases && ` · ${selected.cases.join(" / ")} verifier cases passed`}
+						{selected.previous && " · From the 20-task benchmark"}
+						{selected.steps !== undefined && ` · ${selected.steps} steps`}
+						{selected.tokens !== undefined && ` · ${formatCount(selected.tokens)} tokens`}
+						{selected.durationMs !== undefined && ` · ${formatDuration(selected.durationMs)}`}
+						{selected.cost !== undefined && ` · ${formatCost(selected.cost)}`}
+						{selected.detail && <span> · {selected.detail}</span>}
+						{brief(selected.task) && <div className="mt-0.5">{brief(selected.task)}</div>}
 					</>
 				) : (
-					"Hover or focus a cell to see that trajectory's figures; click it to open the trajectory."
+					final ? "Select a result to see its scoring details." : "Focus or hover over a result for details, or open its trajectory."
 				)}
 			</div>
 		</>
