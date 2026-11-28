@@ -153,6 +153,9 @@ def new_results(eval_dir, task_ids, retested_previous, active_supplements):
             if (data.get("grade_basis") == "authorized_interrupted_workspace"
                     and data.get("reason") == "missing or unsafe submitted file"):
                 reason = "No required executable in the preserved workspace"
+            if (task == "359-artemis-live-ladder" and data.get("grade_basis") == "work_time_cap"
+                    and data.get("reason") == "missing or unsafe submitted file"):
+                reason = "No required executable was submitted by the work limit"
             if reason and (status == "fail" or data.get("grade_basis") == "authorized_interrupted_workspace"):
                 accepted[key]["reason"] = reason
         else:
