@@ -15,9 +15,19 @@ MODELS = {
     "GLM-5.3-Flash": "paratera",
     "qwen3.8-flash": "bailian",
 }
+EXTENSION_MODELS = {
+    "deepseek-v4.1-flash-1017": "bailian",
+    "MiMo-V2.6-Pro": "paratera",
+}
 REUSED_NUMBERS = {2, 3, 19, 20}
 RETESTED_PREVIOUS = {("03-scamp-trie", "MiniMax-M3.1-Flash")}
 SUBMISSION_RULE_FROM = 1795528636
+FINAL_OUTPUT_TRIALS = {
+    ("349-dynafilter-contact-replay", "MiMo-V2.6-Pro"):
+        "20261202T181558-349-dynafilter-contact-replay-MiMo-V2.6-Pro-b479ff27b7",  # d26aad6c
+    ("179-cc-isolation", "MiMo-V2.6-Pro"):
+        "20261202T184737-179-cc-isolation-MiMo-V2.6-Pro-c2e5d1aa90",  # adc20459
+}
 VISIBLE_STATUSES = {"pass", "fail", "running", "infrastructure_error", "cancelled", "pending_decision"}
 PUBLIC_FAILURE_REASONS = {
     "context_exhausted": "Context window exhausted",
@@ -71,14 +81,14 @@ def case_count(passed, total):
     return None
 
 
-def historical_results(path, overlap):
+def historical_results(path, overlap, models=MODELS):
     with path.open(newline="", encoding="utf-8") as rows:
         result = {}
         for row in csv.DictReader(rows):
-            if row["task"] not in overlap or row["model"] not in MODELS:
+            if row["task"] not in overlap or row["model"] not in models:
                 continue
             key = (row["task"], row["model"])
-            if row["verdict"] not in {"pass", "fail"} or key in result:
+            if row["verdict"] not in {"pass", "fail"} or row["provider"] != models[row["model"]] or key in result:
                 raise ValueError(f"ambiguous prior result for {key}")
             tests = re.fullmatch(r"hidden tests (\d+)/(\d+)", row["detail"])
             result[key] = {
@@ -86,20 +96,22 @@ def historical_results(path, overlap):
                 "cases": case_count(*map(int, tests.groups())) if tests else None,
                 "source": "previous",
             }
-    if len(result) != len(overlap) * len(MODELS):
+    if len(result) != len(overlap) * len(models):
         raise ValueError("previous results do not cover the four overlap tasks")
     return result
 
 
-def new_results(eval_dir, task_ids, retested_previous, active_supplements):
+def new_results(eval_dir, task_ids, retested_previous, active_supplements, models=MODELS):
     accepted = {}
     observed = {}
     context_attempts = Counter()
     for path in sorted((eval_dir / "runs").glob("*/result.json")):
         data = json.loads(path.read_text(encoding="utf-8"))
         task, model, provider, status = (data.get(key) for key in ("task", "model", "provider", "status"))
+        if model in EXTENSION_MODELS and model not in models:
+            continue
         if ((task not in task_ids and (task, model) not in retested_previous)
-                or model not in MODELS or MODELS[model] != provider):
+                or model not in models or models[model] != provider):
             raise ValueError(f"unexpected trial identity in {path.parent.name}")
         if status not in VISIBLE_STATUSES:
             raise ValueError(f"unexpected trial status in {path.parent.name}")
@@ -111,8 +123,19 @@ def new_results(eval_dir, task_ids, retested_previous, active_supplements):
         terminal = (data.get("agent") or {}).get("exit_status")
         finished = data.get("finished_at") or (data.get("started") or 0) + (data.get("elapsed_seconds") or 0)
         gradeable = terminal in {"Submitted", "TimeExceeded"} or authorized_workspace(path, data)
+        if (path.parent.name == FINAL_OUTPUT_TRIALS.get(key) and provider == "paratera"
+                and status == "infrastructure_error" and not gradeable and not data.get("submission")
+                and data.get("reason") == "output_limit_exhausted"
+                and (data.get("length_exhaustion") or {}).get("reason") == "output_limit_exhausted"
+                and (data.get("length_exhaustion") or {}).get("finish_reason") == "length"):
+            if key in accepted:
+                raise ValueError(f"duplicate scored trials for {key}")
+            accepted[key] = {"status": "fail", "cases": None, "source": "new",
+                             "reason": "No submission after output limit on the final allowed attempt"}
+            continue
         confirmed_context = (
-            status not in {"running", "cancelled"} and not gradeable and model == "MiniMax-M3.1-Flash"
+            status not in {"running", "cancelled"} and not gradeable
+            and (model == "MiniMax-M3.1-Flash" or model in EXTENSION_MODELS)
             and ((data.get("http_400") or {}).get("category") == "context"
                  or (data.get("length_exhaustion") or {}).get("reason") == "context_exhausted"
                  or data.get("reason") == "context_exhausted" and finished < SUBMISSION_RULE_FROM)
@@ -120,7 +143,8 @@ def new_results(eval_dir, task_ids, retested_previous, active_supplements):
         if confirmed_context:
             context_attempts[key] += 1
             if context_attempts[key] == 1:
-                observed[key] = {"status": "pending", "reason": "Context window exhausted, awaiting retry"}
+                observed[key] = {"status": "infrastructure_error",
+                                 "reason": "Context window exhausted, awaiting retry"}
                 continue
             if status != "fail" or data.get("score") != 0:
                 observed[key] = {"status": "scoring_pending", "reason": "Context window exhausted twice"}
@@ -169,12 +193,15 @@ def new_results(eval_dir, task_ids, retested_previous, active_supplements):
                 observed[key] = {"status": status, "reason": PUBLIC_FAILURE_REASONS.get(data.get("reason"))}
             elif status == "infrastructure_error" and gradeable and (data.get("submission") or data.get("scoring_pending")):
                 observed[key] = {"status": "scoring_pending"}
+            elif status == "infrastructure_error" and data.get("reason") == "output_limit_exhausted":
+                observed[key] = {"status": status, "reason": PUBLIC_FAILURE_REASONS[data["reason"]]}
             else:
                 observed[key] = {"status": status}
     return {**observed, **accepted}
 
 
-def matrix(eval_dir, final_csv, old_csv):
+def matrix(eval_dir, final_csv, old_csv, *, include_extension=False):
+    models = {**MODELS, **EXTENSION_MODELS} if include_extension else MODELS
     tasks = selected_tasks(final_csv)
     task_ids = {task["id"] for task in tasks}
     overlap = {task["id"] for task in tasks if task["number"] in REUSED_NUMBERS}
@@ -187,18 +214,21 @@ def matrix(eval_dir, final_csv, old_csv):
     ungraded = {}
     for key, reason in unavailable.items():
         model, separator, task = key.partition("|")
-        if (not separator or model not in MODELS or task not in task_ids - overlap - skipped.keys()
+        if model in EXTENSION_MODELS and model not in models:
+            continue
+        if (not separator or model not in models or task not in task_ids - overlap - skipped.keys()
                 or not isinstance(reason, str) or not reason):
             raise ValueError("unexpected ungraded combination")
         ungraded[task, model] = {"status": "ungraded", "reason": reason}
-    results = historical_results(old_csv, overlap)
+    results = historical_results(old_csv, overlap, models)
     if not RETESTED_PREVIOUS <= results.keys():
         raise ValueError("expected the original receipt for each approved historical retest")
     for key in RETESTED_PREVIOUS:
         del results[key]
     reused = len(results)
     active_supplements = set()
-    results.update(new_results(eval_dir, task_ids - overlap - skipped.keys(), RETESTED_PREVIOUS, active_supplements))
+    results.update(new_results(eval_dir, task_ids - overlap - skipped.keys(),
+                               RETESTED_PREVIOUS, active_supplements, models))
     # An active or scored supplement supersedes only its specific prior disposition.
     ungraded = {key: value for key, value in ungraded.items() if key not in active_supplements}
     if any(results.get(key, {}).get("status") in {"pass", "fail", "running"} for key in ungraded):
@@ -208,17 +238,17 @@ def matrix(eval_dir, final_csv, old_csv):
     for task in tasks:
         task_id = task["id"]
         if task_id in skipped:
-            cells = {model: {"status": "skipped", "reason": skipped[task_id]} for model in MODELS}
+            cells = {model: {"status": "skipped", "reason": skipped[task_id]} for model in models}
         else:
-            cells = {model: results.get((task_id, model), {"status": "pending"}) for model in MODELS}
+            cells = {model: results.get((task_id, model), {"status": "pending"}) for model in models}
         rows.append({**task, "cells": cells})
     done = sum(cell["status"] in {"pass", "fail"} for row in rows for cell in row["cells"].values())
     return {
         "updated": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-        "models": [{"id": model, "provider": provider} for model, provider in MODELS.items()],
+        "models": [{"id": model, "provider": provider} for model, provider in models.items()],
         "tasks": rows,
         "scored": done,
-        "eligible": (len(rows) - len(skipped)) * len(MODELS),
+        "eligible": (len(rows) - len(skipped)) * len(models),
         "reused": reused,
         "pending_decisions": sum(cell["status"] == "pending_decision" for row in rows for cell in row["cells"].values()),
         "ungraded": len(ungraded),
@@ -253,8 +283,9 @@ def main():
     cli.add_argument("--output", type=Path, required=True)
     cli.add_argument("--format", choices=("html", "json", "public-json"), default="html")
     cli.add_argument("--preview", action="store_true", help="include the current state of incomplete evaluations")
+    cli.add_argument("--include-extension", action="store_true", help="include the December evaluation models")
     args = cli.parse_args()
-    data = matrix(args.evaluation, args.final_csv, args.previous_csv)
+    data = matrix(args.evaluation, args.final_csv, args.previous_csv, include_extension=args.include_extension)
     recorded = data["scored"] + data["ungraded"]
     if not args.preview and recorded != data["eligible"]:
         cli.error(f"only {recorded}/{data['eligible']} eligible combinations have final outcomes")
