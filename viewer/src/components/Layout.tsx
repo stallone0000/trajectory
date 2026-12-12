@@ -1,5 +1,6 @@
+import { Menu as MenuPrimitive } from "@base-ui/react/menu";
 import { useQueryClient } from "@tanstack/react-query";
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Link, Outlet, useLocation, useMatch, useNavigate, useResolvedPath } from "react-router";
 import { authModeOf, useApi } from "../lib/api";
 import { guestPath, setGuestView } from "../lib/guestView";
@@ -8,6 +9,7 @@ import { RELAY_BADGE_POLL_MS, useHealth, useOnlineSessions } from "../lib/relay"
 import { useTheme, type Theme } from "../lib/theme";
 import { useMe } from "./AuthGate";
 import { Icon, PikaLogo, type IconName } from "./icons";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuIcon, DropdownMenuItem, DropdownMenuSeparator } from "./ui-shadcn/dropdown-menu";
 import { cx } from "./ui";
 
 export const ScrollRootContext = createContext<HTMLElement | null>(null);
@@ -29,24 +31,24 @@ export function useSigningOut(): SigningOut {
 	return useContext(SigningOutContext);
 }
 
-// Set like the navigation's names (13.5px, 15px icons), and narrower on phones, where every control is an icon.
+// Set like the navigation's names (13px, 15px icons), and narrower on phones, where every control is an icon.
 export const BAND_CONTROL =
-	"flex h-8 shrink-0 items-center gap-1.5 rounded-sm px-1.5 text-[13.5px] font-medium text-band-muted hover:bg-band-hover hover:text-band-ink sm:px-2";
+	"flex h-7 shrink-0 items-center gap-1.5 rounded-sm px-1.5 text-[13px] font-medium text-band-muted transition-colors duration-150 hover:bg-band-hover hover:text-band-ink sm:px-2";
 
 /**
- * The sign band: the app's frame, black with the thin white stripe of the transit manual's signs. It carries the
- * wordmark, the navigation, and the few controls every page shares.
+ * The app masthead: a crisp 44px cool-slate chrome bar aligned with Deck and sidebars. It carries the brand wordmark,
+ * primary navigation, search, and shared session controls.
  */
 export function SignBand({ home, children, controls }: { home: string; children?: ReactNode; controls?: ReactNode }) {
 	return (
 		<header
-			className="relative flex h-12 shrink-0 items-center gap-1 bg-band pr-1.5 pl-3 text-band-ink sm:gap-2 sm:pr-3 sm:pl-4 before:absolute before:inset-x-0 before:top-[5px] before:h-px before:bg-band-ink/85 dark:border-b dark:border-band-ink/30"
+			className="relative flex h-11 shrink-0 items-center gap-1.5 border-b border-line bg-band pr-2 pl-3 text-band-ink sm:gap-2 sm:pr-3.5 sm:pl-4"
 			data-sign-band=""
 		>
-			<Link to={home} className="mr-1 flex h-8 shrink-0 items-center gap-2 rounded-sm pr-1 text-[17px] font-semibold tracking-[-0.01em] sm:mr-3">
+			<Link to={home} className="mr-1 flex h-8 shrink-0 items-center gap-2 rounded-sm pr-1.5 text-[16.5px] font-semibold tracking-[-0.015em] text-band-ink sm:mr-2.5">
 				<PikaLogo size={22} className="shrink-0" />
 				{/* Phones keep the logo alone, leaving the band's width to the navigation and controls. */}
-				<span className="max-sm:sr-only">pika</span>
+				<span className="font-brand max-sm:sr-only">pika</span>
 			</Link>
 			{children}
 			<div className="ml-auto flex shrink-0 items-center gap-1">{controls}</div>
@@ -70,10 +72,9 @@ export function ThemeToggle({ theme, onToggle }: { theme: Theme; onToggle: () =>
 }
 
 /**
- * A tab of the band's navigation, underlined while its page is open. `within` lists path prefixes of pages that belong
- * to the tab without being its page, such as a session under Sessions: the tab stays underlined there, so the band
- * still says where you are, and is the current item (`aria-current="true"`) rather than the current page. `compact`
- * sets a tab like the controls beside it on the band's right: always its icon, and its name only on wide screens.
+ * A tab of the band's navigation, underlined in accent while its page is open. `within` lists path prefixes of pages
+ * that belong to the tab without being its page, such as a session under Sessions: the tab stays underlined there, so
+ * the band still says where you are, and is the current item (`aria-current="true"`) rather than the current page.
  */
 export function NavItem({
 	to,
@@ -95,6 +96,7 @@ export function NavItem({
 	className?: string;
 }) {
 	const { pathname } = useLocation();
+	const fit = useContext(BandFitContext);
 	const current = useMatch({ path: useResolvedPath(to).pathname, end: end ?? false }) !== null;
 	const inside = !current && (within?.some((prefix) => pathname.startsWith(prefix)) ?? false);
 	return (
@@ -104,15 +106,16 @@ export function NavItem({
 			title={compact && typeof children === "string" ? children : undefined}
 			className={cx(
 				// Phones, where the tabs are icons, set them tighter so all of them fit down to a 320px screen.
-				"relative flex h-12 shrink-0 items-center gap-2 px-1.5 text-[13.5px] font-medium whitespace-nowrap sm:px-2.5",
-				"after:absolute after:inset-x-1.5 after:bottom-0 after:h-[3px] sm:after:inset-x-2.5",
-				current || inside ? "text-band-ink after:bg-band-ink" : "text-band-muted hover:text-band-ink hover:after:bg-band-ink/35",
+				"relative flex h-11 shrink-0 items-center gap-1.5 px-1.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 sm:px-2.5",
+				"after:absolute after:inset-x-1.5 after:bottom-0 after:h-[2px] after:rounded-t-[1px] sm:after:inset-x-2.5",
+				current || inside ? "text-band-ink after:bg-accent" : "text-band-muted hover:text-band-ink hover:after:bg-line-strong",
 				className,
 			)}
 		>
 			{/* Phones keep only the icons; the names stay for assistive technology. */}
-			<Icon name={icon} size={15} className={cx("shrink-0", !compact && "md:max-lg:hidden")} />
-			<span className={compact ? "max-xl:sr-only" : "max-md:sr-only"}>{children}</span>
+			<Icon name={icon} size={14} className={cx("shrink-0", !compact && (fit === "names" ? "md:hidden" : fit !== "icons" && "md:max-lg:hidden"))} />
+			{/* A crowded band drops the names of the compact tabs first, then of the sections. */}
+			<span className={compact ? (fit === "full" ? "max-xl:sr-only" : "sr-only") : fit === "icons" ? "sr-only" : "max-md:sr-only"}>{children}</span>
 			{badge}
 		</Link>
 	);
@@ -127,8 +130,10 @@ export function BandSearch({ path, label, inputRef }: { path: string; label: str
 	const navigate = useNavigate();
 	const open = useMatch({ path: useResolvedPath(path).pathname, end: true }) !== null;
 	const [value, setValue] = useState("");
+	// A crowded band (see `BandNav`) trades the field for the search page's tab, as phones do.
+	const crowded = useContext(BandFitContext) !== "full";
 	const tab = (
-		<NavItem to={path} icon="search" compact className={open ? undefined : "sm:hidden"}>
+		<NavItem to={path} icon="search" compact className={open || crowded ? undefined : "sm:hidden"}>
 			Search
 		</NavItem>
 	);
@@ -149,11 +154,14 @@ export function BandSearch({ path, label, inputRef }: { path: string; label: str
 					leave();
 					navigate(query.trim() ? `${path}?${new URLSearchParams({ q: query })}` : path);
 				}}
-				className="group flex h-8 max-w-[480px] min-w-[104px] flex-1 cursor-text items-center gap-2 self-center rounded-sm border border-band-ink/20 bg-band-hover px-2.5 text-band-muted hover:border-band-ink/40 focus-within:border-band-ink focus-within:text-band-ink max-sm:hidden"
+				className={cx(
+					"group flex h-7 max-w-[320px] min-w-[112px] flex-1 cursor-text items-center gap-2 self-center rounded-[5px] border border-line bg-raised px-2.5 text-muted transition-colors duration-150 hover:border-line-strong focus-within:border-accent focus-within:text-ink max-sm:hidden",
+					crowded && "hidden",
+				)}
 				onClick={() => inputRef.current?.focus()}
 				data-band-search=""
 			>
-				<Icon name="search" size={15} className="shrink-0" />
+				<Icon name="search" size={13.5} className="shrink-0" />
 				<input
 					ref={inputRef}
 					type="search"
@@ -165,12 +173,12 @@ export function BandSearch({ path, label, inputRef }: { path: string; label: str
 					placeholder="Search"
 					aria-label={label}
 					enterKeyHint="search"
-					className="min-w-0 flex-1 bg-transparent text-[13.5px] text-band-ink outline-none placeholder:text-band-muted [&::-webkit-search-cancel-button]:bg-band-muted"
+					className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-subtle"
 				/>
 				{/* The shortcut while the field waits, on screens wide enough to have a keyboard; typing hides it. */}
 				<kbd
 					aria-hidden="true"
-					className="hidden h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-sm border border-band-ink/35 px-1 font-sans text-[11px] leading-none group-focus-within:hidden lg:inline-flex"
+					className="hidden h-[17px] min-w-[17px] shrink-0 items-center justify-center rounded-[3px] border border-line bg-soft px-1 font-sans text-[11px] leading-none text-subtle group-focus-within:hidden lg:inline-flex"
 				>
 					/
 				</kbd>
@@ -209,10 +217,9 @@ function ActiveSessionsItem() {
 			icon="pulse"
 			badge={
 				count > 0 && (
-					// Beside the name; where the tab is only its icon, smaller and on the icon's corner, so the tab stays narrow. The
-					// icon is centred in its tab there, so the badge starts just right of the tab's centre.
-					<span className="shrink-0 max-md:absolute max-md:top-[8px] max-md:left-[calc(50%+3px)]" data-online-count="">
-						<span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-band-ink px-1 text-[11px] leading-none font-semibold text-band max-md:h-[14px] max-md:min-w-[14px] max-md:px-[3px] max-md:text-[9.5px] max-md:ring-2 max-md:ring-band">
+					// Beside the name; where the tab is only its icon, smaller and on the icon's corner, so the tab stays narrow.
+					<span className="shrink-0 max-md:absolute max-md:top-[6px] max-md:left-[calc(50%+2px)]" data-online-count="">
+						<span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-accent-soft px-1.5 text-[11px] leading-none font-semibold text-accent max-md:h-[14px] max-md:min-w-[14px] max-md:px-1 max-md:text-[9.5px] max-md:ring-2 max-md:ring-band">
 							{count}
 						</span>
 						<span className="sr-only"> online</span>
@@ -222,6 +229,125 @@ function ActiveSessionsItem() {
 		>
 			Active sessions
 		</NavItem>
+	);
+}
+
+/** Deck in the band; hidden unless the server has nodes on. */
+function DeckItem() {
+	const { data } = useHealth();
+	if (!data?.features?.includes("nodes")) return null;
+	return (
+		<NavItem to="/deck" icon="terminal">
+			Deck
+		</NavItem>
+	);
+}
+
+interface MoreRoute {
+	to: string;
+	label: string;
+	icon: IconName;
+	within?: readonly string[];
+	group?: "admin";
+}
+
+const MORE_ROUTES: readonly MoreRoute[] = [
+	{ to: "/chatrooms", label: "Chatrooms", icon: "message", within: ["/chatrooms/"] },
+	{ to: "/memory", label: "Memory", icon: "memory" },
+	{ to: "/extensions", label: "Extensions", icon: "tool" },
+	{ to: "/devices", label: "Devices", icon: "device" },
+	{ to: "/docs", label: "Documentation", icon: "file", within: ["/docs/"], group: "admin" },
+	{ to: "/settings", label: "Settings", icon: "settings", group: "admin" },
+];
+
+function matchRoute(pathname: string, route: MoreRoute): "page" | "true" | undefined {
+	if (pathname === route.to) return "page";
+	if (route.within?.some((prefix) => pathname.startsWith(prefix))) return "true";
+	return undefined;
+}
+
+/** Secondary and system destinations tucked into a Base UI dropdown menu to keep primary navigation focused. */
+function MoreMenu() {
+	const { pathname } = useLocation();
+	const navigate = useNavigate();
+	const fit = useContext(BandFitContext);
+	const { availability } = useOnlineSessions(false);
+	const relayOn = availability === "on";
+	const items = useMemo(
+		() => MORE_ROUTES.filter((route) => route.to !== "/chatrooms" || relayOn),
+		[relayOn],
+	);
+	const activeRoute = MORE_ROUTES.find((route) => matchRoute(pathname, route) !== undefined);
+	const active = activeRoute !== undefined;
+
+	return (
+		<DropdownMenu>
+			<MenuPrimitive.Trigger
+				type="button"
+				aria-current={active ? "true" : undefined}
+				data-more-menu=""
+				className={cx(
+					"relative flex h-11 shrink-0 items-center gap-1 px-1.5 text-[13px] font-medium whitespace-nowrap transition-colors duration-150 outline-none sm:px-2.5",
+					"after:absolute after:inset-x-1.5 after:bottom-0 after:h-[2px] after:rounded-t-[1px] sm:after:inset-x-2.5",
+					active
+						? "text-ink after:bg-accent"
+						: "text-band-muted hover:text-band-ink hover:after:bg-line-strong data-popup-open:text-band-ink",
+				)}
+			>
+				<span className={fit === "icons" ? "sr-only" : undefined}>More</span>
+				<svg
+					width="10"
+					height="10"
+					viewBox="0 0 10 10"
+					aria-hidden="true"
+					className="shrink-0 opacity-75"
+				>
+					<path
+						d="M2.5 3.75 5 6.25l2.5-2.5"
+						fill="none"
+						stroke="currentColor"
+						strokeWidth="1.4"
+						strokeLinecap="round"
+						strokeLinejoin="round"
+					/>
+				</svg>
+			</MenuPrimitive.Trigger>
+			<DropdownMenuContent
+				align="start"
+				sideOffset={4}
+				data-more-menu-content=""
+				className="min-w-[196px] border-menu-line bg-raised text-ink shadow-float"
+			>
+				{items.map((item, index) => {
+					const state = matchRoute(pathname, item);
+					const showSeparator = item.group === "admin" && items[index - 1]?.group !== "admin";
+					return (
+						<div key={item.to} className="contents">
+							{showSeparator && <DropdownMenuSeparator className="bg-line" />}
+							<DropdownMenuItem
+								aria-current={state}
+								onClick={() => navigate(item.to)}
+								className={cx(
+									"cursor-pointer text-ink data-highlighted:bg-menu-hi",
+									state && "font-medium text-accent",
+								)}
+							>
+								<DropdownMenuIcon
+									className={cx(
+										"text-muted group-data-highlighted/menu-item:text-ink",
+										state && "text-accent group-data-highlighted/menu-item:text-accent",
+									)}
+								>
+									<Icon name={item.icon} size={14} />
+								</DropdownMenuIcon>
+								<span className="flex-1 truncate">{item.label}</span>
+								{state && <Icon name="check" size={12} className="ml-2 shrink-0 text-accent" />}
+							</DropdownMenuItem>
+						</div>
+					);
+				})}
+			</DropdownMenuContent>
+		</DropdownMenu>
 	);
 }
 
@@ -243,14 +369,15 @@ function GuestViewLink() {
 	);
 }
 
-function SignOutButton() {
+/** Signs this browser out and goes to the login page; undefined unless the server signs in with a password. */
+export function useSignOut(): (() => Promise<void>) | undefined {
 	const api = useApi();
 	const me = useMe();
 	const queryClient = useQueryClient();
 	const navigate = useNavigate();
 	const { setSigningOut } = useSigningOut();
-	if (authModeOf(me.data) !== "password" || !me.data?.authenticated) return null;
-	const signOut = async () => {
+	if (authModeOf(me.data) !== "password" || !me.data?.authenticated) return undefined;
+	return async () => {
 		setSigningOut(true);
 		try {
 			await api.logout();
@@ -259,6 +386,11 @@ function SignOutButton() {
 			navigate("/login", { replace: true });
 		}
 	};
+}
+
+function SignOutButton() {
+	const signOut = useSignOut();
+	if (!signOut) return null;
 	return (
 		// Like View as guest: the icon always, and the name only on wide screens.
 		<button type="button" onClick={() => void signOut()} className={BAND_CONTROL} title="Sign out">
@@ -291,6 +423,85 @@ export function ServerVersion({ className }: { className?: string }) {
 export const BAND_NAV = "flex min-w-0 flex-1 items-stretch overflow-x-auto [scrollbar-width:none]";
 export const BAND_NAV_END = "ml-auto flex min-w-0 flex-1 items-stretch justify-end gap-1 pl-3 sm:gap-1.5 lg:pl-6";
 
+/**
+ * How much the band gives up to fit its tabs, one step at a time: nothing; the search field, which becomes the search
+ * page's tab, and the names of the compact tabs beside it (Search, Settings); the sections' icons, as between the md
+ * and lg breakpoints; or the sections' names instead, leaving icons. Which tabs show depends on the server (relay, nodes), so the band
+ * measures rather than guessing from the screen's width.
+ */
+export type BandFit = "full" | "search" | "names" | "icons";
+const FITS: readonly BandFit[] = ["full", "search", "names", "icons"];
+
+const BandFitContext = createContext<BandFit>("full");
+
+/**
+ * The band's tabs overflow their room, or run under the controls at the right (`data-band-end`), whose content
+ * spills leftwards over the tabs once the field is at its least width.
+ */
+export function bandCrowded(nav: HTMLElement): boolean {
+	if (nav.scrollWidth > nav.clientWidth + 1) return true;
+	const end = nav.querySelector<HTMLElement>(":scope > [data-band-end]");
+	if (!end) return false;
+	const tabs = [...nav.children].filter((child) => child !== end && child.getClientRects().length > 0);
+	const first = [...end.children].find((child) => child.getClientRects().length > 0);
+	const last = tabs.at(-1);
+	if (!last || !first) return false;
+	return last.getBoundingClientRect().right > first.getBoundingClientRect().left;
+}
+
+/**
+ * The band's navigation, fitted to its width: on every resize and every tab that appears or goes it starts from
+ * `full` and gives up one step at a time, before the browser paints, until the tabs fit. Past `icons` it scrolls.
+ */
+export function BandNav({ label, children }: { label: string; children: ReactNode }) {
+	const ref = useRef<HTMLElement>(null);
+	const [fit, setFit] = useState<BandFit>("full");
+	const [round, setRound] = useState(0);
+
+	useLayoutEffect(() => {
+		const nav = ref.current;
+		if (!nav) return;
+		const next = FITS[FITS.indexOf(fit) + 1];
+		if (next && bandCrowded(nav)) setFit(next);
+	}, [fit, round]);
+
+	useLayoutEffect(() => {
+		const nav = ref.current;
+		if (!nav || typeof ResizeObserver === "undefined") return;
+		const again = () => {
+			setFit("full");
+			setRound((value) => value + 1);
+		};
+		// The band's width, and each tab's: a tab changes size when Aileron replaces the fallback font or a badge
+		// appears. A fit runs before the browser paints, so the observer sees only its result, which it saw before.
+		const resize = new ResizeObserver(again);
+		const observe = () => {
+			resize.disconnect();
+			resize.observe(nav);
+			for (const child of nav.querySelectorAll(":scope > *, :scope > [data-band-end] > *")) resize.observe(child);
+		};
+		observe();
+		// Tabs that appear once the server's health or relay answers; a fit changes classes, never children.
+		const mutation = new MutationObserver(() => {
+			observe();
+			again();
+		});
+		mutation.observe(nav, { childList: true, subtree: true });
+		return () => {
+			resize.disconnect();
+			mutation.disconnect();
+		};
+	}, []);
+
+	return (
+		<BandFitContext.Provider value={fit}>
+			<nav ref={ref} className={BAND_NAV} aria-label={label} data-band-fit={fit}>
+				{children}
+			</nav>
+		</BandFitContext.Provider>
+	);
+}
+
 export function Layout({ children }: { children?: ReactNode }) {
 	const { theme, toggle } = useTheme();
 	const [scrollRoot, setScrollRoot] = useState<HTMLElement | null>(null);
@@ -298,8 +509,9 @@ export function Layout({ children }: { children?: ReactNode }) {
 	const signingOutValue = useMemo(() => ({ signingOut, setSigningOut }), [signingOut]);
 	const { pathname } = useLocation();
 	const searchRef = useRef<HTMLInputElement>(null);
-	// Keeps the band's badge and the session page's Online badge fresh; the Active sessions page polls faster itself.
-	useOnlineSessions(signingOut || pathname === "/active" ? false : RELAY_BADGE_POLL_MS);
+	// Keeps the band's badge and the session page's Online badge fresh; Active sessions and Chatrooms poll faster themselves.
+	const onRelayPage = pathname === "/active" || pathname === "/chatrooms" || pathname.startsWith("/chatrooms/");
+	useOnlineSessions(signingOut || onRelayPage ? false : RELAY_BADGE_POLL_MS);
 	useBandSearchShortcut("/search", searchRef);
 
 	return (
@@ -315,37 +527,30 @@ export function Layout({ children }: { children?: ReactNode }) {
 						</>
 					}
 				>
-					<nav className={BAND_NAV} aria-label="Main">
+					<BandNav label="Main">
 						<NavItem to="/" icon="sessions" end within={["/s/"]}>
 							Sessions
 						</NavItem>
-						<NavItem to="/statistics" icon="statistics">
-							Statistics
-						</NavItem>
-						<NavItem to="/runs" icon="herder">
+						<NavItem to="/runs" icon="herder" end within={["/runs/"]}>
 							Herder runs
 						</NavItem>
 						<ActiveSessionsItem />
-						<NavItem to="/devices" icon="device">
-							Devices
+						<DeckItem />
+						<NavItem to="/statistics" icon="statistics">
+							Statistics
 						</NavItem>
-						<NavItem to="/memory" icon="memory">
-							Memory
-						</NavItem>
-						<div className={BAND_NAV_END}>
+						<MoreMenu />
+						<div className={BAND_NAV_END} data-band-end="">
 							<BandSearch path="/search" label="Search every session" inputRef={searchRef} />
-							<NavItem to="/settings" icon="settings" compact>
-								Settings
-							</NavItem>
 						</div>
-					</nav>
+					</BandNav>
 				</SignBand>
 				<main ref={setScrollRoot} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto" data-scroll-root="">
 					<ScrollRootContext.Provider value={scrollRoot}>{children ?? <Outlet />}</ScrollRootContext.Provider>
 				</main>
-				{/* The colophon: a thin line under every page, with the server's build in its corner and out of the band. */}
-				<footer className="flex h-6 shrink-0 items-center justify-end border-t border-line px-4 text-muted">
-					<Link to="/docs" className="mr-auto text-xs hover:text-ink hover:underline">Documentation</Link>
+				{/* The colophon: a quiet cool-slate footer line with documentation and the server's build version. */}
+				<footer className="flex h-6 shrink-0 items-center justify-end border-t border-line bg-sidebar/50 px-4 text-subtle">
+					<Link to="/docs" className="mr-auto text-xs text-muted hover:text-ink hover:underline">Documentation</Link>
 					<ServerVersion />
 				</footer>
 			</div>

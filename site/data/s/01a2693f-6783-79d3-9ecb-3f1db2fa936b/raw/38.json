@@ -1,0 +1,1 @@
+{"type":"message","id":"2b711ddc","parentId":"af1d3a0f","timestamp":"2026-12-12T08:00:35.726Z","message":{"role":"toolResult","toolCallId":"call_44584831a8224c7cb172a7ccb0573b7e","toolName":"write_stdin","content":[{"type":"text","text":"X 0\r\nB 500 1 1 0 0 0 2 1 0 0 0 1 1 2 2 0\r\n"}],"isError":false,"timestamp":1797062435726,"durationMs":1}}

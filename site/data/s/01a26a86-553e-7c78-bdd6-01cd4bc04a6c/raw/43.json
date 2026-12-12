@@ -1,0 +1,1 @@
+{"type":"message","id":"8038b160","parentId":"b7512eda","timestamp":"2026-12-12T14:07:05.277Z","message":{"role":"toolResult","toolCallId":"call_72e66b551e964d3c85f357488ee335ea_2","toolName":"bash","content":[{"type":"text","text":"500 concurrent-prefix route trees matched complete-walk enumeration\n"}],"isError":false,"timestamp":1797084425277,"durationMs":0}}

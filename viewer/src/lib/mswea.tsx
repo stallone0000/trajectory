@@ -14,6 +14,8 @@ export interface MsweaSession {
 	task: string;
 	model: string;
 	verdict: Verdict;
+	/** Agent harness used for the run (e.g. "harbor/codex", "harbor/terminus-2", or "mini-swe-agent"). */
+	harness?: string;
 	/** Model calls that produced an answer, and the trajectory's totals (see scripts/mswea_import.py). */
 	steps?: number;
 	failedRequests?: number;
@@ -107,30 +109,40 @@ export function TaskBrief({ id }: { id: string }) {
 }
 
 export function MsweaNotice({ compact = false, id }: { compact?: boolean; id?: string }) {
+	const data = useMsweaData();
+	const harness = id ? data?.sessions.get(id)?.harness : undefined;
+	const isHarbor = !!harness && harness.startsWith("harbor");
+	const harnessLabel = isHarbor ? `Harbor 0.28.0 · ${harness.replace(/^harbor\//, "")}` : "mini-swe-agent";
 	return (
 		<div
 			className="mt-3 rounded-md border border-line bg-soft px-3.5 py-2.5 text-[13px] leading-[1.55] text-muted"
 			data-mswea-notice=""
 		>
 			<span className="mr-1.5 inline-flex items-center rounded-sm bg-ink px-1.5 py-[1px] text-[11px] font-medium tracking-wide text-page">
-				mini-swe-agent
+				{compact ? harnessLabel : "Harbor 0.28.0 & mini-swe-agent"}
 			</span>
 			{compact ? (
-				<>
-					This trajectory was recorded by <span className="text-ink">mini-swe-agent</span> (bash-only harness), not by pi,
-					and translated into pi's session format for display. The badge is the hidden verifier's result.
-					{id && <TaskBrief id={id} />}
-				</>
+				isHarbor ? (
+					<>
+						This trajectory was recorded by <span className="text-ink">{harnessLabel}</span> and translated into pi&apos;s
+						rich session format (thinking, structured tools, per-turn token/cache costs, and Context Drawer). The badge is
+						the hidden verifier&apos;s result.
+						{id && <TaskBrief id={id} />}
+					</>
+				) : (
+					<>
+						This trajectory was recorded by <span className="text-ink">mini-swe-agent</span> (bash-only harness), not by pi,
+						and translated into pi&apos;s session format for display. The badge is the hidden verifier&apos;s result.
+						{id && <TaskBrief id={id} />}
+					</>
+				)
 			) : (
 				<>
-					These trajectories were recorded by <span className="text-ink">mini-swe-agent</span>, a bash-only agent harness, not by
-					pi, and translated into pi's session format for display. Each badge is the hidden verifier's result; "Unscored" means
-					the run ended without a gradable submission (API failure, output limit, format errors, grader error), which is not
-					counted as a wrong answer. Red shell steps are commands that exited non-zero (usually failing tests while the model
-					works), not API failures; failed or superseded model requests (e.g. gateway timeouts) appear as red model calls.
-					Durations are measured by the client. Runs whose requests were not streamed have no time-to-first-token or cache
-					figures (the provider reports none for them); streamed runs show full provider timing. Costs are estimated from
-					the provider's list prices (cache hits at 1/10 of the input price; CNY converted to USD at about ¥7.1/$).
+					These benchmark trajectories were recorded by <span className="text-ink">Harbor 0.28.0</span> (codex / terminus-2)
+					or <span className="text-ink">mini-swe-agent</span> and translated into pi&apos;s session format for display. Each
+					badge is the hidden verifier&apos;s result; &quot;Unscored&quot; means the run ended without a gradable submission.
+					Red shell steps are commands that exited non-zero (usually failing tests while the model works), not API failures.
+					Harbor runs include thinking traces, structured tool calls, token/cache breakdowns, and Context Drawer snapshots.
 				</>
 			)}
 		</div>

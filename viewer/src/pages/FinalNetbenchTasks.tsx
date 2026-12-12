@@ -5,6 +5,7 @@ import { PikaLink as Link } from "../components/PikaLink";
 import { Icon } from "../components/icons";
 import { cx, EmptyState, Page, PageTitle } from "../components/ui";
 import { readBasePath, withBase } from "../lib/base";
+import { useMsweaData } from "../lib/mswea";
 import type { NetbenchTask } from "./NetbenchTasks";
 
 interface FinalTask {
@@ -170,6 +171,7 @@ export function FinalTaskCatalog() {
 
 export function V9TaskCatalog() {
 	const catalog = useV9Catalog();
+	const mswea = useMsweaData();
 	const [params, setParams] = useSearchParams();
 	const [search, setSearch] = useState("");
 	const term = search.trim().toLowerCase();
@@ -273,10 +275,14 @@ export function V9TaskCatalog() {
 							<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
 								{group.tasks.map((task) => {
 									const isGpu = task.gpuRequired || task.hardware === "gpu";
+									const runs = mswea
+										? Array.from(mswea.sessions.entries()).filter(([, s]) => s.task === task.id)
+										: [];
 									return (
-										<Link key={task.id} to={`/tasks/${task.id}?collection=v9`}
-											className="group flex min-h-32 flex-col justify-between gap-2.5 rounded-lg border border-line bg-page p-4 transition-colors hover:border-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
-											<div className="space-y-1.5">
+										<div key={task.id}
+											className="group flex min-h-32 flex-col justify-between gap-2.5 rounded-lg border border-line bg-page p-4 transition-colors hover:border-ink hover:bg-hover">
+											<Link to={`/tasks/${task.id}?collection=v9`}
+												className="block space-y-1.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
 												<div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
 													<span className={cx("rounded px-1.5 py-0.5 uppercase tracking-[0.03em]",
 														isGpu ? "bg-[#fff3bf] text-[#664100] dark:bg-[#3d2e00] dark:text-[#ffd43b]"
@@ -298,9 +304,28 @@ export function V9TaskCatalog() {
 												{task.couplingTheme && (
 													<p className="line-clamp-2 text-[12px] leading-relaxed text-muted">{task.couplingTheme}</p>
 												)}
+											</Link>
+											<div className="space-y-1.5">
+												{runs.length > 0 && (
+													<div className="flex flex-wrap items-center gap-1.5 pt-1">
+														{runs.map(([sid, run]) => (
+															<Link key={sid} to={`/s/${sid}`}
+																title={`Open trajectory: ${run.model} (${run.verdict}${run.detail ? ` · ${run.detail}` : ""})`}
+																className={cx("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium hover:underline",
+																	run.verdict === "pass"
+																		? "border-[#0f9480]/50 bg-[#0f9480]/10 text-[#0b7a6a] dark:text-[#5fd3c4]"
+																		: run.verdict === "fail"
+																			? "border-red/40 bg-red-soft text-red"
+																			: "border-line bg-soft text-muted")}>
+																<span>{run.verdict === "pass" ? "✓" : run.verdict === "fail" ? "✗" : "–"}</span>
+																<span>{run.model}</span>
+															</Link>
+														))}
+													</div>
+												)}
+												<div className="break-words font-mono text-[11.5px] text-muted">{task.id}</div>
 											</div>
-											<span className="break-words font-mono text-[11.5px] text-muted">{task.id}</span>
-										</Link>
+										</div>
 									);
 								})}
 							</div>

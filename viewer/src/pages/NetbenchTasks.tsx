@@ -13,6 +13,7 @@ import { Markdown } from "../components/Markdown";
 import { Icon } from "../components/icons";
 import { cx, EmptyState, Page, PageTitle, Pill } from "../components/ui";
 import { readBasePath, withBase } from "../lib/base";
+import { useMsweaData } from "../lib/mswea";
 import { FinalTaskCatalog, FinalTaskDetail, V9TaskCatalog } from "./FinalNetbenchTasks";
 
 interface TaskFile {
@@ -290,6 +291,31 @@ function EarlierTaskDetail() {
 	return <TaskDetails key={task.id} task={task} />;
 }
 
+function TaskTrajectories({ taskId }: { taskId: string }) {
+	const mswea = useMsweaData();
+	if (!mswea) return null;
+	const runs = Array.from(mswea.sessions.entries()).filter(([, s]) => s.task === taskId);
+	if (runs.length === 0) return null;
+	return (
+		<div className="mt-4 flex flex-wrap items-center gap-2 text-[13px]">
+			<span className="text-muted">Trajectories:</span>
+			{runs.map(([sid, run]) => (
+				<Link key={sid} to={`/s/${sid}`}
+					className={cx("inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[12.5px] font-medium hover:underline",
+						run.verdict === "pass"
+							? "border-[#0f9480]/50 bg-[#0f9480]/10 text-[#0b7a6a] dark:text-[#5fd3c4]"
+							: run.verdict === "fail"
+								? "border-red/40 bg-red-soft text-red"
+								: "border-line bg-soft text-muted")}>
+					<span>{run.verdict === "pass" ? "✓" : run.verdict === "fail" ? "✗" : "–"}</span>
+					<span>{run.model}</span>
+					{run.detail && <span className="text-[11.5px] opacity-80">({run.detail})</span>}
+				</Link>
+			))}
+		</div>
+	);
+}
+
 function TaskDetails({ task, category, collection }: { task: NetbenchTask; category?: string; collection?: "final" | "v9" }) {
 	const [params, setParams] = useSearchParams();
 	const tab = TABS.some((item) => item.id === params.get("tab")) ? params.get("tab") as Tab : "readme";
@@ -313,6 +339,7 @@ function TaskDetails({ task, category, collection }: { task: NetbenchTask; categ
 				<CopyCommand text={runCommand(task)} />
 			</div>}
 			<div className="mt-5"><Facts task={task} /></div>
+			<TaskTrajectories taskId={task.id} />
 			<div role="tablist" className="mt-7 flex gap-5 border-b border-line text-[14px]">
 				{TABS.map((t) => (
 					<button

@@ -1,0 +1,1 @@
+{"type":"message","id":"59963c3b","parentId":"c11cc656","timestamp":"2026-12-12T11:47:48.537Z","message":{"role":"toolResult","toolCallId":"call_1a064d66c2694800a2b7fa7c7a340ff1","toolName":"write_stdin","content":[{"type":"text","text":"Maximum-size dense input, two metrics: 1.69 s\n"}],"isError":false,"timestamp":1797076068537,"durationMs":0}}

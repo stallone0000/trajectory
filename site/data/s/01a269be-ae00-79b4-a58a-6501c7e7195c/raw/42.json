@@ -1,0 +1,1 @@
+{"type":"message","id":"8eeb43ff","parentId":"c1ac4d51","timestamp":"2026-12-12T10:21:11.731Z","message":{"role":"toolResult","toolCallId":"call_da8d61ad293a4fbaa5f1246567b7d787_2","toolName":"bash","content":[{"type":"text","text":"endpoint matching recovers a blocked admission\n"}],"isError":false,"timestamp":1797070871731,"durationMs":0}}

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type PointerEvent as ReactPointerEvent } from "react";
 import { drawGlyph, type GlyphName } from "../components/glyphs";
 import { TicketBadge } from "../components/Ticket";
 import { cx } from "../components/ui";
@@ -11,7 +11,6 @@ import {
 	centreWindow,
 	clampWindow,
 	foldGaps,
-	hitTest,
 	isFullWindow,
 	layoutOverview,
 	makeScale,
@@ -66,7 +65,7 @@ function readPalette(): Palette {
 	return palette;
 }
 
-const CANVAS_FONT = `"Aileron", "Helvetica Neue", Helvetica, Arial, sans-serif`;
+const CANVAS_FONT = `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
 
 let measurer: CanvasRenderingContext2D | null | undefined;
 
@@ -88,20 +87,184 @@ function context2d(canvas: HTMLCanvasElement | null): CanvasRenderingContext2D |
 	}
 }
 
-/** Follows `<html data-theme>` and the web font arriving, so the canvas repaints with both. */
-function usePaintVersion(): number {
-	const [version, setVersion] = useState(0);
+/** Follows `<html data-theme>` / `<html class>` for palette caching and web font arrival for repaints. */
+function usePaintState(): { palette: Palette; fontVersion: number } {
+	const [themeVersion, setThemeVersion] = useState(0);
+	const [fontVersion, setFontVersion] = useState(0);
 	useEffect(() => {
-		const observer = new MutationObserver(() => setVersion((v) => v + 1));
-		observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+		const observer = new MutationObserver(() => setThemeVersion((v) => v + 1));
+		observer.observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme", "class"] });
 		let alive = true;
-		document.fonts?.ready.then(() => alive && setVersion((v) => v + 1)).catch(() => {});
+		document.fonts?.ready.then(() => alive && setFontVersion((v) => v + 1)).catch(() => {});
 		return () => {
 			alive = false;
 			observer.disconnect();
 		};
 	}, []);
-	return version;
+	const palette = useMemo(() => readPalette(), [themeVersion]);
+	return { palette, fontVersion };
+}
+
+interface IndexedEntry {
+	item: OverviewItem;
+	order: number;
+}
+
+interface HitBand {
+	y0: number;
+	y1: number;
+	entries: IndexedEntry[];
+	/** Segment tree of max `x1` over `entries` (sorted by `x0`), for O(log n + k) horizontal range lookup. */
+	maxX1: Float64Array;
+}
+
+export interface OverviewHitIndex {
+	bands: HitBand[];
+}
+
+function buildMaxTree(entries: IndexedEntry[]): Float64Array {
+	const n = entries.length;
+	const tree = new Float64Array(Math.max(1, n * 4));
+	if (n === 0) return tree;
+	const build = (node: number, left: number, right: number): number => {
+		if (left === right) {
+			const x1 = entries[left].item.x1;
+			const val = Number.isFinite(x1) ? x1 : Number.NEGATIVE_INFINITY;
+			tree[node] = val;
+			return val;
+		}
+		const mid = (left + right) >> 1;
+		const val = Math.max(build(node * 2, left, mid), build(node * 2 + 1, mid + 1, right));
+		tree[node] = val;
+		return val;
+	};
+	build(1, 0, n - 1);
+	return tree;
+}
+
+/**
+ * Indexes `OverviewItem`s by vertical band (`lane`, `y0`, `y1`) with a sorted horizontal interval index per band
+ * so pointer hit-testing inspects only matching bands and overlapping subtrees instead of scanning every item.
+ */
+export function buildHitIndex(items: readonly OverviewItem[]): OverviewHitIndex {
+	const grouped = new Map<string, { y0: number; y1: number; entries: IndexedEntry[] }>();
+	for (let order = 0; order < items.length; order++) {
+		const item = items[order];
+		if (!Number.isFinite(item.x0) || !Number.isFinite(item.x1) || !Number.isFinite(item.y0) || !Number.isFinite(item.y1)) continue;
+		const key = `${item.lane}:${item.y0}:${item.y1}`;
+		let bucket = grouped.get(key);
+		if (!bucket) {
+			bucket = { y0: item.y0, y1: item.y1, entries: [] };
+			grouped.set(key, bucket);
+		}
+		bucket.entries.push({ item, order });
+	}
+	const bands: HitBand[] = [];
+	for (const { y0, y1, entries } of grouped.values()) {
+		entries.sort((a, b) => a.item.x0 - b.item.x0 || a.order - b.order);
+		bands.push({ y0, y1, entries, maxX1: buildMaxTree(entries) });
+	}
+	return { bands };
+}
+
+/**
+ * Indexed equivalent of `hitTest(items, x, y, slop)`: checks only bands containing `y` within 1 px and prunes
+ * non-overlapping horizontal subtrees while preserving exact scoring and tie-breaking.
+ */
+export function hitTestIndex(index: OverviewHitIndex, x: number, y: number, slop = 3): OverviewItem | undefined {
+	if (!Number.isFinite(x) || !Number.isFinite(y)) return undefined;
+	const minX = x - slop;
+	const maxX = x + slop;
+	let best: OverviewItem | undefined;
+	let bestScore = Number.POSITIVE_INFINITY;
+	let bestOrder = Number.POSITIVE_INFINITY;
+
+	for (const band of index.bands) {
+		if (y < band.y0 - 1 || y > band.y1 + 1) continue;
+		const { entries, maxX1 } = band;
+		const n = entries.length;
+		if (n === 0) continue;
+
+		const search = (node: number, left: number, right: number) => {
+			if (maxX1[node] < minX || entries[left].item.x0 > maxX) return;
+			if (left === right) {
+				const { item, order } = entries[left];
+				const pad = Math.max(0, slop - (item.x1 - item.x0) / 2);
+				if (x < item.x0 - pad || x > item.x1 + pad) return;
+				const center = (item.x0 + item.x1) / 2;
+				const score = (item.lane === "turns" ? 1e6 : 0) + Math.abs(x - center) + (item.x1 - item.x0) * 0.01;
+				if (score < bestScore || (score === bestScore && order < bestOrder)) {
+					best = item;
+					bestScore = score;
+					bestOrder = order;
+				}
+				return;
+			}
+			const mid = (left + right) >> 1;
+			search(node * 2, left, mid);
+			search(node * 2 + 1, mid + 1, right);
+		};
+		search(1, 0, n - 1);
+	}
+	return best;
+}
+
+/** Lightweight subscription channel so external hover updates repaint the overlay without re-rendering parents. */
+export interface HoverChannel {
+	get(): string | undefined;
+	set(key: string | undefined): void;
+	subscribe(listener: () => void): () => void;
+}
+
+export function createHoverChannel(): HoverChannel {
+	let current: string | undefined;
+	const listeners = new Set<() => void>();
+	return {
+		get: () => current,
+		set(next) {
+			if (current === next) return;
+			current = next;
+			for (const listener of listeners) listener();
+		},
+		subscribe(listener) {
+			listeners.add(listener);
+			return () => {
+				listeners.delete(listener);
+			};
+		},
+	};
+}
+
+interface HoverState {
+	item: OverviewItem;
+	x: number;
+	y: number;
+}
+
+interface HoverStore {
+	get(): HoverState | undefined;
+	set(next: HoverState | undefined): void;
+	subscribe(listener: () => void): () => void;
+}
+
+function createHoverStore(): HoverStore {
+	let current: HoverState | undefined;
+	const listeners = new Set<() => void>();
+	return {
+		get: () => current,
+		set(next) {
+			if (current === next) return;
+			if (current && next && current.item === next.item && current.x === next.x && current.y === next.y) return;
+			current = next;
+			for (const listener of listeners) listener();
+		},
+		subscribe(listener) {
+			listeners.add(listener);
+			return () => {
+				listeners.delete(listener);
+			};
+		},
+	};
 }
 
 function useWidth(ref: React.RefObject<HTMLElement | null>): number {
@@ -145,27 +308,25 @@ function bullet(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, 
 	drawGlyph(ctx, glyph, x, y, r * 1.32, ink);
 }
 
-/** A model call's bar thickness: its cost on the fixed four-step magnitude ramp, a pixel thinner in compact mode. */
-function llmThickness(item: OverviewItem, compact: boolean): number {
+/** A model call's bar thickness: its cost on the fixed four-step magnitude ramp. */
+function llmThickness(item: OverviewItem): number {
 	const step = item.record?.kind === "llm" ? costStep(item.record.cost, "record") : 0;
-	return COST_DIAMETERS[step] - (compact ? 1 : 0);
+	return COST_DIAMETERS[step];
 }
 
 /** A provider bar's thickness. */
-function providerThickness(compact: boolean): number {
-	return compact ? 5 : 6;
-}
+const PROVIDER_THICKNESS = 6;
 
 /** The rectangle a record, turn, or branch is painted in, for the hover and selection outlines. */
-function drawnBox(item: OverviewItem, compact: boolean, lanes: LaneBox[]): { x0: number; x1: number; y0: number; y1: number } {
+function drawnBox(item: OverviewItem, lanes: LaneBox[]): { x0: number; x1: number; y0: number; y1: number } {
 	const trunk = trunkY(lanes);
 	if (item.lane === "provider") {
 		const mid = providerY(lanes) ?? (item.y0 + item.y1) / 2;
-		const half = providerThickness(compact) / 2;
+		const half = PROVIDER_THICKNESS / 2;
 		return { x0: item.x0, x1: item.x1, y0: mid - half, y1: mid + half };
 	}
 	if (item.record?.kind === "llm") {
-		const half = llmThickness(item, compact) / 2;
+		const half = llmThickness(item) / 2;
 		return { x0: item.x0, x1: item.x1, y0: trunk - half, y1: trunk + half };
 	}
 	if (item.lane === "agents") {
@@ -208,11 +369,11 @@ const CONNECTOR_MIN_PX = 14;
  * streamed. Calls wide enough get the request going up at its start, the first token coming back down, and a tick
  * where the headers arrived; thin calls get only the bar, so dense sessions stay calm.
  */
-function drawProvider(ctx: CanvasRenderingContext2D, items: OverviewItem[], lanes: LaneBox[], palette: Palette, scale: Scale, compact: boolean) {
+function drawProvider(ctx: CanvasRenderingContext2D, items: OverviewItem[], lanes: LaneBox[], palette: Palette, scale: Scale) {
 	const mid = providerY(lanes);
 	if (mid === undefined) return;
 	const trunk = trunkY(lanes);
-	const half = providerThickness(compact) / 2;
+	const half = PROVIDER_THICKNESS / 2;
 	const top = mid - half;
 	const bottom = mid + half;
 	const bars = items.filter((item) => item.lane === "provider" && item.phases).sort((a, b) => Number(a.error) - Number(b.error));
@@ -266,11 +427,11 @@ function drawProvider(ctx: CanvasRenderingContext2D, items: OverviewItem[], lane
 	ctx.strokeStyle = palette.ink;
 	ctx.fillStyle = palette.ink;
 	ctx.lineWidth = 1;
-	const slant = compact ? 2 : 3;
+	const slant = 3;
 	for (const item of bars) {
 		if (item.x1 - item.x0 < CONNECTOR_MIN_PX) continue;
 		const llm = llmBars.get(item.key);
-		const below = trunk - (llm ? llmThickness(llm, compact) : 4) / 2;
+		const below = trunk - (llm ? llmThickness(llm) : 4) / 2;
 		const { request, headers, firstToken } = item.phases!;
 		const up = Math.min(item.x1 - slant, x(request, item));
 		const down = Math.min(item.x1 - slant, x(firstToken, item));
@@ -281,14 +442,12 @@ function drawProvider(ctx: CanvasRenderingContext2D, items: OverviewItem[], lane
 		ctx.moveTo(down, bottom + 0.5);
 		ctx.lineTo(down + slant, below);
 		ctx.stroke();
-		if (!compact) {
-			arrowHead(ctx, up, below, up + slant, bottom + 0.5, 3.5);
-			arrowHead(ctx, down, bottom + 0.5, down + slant, below, 3.5);
-		}
+		arrowHead(ctx, up, below, up + slant, bottom + 0.5, 3.5);
+		arrowHead(ctx, down, bottom + 0.5, down + slant, below, 3.5);
 		ctx.globalAlpha = 1;
 		if (headers !== undefined) {
 			const hx = Math.round(x(headers, item));
-			ctx.fillRect(hx - 0.5, top - (compact ? 2 : 3), 1, bottom - top + (compact ? 2 : 3));
+			ctx.fillRect(hx - 0.5, top - 3, 1, bottom - top + 3);
 		}
 	}
 }
@@ -301,7 +460,6 @@ function drawBase(
 	lanes: ReturnType<typeof overviewLanes>,
 	palette: Palette,
 	height: number,
-	compact: boolean,
 ) {
 	ctx.clearRect(0, 0, scale.width, height);
 	const lane = Object.fromEntries(lanes.map((l) => [l.lane, l])) as Record<OverviewItem["lane"], (typeof lanes)[number]>;
@@ -314,23 +472,25 @@ function drawBase(
 	const tools = items.filter((item) => item.lane === "tools");
 	const marks = items.filter((item) => item.record?.kind === "compaction" || item.record?.kind === "branch-summary");
 
-	// Stations: each turn opens a station, numbered where the number fits clear of the last one. Turns too close to
-	// number join the station before them, so on a dense session a station stands for a run of turns.
-	ctx.font = `600 ${compact ? 9 : 10.5}px ${CANVAS_FONT}`;
+	// Stations: each turn opens a station, spaced by at least 48px on dense runs so turn numbers read as calm milestones
+	// rather than a wall of jammed numbers. Turns too close join the station before them.
+	ctx.font = `600 10.5px ${CANVAS_FONT}`;
 	ctx.textBaseline = "middle";
 	const stations: { x0: number; x1: number; text: string; error: boolean; labelled: boolean; cut: boolean }[] = [];
 	const windowStart = scale.axis.segments[0].start;
+	const minStationGap = turns.length > 16 ? 48 : 16;
 	let labelEnd = Number.NEGATIVE_INFINITY;
 	for (const item of turns) {
 		const text = String((item.turnIndex ?? 0) + 1);
-		const w = compact ? 0 : ctx.measureText(text).width;
+		const w = ctx.measureText(text).width;
 		const last = stations[stations.length - 1];
-		const opens = !last || (compact ? item.x0 - last.x0 >= 10 : item.x0 + 3 > labelEnd + 6);
+		const opens = !last || (item.x0 - last.x0 >= minStationGap && item.x0 + 3 > labelEnd + 12);
 		if (!opens) {
 			last.x1 = Math.max(last.x1, item.x1);
+			if (item.error) last.error = true;
 			continue;
 		}
-		const labelled = !compact && item.x0 + 3 + w <= scale.width;
+		const labelled = item.x0 + 3 + w <= scale.width;
 		stations.push({ x0: item.x0, x1: item.x1, text, error: item.error, labelled, cut: item.start < windowStart });
 		if (labelled) labelEnd = item.x0 + 3 + w;
 	}
@@ -338,48 +498,53 @@ function drawBase(
 	// Every other station is tinted behind all the rows, so where one turn ends and the next begins reads at a glance.
 	const bandBottom = lane.agents.y1 + 2;
 	ctx.fillStyle = palette.ink;
-	ctx.globalAlpha = 0.055;
+	ctx.globalAlpha = 0.04;
 	stations.forEach((station, i) => {
 		if (i % 2 === 1) ctx.fillRect(station.x0, 0, Math.max(1, station.x1 - station.x0), bandBottom);
 	});
 	ctx.globalAlpha = 1;
 
 	// Each turn's extent in the prompt colour, a pixel short of the next so adjacent turns stay apart.
-	const barTop = compact ? lane.turns.y1 - 4 : lane.turns.y1 - 6;
-	ctx.fillStyle = palette.user;
+	const barTop = lane.turns.y1 - 5;
 	for (const item of turns) {
 		const w = item.x1 - item.x0;
-		ctx.fillRect(item.x0, barTop, Math.max(1, w >= 4 ? w - 1 : w), lane.turns.y1 - barTop);
+		const drawW = Math.max(1, w >= 4 ? w - 1 : w);
+		ctx.fillStyle = item.error && turns.length > 32 ? palette.error : palette.user;
+		ctx.fillRect(item.x0, barTop, drawW, lane.turns.y1 - barTop);
 	}
 	// A turn that began before a zoomed window has no station rule at its edge, only its number.
-	ctx.fillStyle = palette.ink;
-	for (const station of stations) if (!station.cut) ctx.fillRect(Math.round(station.x0) - 0.5, lane.turns.y0, 1.5, lane.turns.y1 - lane.turns.y0);
+	ctx.fillStyle = palette.muted;
+	ctx.globalAlpha = 0.7;
+	for (const station of stations) if (!station.cut) ctx.fillRect(Math.round(station.x0) - 0.5, lane.turns.y0 + 1, 1, lane.turns.y1 - lane.turns.y0 - 1);
+	ctx.globalAlpha = 1;
 
 	// The trunk: a thin line through the model-call row, broken where idle time is folded. A break too narrow for its
-	// "//" mark, or too close to the last one, is left unmarked; the clock row still names the gap.
+	// "//" mark, or too close to the last one, is left unmarked; the clock row still names major gaps.
 	ctx.fillStyle = palette.ink;
+	ctx.globalAlpha = 0.75;
 	ctx.fillRect(0, trunk - 0.5, scale.width, 1);
+	ctx.globalAlpha = 1;
 	let lastBreak = Number.NEGATIVE_INFINITY;
 	for (const { x0, x1 } of scale.breaks()) {
-		if (x1 - x0 < 10 || x0 - lastBreak < 24) continue;
+		if (x1 - x0 < 10 || x0 - lastBreak < 28) continue;
 		lastBreak = x1;
 		ctx.fillStyle = palette.page;
 		ctx.fillRect(x0 + 1, 0, Math.max(0, x1 - x0 - 2), bandBottom);
-		ctx.strokeStyle = palette.ink;
-		ctx.lineWidth = 1.5;
+		ctx.strokeStyle = palette.muted;
+		ctx.lineWidth = 1.3;
 		const mid = (x0 + x1) / 2;
 		for (const dx of [-2.5, 2.5]) {
 			ctx.beginPath();
-			ctx.moveTo(mid + dx - 3, trunk + 6);
-			ctx.lineTo(mid + dx + 3, trunk - 6);
+			ctx.moveTo(mid + dx - 2.5, trunk + 5);
+			ctx.lineTo(mid + dx + 2.5, trunk - 5);
 			ctx.stroke();
 		}
 	}
 
-	// Station numbers go on after the breaks, so a folded gap never cuts one.
+	// Station numbers go on after the breaks, set calmly in muted/ink (red only on sparse sessions).
 	for (const station of stations) {
 		if (!station.labelled) continue;
-		ctx.fillStyle = station.error ? palette.error : palette.ink;
+		ctx.fillStyle = station.error && turns.length <= 32 ? palette.error : palette.ink;
 		ctx.fillText(station.text, station.x0 + 3, (lane.turns.y0 + barTop) / 2 + 0.5);
 	}
 
@@ -388,7 +553,7 @@ function drawBase(
 	// record kind, so their branches are ink. Lower rows are drawn first, so an upper row's line crosses over them.
 	const branches = items.filter((item) => item.lane === "agents").sort((a, b) => (b.agentRow ?? 0) - (a.agentRow ?? 0) || a.x0 - b.x0);
 	const isStep = (item: OverviewItem) => (item.childId ? children.get(item.childId)?.kind === "herder-step" : false);
-	ctx.lineWidth = compact ? 1.5 : 2;
+	ctx.lineWidth = 2;
 	ctx.lineCap = "round";
 	for (const item of branches) {
 		const r = 4;
@@ -405,95 +570,96 @@ function drawBase(
 
 	// Model calls: bars along the trunk as long as they ran, as thick as they cost. Cheap ones first so the costly stay
 	// on top, and failures last so their red is never covered.
-	const byWeight = [...llms].sort((a, b) => Number(a.error) - Number(b.error) || llmThickness(a, compact) - llmThickness(b, compact));
+	const byWeight = [...llms].sort((a, b) => Number(a.error) - Number(b.error) || llmThickness(a) - llmThickness(b));
 	for (const item of byWeight) {
-		const t = llmThickness(item, compact);
+		const t = llmThickness(item);
 		ctx.fillStyle = item.error ? palette.error : palette.llm;
 		ctx.fillRect(item.x0, trunk - t / 2, item.x1 - item.x0, t);
 	}
 
-	drawProvider(ctx, items, lanes, palette, scale, compact);
+	drawProvider(ctx, items, lanes, palette, scale);
 
-	// Tool calls: bars on their overlap rows, in their kind's colour. Where there are more calls than about one per two
-	// pixels the rows would only show whichever call was drawn last, so the row becomes a column per two pixels, stacked
-	// by each kind's share of the time there instead.
-	const dense = tools.length > scale.width / 2;
+	// Tool calls: bars on their overlap rows, in their kind's colour. On dense runs, 4px columns with 1px breathing gaps
+	// stack each kind's share calmly instead of shimmering 2px confetti.
+	const dense = tools.length > scale.width / 3;
 	if (!dense) {
 		for (const item of [...tools].sort((a, b) => Number(a.error) - Number(b.error))) {
 			ctx.fillStyle = item.error ? palette.error : palette[item.family as Family];
 			ctx.fillRect(item.x0, item.y0, item.x1 - item.x0, item.y1 - item.y0);
 		}
 	} else {
-		const bucket = 2;
+		const step = 5;
+		const barWidth = 4;
 		const columns = new Map<number, Map<Family | "error", number>>();
 		for (const item of tools) {
 			const key = item.error ? "error" : (item.family as Family);
-			for (let b = Math.floor(item.x0 / bucket); b * bucket < item.x1; b++) {
-				const cover = Math.min(item.x1, (b + 1) * bucket) - Math.max(item.x0, b * bucket);
+			for (let b = Math.floor(item.x0 / step); b * step < item.x1; b++) {
+				const cover = Math.min(item.x1, (b + 1) * step) - Math.max(item.x0, b * step);
 				const column = columns.get(b) ?? new Map<Family | "error", number>();
 				column.set(key, (column.get(key) ?? 0) + Math.max(0.25, cover));
 				columns.set(b, column);
 			}
 		}
 		// A column with a failure in it is capped in red, whatever the failure's share of the time.
-		const cap = 3;
+		const cap = 2.5;
 		const top = lane.tools.y0;
+		ctx.globalAlpha = 0.88;
 		for (const [b, column] of columns) {
 			const failed = column.has("error");
 			const span = lane.tools.y1 - top - (failed ? cap : 0);
 			let total = 0;
 			for (const [family, weight] of column) if (family !== "error") total += weight;
 			let y = lane.tools.y1;
+			const bx = b * step;
+			const bw = Math.min(barWidth, Math.max(1, scale.width - bx));
 			for (const family of STACK) {
 				const weight = column.get(family);
 				if (!weight) continue;
 				const h = (weight / total) * span;
 				ctx.fillStyle = palette[family];
-				ctx.fillRect(b * bucket, y - h, bucket, h);
+				ctx.fillRect(bx, y - h, bw, h);
 				y -= h;
 			}
 			if (failed) {
+				ctx.globalAlpha = 1;
 				ctx.fillStyle = palette.error;
-				ctx.fillRect(b * bucket, top, bucket, total ? cap : lane.tools.y1 - top);
+				ctx.fillRect(bx, top, bw, total ? cap : lane.tools.y1 - top);
+				ctx.globalAlpha = 0.88;
 			}
 		}
+		ctx.globalAlpha = 1;
 	}
 
-	// Failures: the bar is red, and a small marker above it, one at most every few pixels. Dense tool columns carry
-	// their red cap instead, so a session with hundreds of failures does not grow a row of markers.
-	if (!compact) {
-		let lastMark = Number.NEGATIVE_INFINITY;
-		const failed = [...llms, ...(dense ? [] : tools)].filter((item) => item.error).sort((a, b) => a.x0 - b.x0);
-		for (const item of failed) {
-			const x = (item.x0 + Math.min(item.x1, item.x0 + 6)) / 2;
-			if (x - lastMark < 6) continue;
-			lastMark = x;
-			errorMarker(ctx, x, item.lane === "tools" ? lane.tools.y0 - 1 : trunk - llmThickness(item, compact) / 2 - 1, palette.error);
-		}
+	// Failures: clustered at >=16px intervals so dense runs never grow a jagged 6px red sawtooth roof.
+	let lastMark = Number.NEGATIVE_INFINITY;
+	const failed = [...llms, ...(dense ? [] : tools)].filter((item) => item.error).sort((a, b) => a.x0 - b.x0);
+	for (const item of failed) {
+		const x = (item.x0 + Math.min(item.x1, item.x0 + 6)) / 2;
+		if (x - lastMark < 16) continue;
+		lastMark = x;
+		errorMarker(ctx, x, item.lane === "tools" ? lane.tools.y0 - 1 : trunk - llmThickness(item) / 2 - 1, palette.error);
 	}
 
-	// Compactions sit on the trunk as their own bullet where there is room for one, and as a tall bar through the
-	// model-call row where they crowd, cut out by a page-coloured edge so each still reads as its own mark.
-	const cr = compact ? 5 : 6.5;
-	const crowded = llms.length > scale.width / 4;
-	let lastBullet = Number.NEGATIVE_INFINITY;
+	// Compactions: landmark bullets when <=12 and uncrowded; subtle ticks beneath the trunk when >12 so the model line is never shredded.
+	const cr = 6.5;
+	const crowded = marks.length > 12 || llms.length > scale.width / 4;
+	let lastCompaction = Number.NEGATIVE_INFINITY;
 	for (const item of marks) {
 		const x = item.x0 + 1;
-		if (!crowded && x - lastBullet >= 24) {
+		if (!crowded && x - lastCompaction >= 24) {
 			bullet(ctx, x, trunk, cr, palette.compaction, palette.compactionInk, "compaction", palette.page);
-			lastBullet = x;
-		} else {
-			ctx.fillStyle = palette.page;
-			ctx.fillRect(Math.round(x) - 2.5, lane.llm.y0, 5, lane.llm.y1 - lane.llm.y0);
+			lastCompaction = x;
+		} else if (x - lastCompaction >= 4) {
 			ctx.fillStyle = palette.compaction;
-			ctx.fillRect(Math.round(x) - 1.5, lane.llm.y0 + 1, 3, lane.llm.y1 - lane.llm.y0 - 2);
+			ctx.fillRect(Math.round(x) - 0.75, trunk + 2.5, 1.5, 5.5);
+			lastCompaction = x;
 		}
 	}
 
 	// Branch bullets and names, drawn last so the lines run under them.
 	for (let i = 0; i < branches.length; i++) {
 		const item = branches[i];
-		const r = compact ? 5 : 6.5;
+		const r = 6.5;
 		const step = isStep(item);
 		const y = branchY(item);
 		if (step) {
@@ -506,7 +672,7 @@ function drawBase(
 			ctx.lineWidth = 2;
 			ctx.stroke();
 		} else bullet(ctx, item.x0, y, r, palette.agent, palette.agentInk, "agent", palette.page);
-		if (compact || !item.childId) continue;
+		if (!item.childId) continue;
 		const child = children.get(item.childId);
 		// The label runs to the next branch on the same row.
 		const next = branches.find((other) => other !== item && (other.agentRow ?? 0) === (item.agentRow ?? 0) && other.x0 > item.x0);
@@ -554,13 +720,12 @@ function drawOverlay(
 	palette: Palette,
 	hovered: OverviewItem | undefined,
 	selected: OverviewItem | undefined,
-	compact: boolean,
 	lanes: LaneBox[],
 ) {
 	ctx.clearRect(0, 0, width, height);
 	const turnsBottom = lanes[0].y1;
 	const outline = (item: OverviewItem, pad: number, lineWidth: number) => {
-		const box = drawnBox(item, compact, lanes);
+		const box = drawnBox(item, lanes);
 		ctx.strokeStyle = palette.ink;
 		ctx.lineWidth = lineWidth;
 		ctx.strokeRect(box.x0 - pad, box.y0 - pad, Math.max(1, box.x1 - box.x0) + pad * 2, box.y1 - box.y0 + pad * 2);
@@ -634,9 +799,9 @@ function ZoomIcon({ kind }: { kind: "in" | "out" | "all" | "range" }) {
 
 export interface OverviewProps {
 	trace: SessionTrace;
-	compact?: boolean;
 	selectedKey?: string;
-	hoveredKey?: string;
+	/** Optional ref-backed external hover subscription, avoiding parent React state updates. */
+	hoverChannel?: HoverChannel;
 	onHover?: (key: string | undefined) => void;
 	onSelect?: (item: OverviewItem) => void;
 	range?: Interval;
@@ -646,15 +811,12 @@ export interface OverviewProps {
 	/** Replay playhead, in active ms, and a scrub handler. */
 	playhead?: number;
 	onScrub?: (position: number) => void;
-	/** Called with the scale whenever it changes, so replay can map positions to time. */
-	onScale?: (scale: Scale) => void;
 }
 
 export function Overview({
 	trace,
-	compact = false,
 	selectedKey,
-	hoveredKey,
+	hoverChannel,
 	onHover,
 	onSelect,
 	range,
@@ -662,7 +824,6 @@ export function Overview({
 	viewport,
 	playhead,
 	onScrub,
-	onScale,
 }: OverviewProps) {
 	const plotRef = useRef<HTMLDivElement>(null);
 	const areaRef = useRef<HTMLDivElement>(null);
@@ -670,13 +831,13 @@ export function Overview({
 	const overlayRef = useRef<HTMLCanvasElement>(null);
 	const navigatorRef = useRef<HTMLCanvasElement>(null);
 	const width = useWidth(plotRef);
-	const theme = usePaintVersion();
+	const { palette, fontVersion } = usePaintState();
 	// The provider row only once some model call has its first token timed; older sessions keep the layout they had.
 	const timed = useMemo(() => hasProviderTiming(trace), [trace]);
 	const packing = useMemo(() => packChildren(trace), [trace]);
-	const lanes = useMemo(() => overviewLanes(compact, timed, packing.rows), [compact, timed, packing.rows]);
-	const height = lanes[lanes.length - 1].y1 + (compact ? 3 : 5);
-	const clockHeight = compact ? 14 : 16;
+	const lanes = useMemo(() => overviewLanes(timed, packing.rows), [timed, packing.rows]);
+	const height = lanes[lanes.length - 1].y1 + 5;
+	const clockHeight = 16;
 	const axis = useMemo(() => foldGaps(traceIntervals(trace)), [trace]);
 	// The zoom window, in active time, for this session only; none is the whole session.
 	const [zoom, setZoom] = useState<{ sessionId: string; window: Interval } | undefined>();
@@ -687,27 +848,15 @@ export function Overview({
 	const fullScale = useMemo(() => makeScale(axis, Math.max(1, width)), [axis, width]);
 	const scale = useMemo(() => (view ? makeScale(windowAxis(axis, view), Math.max(1, width)) : fullScale), [axis, view, width, fullScale]);
 	const items = useMemo(() => layoutOverview(trace, scale, lanes), [trace, scale, lanes]);
+	const hitIndex = useMemo(() => buildHitIndex(items), [items]);
 	// A provider bar shares its model call's key; the key means the model-call bar.
 	const byKey = useMemo(() => new Map(items.filter((item) => item.lane !== "provider").map((item) => [item.key, item])), [items]);
 	const breaks = useMemo(() => scale.breaks(), [scale]);
-	// Gap labels that fit, measured: each keeps clear of the previous one and inside the row.
-	const gapLabels = useMemo(() => {
-		const shown: ((typeof breaks)[number] & { center: number; half: number })[] = [];
-		let end = Number.NEGATIVE_INFINITY;
-		for (const item of breaks) {
-			const center = (item.x0 + item.x1) / 2;
-			const half = labelWidth(formatGap(item.gap.end - item.gap.start), 10, true) / 2 + 4;
-			if (center - half < Math.max(0, end + 10) || center + half > width) continue;
-			shown.push({ ...item, center, half });
-			end = center + half;
-		}
-		return shown;
-	}, [breaks, width]);
-	// Clock ticks, measured: gap labels take precedence, and a tick that would touch one or leave the row is dropped.
-	// Zoomed, ticks may be tenths of a second apart, and a longer label that would touch the one before it is dropped.
+	// Elapsed clock ticks take precedence so the session's time scale always stays legible; up to 4 major folded idle
+	// gaps fit quietly in the remaining clear spaces.
 	const ticks = useMemo(() => {
 		if (width <= 0) return [];
-		const spacing = compact ? 90 : 72;
+		const spacing = 84;
 		const minStep = zoomed ? 100 : 1_000;
 		const step = tickStep(scale, spacing, minStep);
 		let right = Number.NEGATIVE_INFINITY;
@@ -716,27 +865,79 @@ export function Overview({
 			const w = labelWidth(text, 10.5);
 			const left = i === 0 && tick.x <= 0 ? tick.x : tick.x - w / 2;
 			if (left < 0 || left + w > width) return [];
-			if (zoomed && left < right + 8) return [];
-			const clear = gapLabels.every(({ center, half }) => left + w + 8 < center - half || left - 8 > center + half);
-			if (!clear) return [];
+			if (left < right + 10) return [];
 			right = left + w;
-			return [{ left, text }];
+			return [{ left, right: left + w, text }];
 		});
-	}, [scale, gapLabels, width, compact, zoomed]);
-	const [hover, setHover] = useState<{ item: OverviewItem; x: number; y: number } | undefined>();
+	}, [scale, width, zoomed]);
+	const gapLabels = useMemo(() => {
+		if (width <= 0 || breaks.length === 0) return [];
+		const maxLabels = Math.min(4, Math.max(1, Math.floor(width / 240)));
+		const ranked = [...breaks].sort((a, b) => (b.gap.end - b.gap.start) - (a.gap.end - a.gap.start));
+		const chosen: ((typeof breaks)[number] & { center: number; half: number })[] = [];
+		for (const item of ranked) {
+			if (chosen.length >= maxLabels) break;
+			const center = (item.x0 + item.x1) / 2;
+			const half = labelWidth(formatGap(item.gap.end - item.gap.start), 10, true) / 2 + 4;
+			if (center - half < 0 || center + half > width) continue;
+			const clearOfTicks = ticks.every((tick) => tick.right + 8 < center - half || tick.left - 8 > center + half);
+			if (!clearOfTicks) continue;
+			const clearOfGaps = chosen.every((other) => Math.abs(other.center - center) >= 110 && (other.center + other.half + 12 < center - half || other.center - other.half - 12 > center + half));
+			if (!clearOfGaps) continue;
+			chosen.push({ ...item, center, half });
+		}
+		return chosen.sort((a, b) => a.center - b.center);
+	}, [breaks, ticks, width]);
+	const hoverStore = useMemo(() => createHoverStore(), []);
 	const [brush, setBrush] = useState<{ x0: number; x1: number } | undefined>();
 	const drag = useRef<{ x0: number; moved: boolean; scrub: boolean } | null>(null);
+	const rafId = useRef<number | null>(null);
+	const pendingPoint = useRef<{ x: number; y: number } | null>(null);
 
-	useEffect(() => onScale?.(fullScale), [fullScale, onScale]);
+	const selected = selectedKey ? byKey.get(selectedKey) : undefined;
+	const overlayState = useRef({ width, height, palette, selected, lanes, byKey, hoverChannel });
+	overlayState.current = { width, height, palette, selected, lanes, byKey, hoverChannel };
+
+	const paintOverlay = useCallback(() => {
+		const canvas = overlayRef.current;
+		const ctx = context2d(canvas);
+		const { width, height, palette, selected, lanes, byKey, hoverChannel } = overlayState.current;
+		if (!canvas || !ctx || width <= 0) return;
+		const externalKey = hoverChannel?.get();
+		const hovered = hoverStore.get()?.item ?? (externalKey ? byKey.get(externalKey) : undefined);
+		const dpr = sizeCanvas(canvas, width, height);
+		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+		drawOverlay(ctx, width, height, palette, hovered, selected, lanes);
+	}, [hoverStore]);
+
+	const cancelHoverFrame = useCallback(() => {
+		if (rafId.current !== null) {
+			cancelAnimationFrame(rafId.current);
+			rafId.current = null;
+		}
+		pendingPoint.current = null;
+	}, []);
+
+	const clearLocalHover = useCallback(() => {
+		cancelHoverFrame();
+		const hadHover = hoverStore.get() !== undefined;
+		hoverStore.set(undefined);
+		if (hadHover) paintOverlay();
+	}, [cancelHoverFrame, hoverStore, paintOverlay]);
+
+	useEffect(() => cancelHoverFrame, [cancelHoverFrame]);
+	useEffect(() => {
+		clearLocalHover();
+	}, [trace.sessionId, clearLocalHover]);
 
 	const setWindow = useCallback(
 		(next: Interval | undefined) => {
 			const window = next ? clampWindow(axis, next) : undefined;
 			setZoom(window && !isFullWindow(axis, window) ? { sessionId: trace.sessionId, window } : undefined);
 			// A hovered bar has moved; the next pointer move finds what is under it now.
-			setHover(undefined);
+			clearLocalHover();
 		},
-		[axis, trace.sessionId],
+		[axis, trace.sessionId, clearLocalHover],
 	);
 	/** Zooms by `factor` keeping the instant at `x` where it is. */
 	const zoomAt = useCallback(
@@ -813,8 +1014,8 @@ export function Overview({
 		if (!canvas || !ctx || width <= 0) return;
 		const dpr = sizeCanvas(canvas, width, height);
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-		drawBase(ctx, items, trace, scale, lanes, readPalette(), height, compact);
-	}, [items, trace, scale, lanes, height, width, theme, compact]);
+		drawBase(ctx, items, trace, scale, lanes, palette, height);
+	}, [items, trace, scale, lanes, height, width, palette, fontVersion]);
 
 	useEffect(() => {
 		const canvas = navigatorRef.current;
@@ -822,19 +1023,44 @@ export function Overview({
 		if (!zoomed || !canvas || !ctx || width <= 0) return;
 		const dpr = sizeCanvas(canvas, width, NAVIGATOR_HEIGHT);
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-		drawNavigator(ctx, trace, fullScale, NAVIGATOR_HEIGHT, readPalette());
-	}, [zoomed, trace, fullScale, width, theme]);
+		drawNavigator(ctx, trace, fullScale, NAVIGATOR_HEIGHT, palette);
+	}, [zoomed, trace, fullScale, width, palette]);
 
-	const hovered = hover?.item ?? (hoveredKey ? byKey.get(hoveredKey) : undefined);
-	const selected = selectedKey ? byKey.get(selectedKey) : undefined;
 	useEffect(() => {
-		const canvas = overlayRef.current;
-		const ctx = context2d(canvas);
-		if (!canvas || !ctx || width <= 0) return;
-		const dpr = sizeCanvas(canvas, width, height);
-		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-		drawOverlay(ctx, width, height, readPalette(), hovered, selected, compact, lanes);
-	}, [hovered, selected, width, height, theme, compact, lanes]);
+		paintOverlay();
+	}, [selected, width, height, palette, lanes, byKey, hoverChannel, paintOverlay]);
+
+	useEffect(() => {
+		if (!hoverChannel) return;
+		return hoverChannel.subscribe(paintOverlay);
+	}, [hoverChannel, paintOverlay]);
+
+	const pointerState = useRef({ hitIndex, onHover });
+	pointerState.current = { hitIndex, onHover };
+
+	const applyHoverAt = useCallback(
+		(x: number, y: number) => {
+			const { hitIndex, onHover } = pointerState.current;
+			const item = hitTestIndex(hitIndex, x, y);
+			const prevItem = hoverStore.get()?.item;
+			hoverStore.set(item ? { item, x, y } : undefined);
+			if (item !== prevItem) paintOverlay();
+			if (item?.key !== prevItem?.key) onHover?.(item?.key);
+		},
+		[hoverStore, paintOverlay],
+	);
+
+	const scheduleHoverFrame = useCallback(() => {
+		rafId.current = requestAnimationFrame(() => {
+			rafId.current = null;
+			const next = pendingPoint.current;
+			pendingPoint.current = null;
+			if (next) {
+				applyHoverAt(next.x, next.y);
+				scheduleHoverFrame();
+			}
+		});
+	}, [applyHoverAt]);
 
 	const point = (event: ReactPointerEvent<HTMLElement>) => {
 		const rect = plotRef.current!.getBoundingClientRect();
@@ -847,6 +1073,7 @@ export function Overview({
 
 	const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
 		if (event.button !== 0) return;
+		cancelHoverFrame();
 		const { x } = point(event);
 		const scrub = playheadX !== undefined && Math.abs(x - playheadX) <= 6 && onScrub !== undefined;
 		drag.current = { x0: x, moved: false, scrub };
@@ -865,9 +1092,12 @@ export function Overview({
 			if (current.moved && onRange) setBrush({ x0: current.x0, x1: Math.max(0, Math.min(width, x)) });
 			return;
 		}
-		const item = hitTest(items, x, y - 0);
-		setHover(item ? { item, x, y } : undefined);
-		if (item?.key !== hover?.item.key) onHover?.(item?.key);
+		if (rafId.current === null) {
+			applyHoverAt(x, y);
+			scheduleHoverFrame();
+		} else {
+			pendingPoint.current = { x, y };
+		}
 	};
 
 	const onPointerUp = (event: ReactPointerEvent<HTMLDivElement>) => {
@@ -883,14 +1113,14 @@ export function Overview({
 			onRange({ start: scale.time(a), end: scale.time(b) });
 			return;
 		}
-		const item = hitTest(items, x, y);
+		const item = hitTestIndex(hitIndex, x, y);
 		if (item) onSelect?.(item);
 	};
 
 	const leave = useCallback(() => {
-		setHover(undefined);
-		onHover?.(undefined);
-	}, [onHover]);
+		clearLocalHover();
+		pointerState.current.onHover?.(undefined);
+	}, [clearLocalHover]);
 
 	// The text alternative; computed per trace, not per replay frame.
 	const label = useMemo(() => {
@@ -911,7 +1141,7 @@ export function Overview({
 		span && span.end >= scale.axis.segments[0].start && span.start <= scale.axis.segments[scale.axis.segments.length - 1].end ? span : undefined;
 	const rangeShown = shown(range);
 	const rangeBox = rangeShown ? { x0: scale.x(rangeShown.start), x1: scale.x(rangeShown.end) } : undefined;
-	const viewShown = compact ? undefined : shown(viewport);
+	const viewShown = shown(viewport);
 	const viewBox = viewShown ? { x0: scale.x(viewShown.start), x1: Math.max(scale.x(viewShown.start) + 2, scale.x(viewShown.end)) } : undefined;
 
 	const zoomToRange = () => {
@@ -922,19 +1152,18 @@ export function Overview({
 		setWindow({ start: (a + b) / 2 - length / 2, end: (a + b) / 2 + length / 2 });
 	};
 	const atMinimum = view !== undefined && view.end - view.start <= Math.min(MIN_WINDOW_MS, axis.activeMs) + 0.5;
-	const button = cx(ZOOM_BUTTON, compact ? "h-[14px] w-[15px]" : "h-4 w-[15px]");
+	const button = cx(ZOOM_BUTTON, "h-4 w-[15px]");
 
 	return (
-		<div className="flex select-none" data-overview="" data-compact={compact || undefined} data-zoomed={zoomed || undefined} role="group" aria-label={label}>
-			<div className={cx("shrink-0", compact ? "w-[64px]" : "w-[76px]")}>
+		<div className="flex select-none" data-overview="" data-zoomed={zoomed || undefined} role="group" aria-label={label}>
+			<div className="w-[76px] shrink-0">
 				{/* Row labels in a gutter left of the plot, so every height on it says what it holds. */}
 				<div className="relative" style={{ height }} aria-hidden="true" data-overview-rows="">
 					{lanes.map((row) => (
 						<span
 							key={row.lane}
 							className={cx(
-								"absolute left-0 -translate-y-1/2 leading-none whitespace-nowrap",
-								compact ? "text-[9.5px]" : "text-[11px]",
+								"absolute left-0 -translate-y-1/2 text-[11px] leading-none whitespace-nowrap",
 								row.lane === "agents" && trace.children.length === 0 ? "text-muted/60" : "text-muted",
 							)}
 							style={{ top: row.lane === "agents" ? (agentRowBox(row, 0).y0 + agentRowBox(row, 0).y1) / 2 : (row.y0 + row.y1) / 2 }}
@@ -950,7 +1179,7 @@ export function Overview({
 								return (
 									<span
 										key="agents-overflow"
-										className={cx("absolute left-0 -translate-y-1/2 leading-none whitespace-nowrap text-muted", compact ? "text-[9.5px]" : "text-[11px]")}
+										className="absolute left-0 -translate-y-1/2 text-[11px] leading-none whitespace-nowrap text-muted"
 										style={{ top: (last.y0 + last.y1) / 2 }}
 										data-overview-overflow={packing.overflow}
 										title={`${plural(packing.overflow, "child", "children")} share this row with another`}
@@ -1026,7 +1255,7 @@ export function Overview({
 							<div className="absolute -top-[2px] -ml-[6px] size-[12px] rounded-full border-2 border-page bg-ink" />
 						</div>
 					)}
-					{hover && <OverviewTooltip item={hover.item} x={hover.x} y={hover.y} width={width} origin={axis.origin} trace={trace} />}
+					<OverviewHoverTooltip store={hoverStore} width={width} origin={axis.origin} trace={trace} />
 				</div>
 				{/* Elapsed time under the line, as a timetable's clock row; folded idle gaps say how long they were. */}
 				<div className="relative overflow-hidden" style={{ height: clockHeight }} aria-hidden="true">
@@ -1115,6 +1344,22 @@ function Navigator({
 	);
 }
 
+const OverviewHoverTooltip = memo(function OverviewHoverTooltip({
+	store,
+	width,
+	origin,
+	trace,
+}: {
+	store: HoverStore;
+	width: number;
+	origin: number;
+	trace: SessionTrace;
+}) {
+	const hover = useSyncExternalStore(store.subscribe, store.get, store.get);
+	if (!hover) return null;
+	return <OverviewTooltip item={hover.item} x={hover.x} y={hover.y} width={width} origin={origin} trace={trace} />;
+});
+
 function OverviewTooltip({ item, x, y, width, origin, trace }: { item: OverviewItem; x: number; y: number; width: number; origin: number; trace: SessionTrace }) {
 	const left = Math.min(Math.max(0, x + 12), Math.max(0, width - 280));
 	const record = item.record;
@@ -1123,7 +1368,7 @@ function OverviewTooltip({ item, x, y, width, origin, trace }: { item: OverviewI
 	return (
 		<div
 			role="tooltip"
-			className="pointer-events-none absolute z-20 w-[268px] rounded-sm border border-ink bg-page px-3 py-2 text-[12px] leading-[1.45] shadow-[0_8px_24px_rgba(0,0,0,0.14)]"
+			className="pointer-events-none absolute z-20 w-[268px] rounded-md border border-line-strong bg-raised px-3 py-2 text-[12px] leading-[1.45] text-ink shadow-float"
 			style={{ left, top: y + 14 }}
 			data-overview-tooltip=""
 		>

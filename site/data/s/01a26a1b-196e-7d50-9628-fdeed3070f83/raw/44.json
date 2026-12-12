@@ -1,0 +1,1 @@
+{"type":"message","id":"3a5e9ff3","parentId":"530d2b33","timestamp":"2026-12-12T12:03:35.580Z","message":{"role":"toolResult","toolCallId":"call_b7f20532cf124c92b4b31e7c7d5750f9","toolName":"write_stdin","content":[{"type":"text","text":""}],"isError":false,"timestamp":1797077015580,"durationMs":5001}}

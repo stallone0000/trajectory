@@ -5,6 +5,7 @@ import { Icon } from "../components/icons";
 import { JsonTree } from "../components/JsonTree";
 import { BUTTON, Callout, cx, ErrorState, Pill, SkeletonLines, Toggle } from "../components/ui";
 import { useApi, type PikaApi } from "../lib/api";
+import { copyText } from "../lib/clipboard";
 import { formatCount, formatDateTime, plural } from "../lib/format";
 import type { Entry, ModelRequest } from "../lib/types";
 import { useScrollMargin } from "../lib/virtual";
@@ -195,14 +196,14 @@ function BlockView({ block }: { block: Block }) {
 const MessageRow = memo(function MessageRow({ message, index, isNew }: { message: NormalMessage; index: number; isNew: boolean }) {
 	return (
 		<div
-			className={cx("border-b border-line px-3 py-2.5", isNew && "bg-accent-soft shadow-[inset_1px_0_0_var(--color-ink)]")}
+			className={cx("border-b border-line px-3 py-2.5", isNew && "bg-accent-soft shadow-[inset_2px_0_0_var(--color-accent)]")}
 			data-context-message={index}
 			data-new={isNew || undefined}
 		>
 			<div className="mb-1 flex items-center gap-2 text-[12px] text-muted">
 				<Pill tone={roleTone(message.role)}>{message.role}</Pill>
 				<span className="tnum">#{index + 1}</span>
-				{isNew && <span className="ml-auto font-medium text-ink">new</span>}
+				{isNew && <span className="ml-auto font-medium text-accent">new</span>}
 			</div>
 			<div className="space-y-2">
 				{message.blocks.length === 0 ? (
@@ -308,12 +309,7 @@ function RawJson({ payload }: { payload: unknown }) {
 	const [all, setAll] = useState(false);
 	const [copied, setCopied] = useState(false);
 	const copy = async () => {
-		try {
-			await navigator.clipboard.writeText(text);
-			setCopied(true);
-		} catch {
-			setCopied(false);
-		}
+		setCopied(await copyText(text));
 	};
 	const shown = text.length > RAW_LIMIT && !all ? text.slice(0, RAW_LIMIT) : text;
 	return (
@@ -513,7 +509,7 @@ export function ContextDrawer({ target, onClose }: { target: ContextTarget; onCl
 
 	return (
 		<aside
-			className="fixed inset-y-0 right-0 z-30 flex w-[min(680px,100vw)] flex-col border-l border-ink bg-page shadow-[0_8px_24px_rgba(0,0,0,0.14)]"
+			className="fixed inset-y-0 right-0 z-30 flex w-[min(680px,100vw)] flex-col border-l border-line-strong bg-page shadow-float"
 			aria-label="What the model saw"
 			role="dialog"
 			data-context-drawer={target.requestId}

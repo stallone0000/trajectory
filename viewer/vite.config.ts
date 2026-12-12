@@ -7,16 +7,18 @@ import type { Plugin } from "vite";
 /** The static trajectory site has no /docs pages; give the docs module an empty body. */
 function docsContent(): Plugin {
 	const id = "virtual:pi-docs";
-	return { name: "pi-docs-stub", resolveId: (s) => (s === id ? `\0${id}` : undefined), load: (s) => (s === `\0${id}` ? "export default { pages: [], groups: [] };" : undefined) };
+	return {
+		name: "pi-docs-stub",
+		resolveId: (s) => (s === id ? `\0${id}` : undefined),
+		load: (s) => (s === `\0${id}` ? "export default { pages: [], groups: [] };" : undefined),
+	};
 }
 
 export default defineConfig(({ mode }) => ({
 	base: "./",
 	plugins: [docsContent(), react(), tailwindcss()],
 	server: {
-		// Herder worktrees live under `.git/`, which Vite's default deny list blocks for test modules.
-		// Tests also read the logo's source of truth, `../resource/pika-icon.svg`.
-		...(mode === "test" ? { fs: { deny: [".env", ".env.*", "*.{crt,pem}"], allow: [".", "../resource"] } } : {}),
+		...(mode === "test" ? { fs: { deny: [".env", ".env.*", "*.{crt,pem}"], allow: ["."] } } : {}),
 		proxy: {
 			"/api": "http://127.0.0.1:7171",
 		},

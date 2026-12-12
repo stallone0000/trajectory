@@ -1,0 +1,1 @@
+{"type":"message","id":"9fd86150","parentId":"8d599ff1","timestamp":"2026-12-12T13:52:13.586Z","message":{"role":"toolResult","toolCallId":"call_97c22ca75c934887854910c5ae69b187","toolName":"bash","content":[{"type":"text","text":"rm -f codec.so\ng++ -std=c++17 -O2 -fPIC -I. -shared bridge.cpp -ldl -o codec.so\n"}],"isError":false,"timestamp":1797083533586,"durationMs":522}}

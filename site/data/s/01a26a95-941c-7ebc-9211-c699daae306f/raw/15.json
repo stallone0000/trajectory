@@ -1,0 +1,1 @@
+{"type":"message","id":"48216812","parentId":"5f6dc333","timestamp":"2026-12-12T14:10:39.908Z","message":{"role":"toolResult","toolCallId":"call_bcaea387a6f34e2ba42621e5364e5ee5_2","toolName":"bash","content":[{"type":"text","text":"/bin/bash: line 1: rg: command not found\n"}],"isError":false,"timestamp":1797084639908,"durationMs":104}}

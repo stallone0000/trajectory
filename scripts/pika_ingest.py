@@ -96,20 +96,64 @@ def upload(server: str, token: str, path: Path, project: str | None, host: str) 
     return sent
 
 
+def upload_requests(server: str, token: str, req_path: Path, host: str) -> tuple[int, int]:
+    """Upload companion <stem>.requests.json (blobs + requests) for pika v0.19+ Context Drawer."""
+    payload = json.loads(req_path.read_text(encoding="utf-8"))
+    blobs = payload.get("blobs") or []
+    requests = payload.get("requests") or []
+    if not blobs and not requests:
+        return 0, 0
+
+    # Send blobs first in chunks <= MAX_BATCH_BYTES
+    bi = 0
+    while bi < len(blobs):
+        chunk, size = [], 0
+        while bi < len(blobs) and (not chunk or size + len(json.dumps(blobs[bi])) < MAX_BATCH_BYTES):
+            b = blobs[bi]
+            chunk.append(b)
+            size += len(json.dumps(b))
+            bi += 1
+        post(server, "api/ingest/v1/batch", token, {
+            "client": {"host": host, "pikaVersion": "trajectory-ingest/2"},
+            "blobs": chunk,
+        })
+
+    # Send requests in chunks <= MAX_BATCH_BYTES
+    ri = 0
+    while ri < len(requests):
+        chunk, size = [], 0
+        while ri < len(requests) and (not chunk or size + len(json.dumps(requests[ri])) < MAX_BATCH_BYTES):
+            r = requests[ri]
+            chunk.append(r)
+            size += len(json.dumps(r))
+            ri += 1
+        post(server, "api/ingest/v1/batch", token, {
+            "client": {"host": host, "pikaVersion": "trajectory-ingest/2"},
+            "requests": chunk,
+        })
+    return len(blobs), len(requests)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("files", nargs="+", type=Path)
     ap.add_argument("--server", default="http://127.0.0.1:7171")
-    ap.add_argument("--token-file", type=Path, default=Path("~/pika-data/ingest.token").expanduser())
+    ap.add_argument("--token-file", type=Path, default=Path("/data/shared/benchmarks/pika-data-dgx/ingest.token"))
     ap.add_argument("--project", help="project name to file the sessions under (default: pika derives it from cwd)")
     ap.add_argument("--publish", action="store_true", help="publish --project after uploading (server must run with --auth none)")
+    ap.add_argument("--no-requests", action="store_true", help="skip uploading companion .requests.json sidecars")
     args = ap.parse_args()
 
     token = args.token_file.expanduser().read_text().strip()
     host = socket.gethostname()
     for f in args.files:
         n = upload(args.server, token, f, args.project, host)
-        print(f"uploaded {f.name}: {n} lines")
+        req_sidecar = f.with_suffix(".requests.json")
+        extra = ""
+        if not args.no_requests and req_sidecar.is_file():
+            nb, nr = upload_requests(args.server, token, req_sidecar, host)
+            extra = f" (+{nb} blobs, {nr} requests)"
+        print(f"uploaded {f.name}: {n} lines{extra}")
     if args.publish:
         if not args.project:
             sys.exit("--publish needs --project")

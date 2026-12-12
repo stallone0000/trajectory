@@ -1,0 +1,1 @@
+{"type":"message","id":"a13c1e5c","parentId":"ff3b7fde","timestamp":"2026-12-12T12:02:22.883Z","message":{"role":"toolResult","toolCallId":"call_48b584d09f854cf2a2875285388d29b1","toolName":"write_stdin","content":[{"type":"text","text":"C 0 -1 1340 3829 0 -1 -1\nC 1 -1 1058 2948 10 6 0 1 988 7 0 0 7 1 0 -1 -1\n"}],"isError":false,"timestamp":1797076942883,"durationMs":0}}

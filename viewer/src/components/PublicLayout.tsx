@@ -8,7 +8,7 @@ import { Icon } from "./icons";
 import { useVisitorView } from "./useVisitorView";
 import { STATIC_SITE } from "../lib/staticApi";
 import { useMsweaData } from "../lib/mswea";
-import { BAND_CONTROL, BAND_NAV, BAND_NAV_END, BandSearch, NavItem, ScrollRootContext, SignBand, ThemeToggle, useBandSearchShortcut } from "./Layout";
+import { BAND_CONTROL, BAND_NAV_END, BandNav, BandSearch, NavItem, ScrollRootContext, SignBand, ThemeToggle, useBandSearchShortcut } from "./Layout";
 
 /** Anonymous pages have their own client and cache, even when the browser is also signed in. */
 export function PublicLayout() {
@@ -48,20 +48,22 @@ export function PublicLayout() {
 						controls={
 							<>
 								<ThemeToggle theme={theme} onToggle={toggle} />
-								{!STATIC_SITE && <Link to={`/login?next=${encodeURIComponent(ownerPage)}`} onClick={() => setGuestView(false)} className={BAND_CONTROL}>
-									{guestView ? (
-										<>
-											<Icon name="eye" size={15} />
-											Exit guest view
-										</>
-									) : (
-										"Sign in"
-									)}
-								</Link>}
+								{!STATIC_SITE && (
+									<Link to={`/login?next=${encodeURIComponent(ownerPage)}`} onClick={() => setGuestView(false)} className={BAND_CONTROL}>
+										{guestView ? (
+											<>
+												<Icon name="eye" size={15} />
+												Exit guest view
+											</>
+										) : (
+											"Sign in"
+										)}
+									</Link>
+								)}
 							</>
 						}
 					>
-						<nav className={BAND_NAV} aria-label="Public">
+						<BandNav label="Public">
 							<NavItem to="/public" icon="sessions" end within={sessionTab === "public" ? ["/public/s/"] : undefined}>
 								Public trajectories
 							</NavItem>
@@ -72,10 +74,10 @@ export function PublicLayout() {
 							</NavItem>
 							<NavItem to="/public/statistics" icon="statistics">Statistics</NavItem>
 							{!STATIC_SITE && <NavItem to="/docs" icon="file">Documentation</NavItem>}
-							<div className={BAND_NAV_END}>
+							<div className={BAND_NAV_END} data-band-end="">
 								<BandSearch path="/public/search" label="Search published trajectories" inputRef={searchRef} />
 							</div>
-						</nav>
+						</BandNav>
 					</SignBand>
 					<main ref={setScrollRoot} className="relative min-h-0 min-w-0 flex-1 overflow-y-auto" data-scroll-root="">
 						<ScrollRootContext.Provider value={scrollRoot}><Outlet /></ScrollRootContext.Provider>

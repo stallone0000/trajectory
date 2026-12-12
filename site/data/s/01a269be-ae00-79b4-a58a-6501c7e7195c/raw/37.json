@@ -1,0 +1,1 @@
+{"type":"message","id":"8cd23784","parentId":"5a914680","timestamp":"2026-12-12T10:20:07.174Z","message":{"role":"toolResult","toolCallId":"call_2a993c8f69684de88e73a1c8b03ea8af_1","toolName":"bash","content":[{"type":"text","text":"1,500 exhaustive critical-flow comparisons passed\n"}],"isError":false,"timestamp":1797070807174,"durationMs":243}}

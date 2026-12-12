@@ -100,25 +100,105 @@ export function createStaticFetch(base: string): typeof fetch {
 		const q = (params.get("q") ?? "").trim().toLowerCase();
 		const terms = q.split(/\s+/).filter(Boolean);
 		const project = params.get("project");
-		const limit = Number(params.get("limit") ?? 20) || 20;
+		const device = params.get("device");
+		const group = params.get("group") === "entry" ? "entry" : "session";
+		const sort = params.get("sort") === "relevance" ? "relevance" : "newest";
 		const data = (await load<{ sessions: SearchSession[] }>("search.json"))?.sessions ?? [];
 		if (!terms.length) return json({ items: [], nextCursor: null });
-		const items = [];
+
+		let allowedDevices: Set<string> | undefined;
+		if (device) {
+			const allSessions = (await load<{ items: SessionItem[] }>("sessions.json"))?.items ?? [];
+			allowedDevices = new Set(allSessions.filter((s) => s.device === device).map((s) => s.id));
+		}
+
+		const scoreText = (text: string, title?: string): number => {
+			const lower = text.toLowerCase();
+			let score = 0;
+			for (const t of terms) {
+				let idx = 0;
+				let count = 0;
+				while ((idx = lower.indexOf(t, idx)) !== -1 && count < 20) {
+					count++;
+					idx += t.length;
+				}
+				score += count;
+				if (title && title.toLowerCase().includes(t)) score += 5;
+			}
+			return score;
+		};
+
+		if (group === "entry") {
+			const hits: Array<{
+				sessionId: string;
+				sessionTitle: string;
+				seq: number;
+				entryId?: string;
+				kind: string;
+				snippet: string;
+				at?: string;
+				_score: number;
+			}> = [];
+			for (const s of data) {
+				if (project && s.project !== project) continue;
+				if (allowedDevices && !allowedDevices.has(s.sessionId)) continue;
+				for (const d of s.docs) {
+					const text = d.text.toLowerCase();
+					if (!terms.every((t) => text.includes(t))) continue;
+					hits.push({
+						sessionId: s.sessionId,
+						sessionTitle: s.sessionTitle,
+						seq: d.seq,
+						entryId: d.entryId,
+						kind: d.kind,
+						snippet: snippet(d.text, terms),
+						at: d.at,
+						_score: sort === "relevance" ? scoreText(d.text, s.sessionTitle) : 0,
+					});
+				}
+			}
+			if (sort === "relevance") {
+				hits.sort((a, b) => b._score - a._score || String(b.at ?? "").localeCompare(String(a.at ?? "")) || b.seq - a.seq);
+			} else {
+				hits.sort((a, b) => String(b.at ?? "").localeCompare(String(a.at ?? "")) || b.seq - a.seq);
+			}
+			const paged = page(
+				hits.map(({ _score: _, ...hit }) => hit),
+				params,
+				50,
+			);
+			return json(paged);
+		}
+
+		const items: Array<{
+			sessionId: string;
+			sessionTitle: string;
+			project?: string;
+			lastAt?: string;
+			matches: number;
+			hits: Array<{ sessionId: string; sessionTitle: string; seq: number; entryId?: string; kind: string; snippet: string; at?: string }>;
+			_score: number;
+		}> = [];
 		for (const s of data) {
 			if (project && s.project !== project) continue;
+			if (allowedDevices && !allowedDevices.has(s.sessionId)) continue;
 			const docs = s.docs.filter((d) => {
 				const text = d.text.toLowerCase();
 				return terms.every((t) => text.includes(t));
 			});
 			if (!docs.length) continue;
-			const newest = [...docs].sort((a, b) => b.seq - a.seq);
+			const rankedDocs =
+				sort === "relevance"
+					? [...docs].sort((a, b) => scoreText(b.text, s.sessionTitle) - scoreText(a.text, s.sessionTitle) || b.seq - a.seq)
+					: [...docs].sort((a, b) => b.seq - a.seq);
+			const bestScore = sort === "relevance" ? scoreText(rankedDocs[0].text, s.sessionTitle) + Math.min(docs.length, 10) : 0;
 			items.push({
 				sessionId: s.sessionId,
 				sessionTitle: s.sessionTitle,
 				project: s.project,
 				lastAt: s.lastAt,
 				matches: docs.length,
-				hits: newest.slice(0, 5).map((d) => ({
+				hits: rankedDocs.slice(0, 5).map((d) => ({
 					sessionId: s.sessionId,
 					sessionTitle: s.sessionTitle,
 					seq: d.seq,
@@ -127,10 +207,21 @@ export function createStaticFetch(base: string): typeof fetch {
 					snippet: snippet(d.text, terms),
 					at: d.at,
 				})),
+				_score: bestScore,
 			});
 		}
-		items.sort((a, b) => String(b.lastAt ?? "").localeCompare(String(a.lastAt ?? "")));
-		return json({ items: items.slice(0, limit), nextCursor: null });
+		if (sort === "relevance") {
+			items.sort((a, b) => b._score - a._score || String(b.lastAt ?? "").localeCompare(String(a.lastAt ?? "")));
+		} else {
+			items.sort((a, b) => String(b.lastAt ?? "").localeCompare(String(a.lastAt ?? "")));
+		}
+		return json(
+			page(
+				items.map(({ _score: _, ...item }) => item),
+				params,
+				20,
+			),
+		);
 	}
 
 	return async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -176,6 +267,8 @@ export function createStaticFetch(base: string): typeof fetch {
 			}
 			case "search":
 				return search(params);
+			case "requests":
+				return id ? file(`requests/${id}.json`) : notFound();
 			default:
 				return notFound();
 		}

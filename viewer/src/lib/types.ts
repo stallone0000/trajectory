@@ -88,6 +88,31 @@ export interface UsageReport {
 	periods: UsagePeriod[];
 }
 
+/** `GET /api/v1/extension-usage`: tool calls and slash commands over the last `days` days, since `since` (Unix ms). */
+export interface ExtensionUsage {
+	days: number;
+	since: number;
+	tools: ToolUsage[];
+	commands: CommandUsage[];
+}
+
+export interface ToolUsage {
+	name: string;
+	calls: number;
+	sessions: number;
+	errors: number;
+	lastAt: number | null;
+}
+
+export interface CommandUsage {
+	command: string;
+	kind: "extension" | "template" | "skill";
+	extension: string | null;
+	uses: number;
+	sessions: number;
+	lastAt: number | null;
+}
+
 export interface HerderLink {
 	runId: string;
 	stepKey: string;
@@ -289,10 +314,19 @@ export interface MemoryScope {
 	label: string;
 }
 
-/** A scope as `GET memory` lists it: its live notes and its last save or forget. */
+/** Whether a note is pinned in the prompt index or stored only for search (`"pinned"` when absent). */
+export type MemoryTier = "pinned" | "archival";
+
+/** A scope as `GET memory` lists it: its live notes, pinned budget usage, and its last save or forget. */
 export interface MemoryScopeSummary extends MemoryScope {
 	noteCount: number;
 	updatedAt: string | null;
+	pinnedCount?: number;
+	archivalCount?: number;
+	indexBytes?: number;
+	indexLines?: number;
+	limitBytes?: number;
+	limitLines?: number;
 }
 
 /** Who wrote a note's revision: an agent's memory tool, a dream, or the owner undoing a dream. */
@@ -321,6 +355,10 @@ export interface MemoryNote {
 	deletedAt: string | null;
 	deviceId: string | null;
 	sessionId: string | null;
+	/** When an agent last marked it used; absent from servers before schema version 17. */
+	lastUsedAt?: string | null;
+	/** `"pinned"` when absent. */
+	tier?: MemoryTier;
 }
 
 /** A note as one save, forget, or revert left it. */
@@ -339,6 +377,8 @@ export interface MemoryRevision {
 	deviceId: string | null;
 	sessionId: string | null;
 	reason: string | null;
+	/** `"pinned"` when absent. */
+	tier?: MemoryTier;
 }
 
 /** One note a dream batch saved or forgot, at the revision it left. */
@@ -630,14 +670,15 @@ export interface RelayTarget {
 
 export type RelayStatus = "queued" | "delivered" | "expired" | "rejected";
 
-/** Why the server refused a message; `self` and `hop_limit` come only from sessions. */
+/** Why the server refused a message; `self` and `not_member` come only from sessions. */
 export type RelayRejection =
 	| "invalid"
 	| "self"
 	| "too_large"
 	| "rate_limited"
-	| "hop_limit"
 	| "unknown_session"
+	| "unknown_room"
+	| "not_member"
 	| "mailbox_full"
 	| (string & {});
 
@@ -665,6 +706,8 @@ export interface RelaySendResult {
 	to: RelayTarget;
 	room?: string;
 	notified?: RelayTarget[];
+	/** Room posts only: mention tokens that matched no member. */
+	unmatched?: string[];
 }
 
 export interface RelayRoomMember {
@@ -701,12 +744,50 @@ export interface RelayRoom {
 	updatedAt: string;
 	messageCount: number;
 	members: RelayRoomMember[];
+	/** The session id of the member that represents the user in the room; absent when none. */
+	representative?: string;
 	lastMessage?: RelayRoomMessage;
 }
 
 export interface RelayRoomDetail {
 	room: RelayRoom;
 	messages: RelayRoomMessage[];
+}
+
+export type SwarmCardStatus = "todo" | "doing" | "blocked" | "done" | "failed" | "dropped";
+
+/** One card of a coordinator session's swarm board (see "Boards" in `docs/RELAY.md`). */
+export interface SwarmCard {
+	id: string;
+	title: string;
+	status: SwarmCardStatus;
+	agentId?: string;
+	agent?: string;
+	note?: string;
+	createdBy: string;
+	updatedBy: string;
+	createdAt: string;
+	updatedAt: string;
+}
+
+export interface SwarmBoard {
+	sessionId: string;
+	device: string;
+	deviceName: string;
+	name?: string;
+	title?: string;
+	project?: string;
+	online?: boolean;
+	/** When the coordinator last changed the board. */
+	updatedAt: string;
+	/** When the server stored the snapshot. */
+	receivedAt: string;
+	cards: SwarmCard[];
+}
+
+export interface RelayRoomBoards {
+	room: string;
+	items: SwarmBoard[];
 }
 
 // pi session entry and message shapes (session-format.md, message-types.md).
@@ -747,12 +828,6 @@ export interface Usage {
 	cost?: { total?: number };
 }
 
-export interface UserMessage {
-	role: "user";
-	content: string | (TextContent | ImageContent)[];
-	timestamp: number;
-}
-
 export interface AssistantMessage {
 	role: "assistant";
 	content: ContentBlock[];
@@ -786,18 +861,6 @@ export interface BashExecutionMessage {
 	fullOutputPath?: string;
 	timestamp: number;
 }
-
-export interface OtherMessage {
-	role: string;
-	[key: string]: unknown;
-}
-
-export type AgentMessage =
-	| UserMessage
-	| AssistantMessage
-	| ToolResultMessage
-	| BashExecutionMessage
-	| OtherMessage;
 
 export interface RawEntry {
 	type: string;

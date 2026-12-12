@@ -4,9 +4,9 @@ import { PikaLink as Link } from "../components/PikaLink";
 import { CodeBlock } from "../components/code";
 import { Icon } from "../components/icons";
 import { Markdown } from "../components/Markdown";
-import { Pill, Toggle } from "../components/ui";
+import { cx, Pill, Toggle } from "../components/ui";
 import { useApi } from "../lib/api";
-import { formatDuration, formatRelative, plural } from "../lib/format";
+import { formatDuration, plural } from "../lib/format";
 import { childLabel } from "../lib/labels";
 import type { ChildSession, SessionDetail } from "../lib/types";
 import { useViewState } from "../lib/viewState";
@@ -92,11 +92,22 @@ function InlineToggle({ child, label }: { child: ChildSession; label: ReactNode 
 				type="button"
 				aria-expanded={open}
 				onClick={() => setOpen(!open)}
-				className="-mx-1 flex w-[calc(100%+0.5rem)] min-w-0 items-center gap-2 rounded-sm px-1 py-0.5 text-left text-[13px] text-muted hover:bg-hover"
+				className="-mx-1 flex w-[calc(100%+0.5rem)] min-w-0 items-center gap-1.5 rounded-sm px-1 py-0.5 text-left text-[13px] text-muted hover:bg-hover hover:text-ink"
 			>
-				<span aria-hidden="true" className="w-3 shrink-0 text-[11px]">
-					{open ? "▾" : "▸"}
-				</span>
+				<svg
+					width={14}
+					height={14}
+					viewBox="0 0 16 16"
+					fill="none"
+					stroke="currentColor"
+					strokeWidth="1.4"
+					strokeLinecap="round"
+					strokeLinejoin="round"
+					aria-hidden="true"
+					className={cx("shrink-0 text-muted transition-transform duration-150", open && "rotate-90")}
+				>
+					<path d="M6 4.25 9.75 8 6 11.75" />
+				</svg>
 				{label}
 			</button>
 			{open && <InlineSession child={child} />}
@@ -176,35 +187,3 @@ registerToolRenderer({
 	summary: (call) => argString(call, "name") ?? argString(call, "scriptPath"),
 	Component: WorkflowTool,
 });
-
-const PROPERTY_LIMIT = 8;
-
-/** The session page's "Subagents" property value. */
-export function SubagentList({ items }: { items: ChildSession[] }) {
-	const [all, setAll] = useViewState("subagents-all", false);
-	const shown = all ? items : items.slice(0, PROPERTY_LIMIT);
-	return (
-		<div className="flex w-full min-w-0 flex-col py-1" data-subagents="">
-			{shown.map((child) => {
-				const { type, description } = childLabel(child);
-				return (
-					<Link
-						key={child.id}
-						to={`/s/${encodeURIComponent(child.id)}`}
-						className="-mx-1 flex min-w-0 items-center gap-2 rounded-sm px-1 hover:bg-hover"
-						title={child.title}
-					>
-						<Pill>{type}</Pill>
-						<span className="min-w-0 truncate">{description}</span>
-						<span className="ml-auto shrink-0 text-[12px] text-muted">{formatRelative(child.startedAt)}</span>
-					</Link>
-				);
-			})}
-			{items.length > PROPERTY_LIMIT && (
-				<button type="button" onClick={() => setAll(!all)} className="self-start rounded-sm px-1 text-[13px] text-muted hover:bg-hover">
-					{all ? "Show fewer" : `Show all ${items.length}`}
-				</button>
-			)}
-		</div>
-	);
-}

@@ -7,10 +7,13 @@ import { AuthGate } from "./components/AuthGate";
 import { Layout } from "./components/Layout";
 import { PublicLayout } from "./components/PublicLayout";
 import { Skeleton, SkeletonLines } from "./components/ui";
+import { PortalContainer } from "./components/ui-shadcn/portal";
 import { ApiContext, ApiError, PikaApi } from "./lib/api";
 import { createStaticFetch, STATIC_SITE } from "./lib/staticApi";
 import { ActiveSessionsPage } from "./pages/ActiveSessions";
+import { ChatroomsPage } from "./pages/Chatrooms";
 import { DevicesPage } from "./pages/Devices";
+import { ExtensionsPage } from "./pages/Extensions";
 import { NotFoundPage } from "./pages/NotFound";
 import { HerderRunPage, HerderRunsPage } from "./pages/HerderRuns";
 import { LoginPage } from "./pages/Login";
@@ -38,6 +41,11 @@ function SessionPageLoading() {
 	);
 }
 
+function StaticSessionRedirect() {
+	const { id = "" } = useParams();
+	return <Navigate to={`/public/s/${encodeURIComponent(id)}`} replace />;
+}
+
 export function createQueryClient(): QueryClient {
 	return new QueryClient({
 		defaultOptions: {
@@ -48,11 +56,6 @@ export function createQueryClient(): QueryClient {
 			},
 		},
 	});
-}
-
-function StaticSessionRedirect() {
-	const { id = "" } = useParams();
-	return <Navigate to={`/public/s/${encodeURIComponent(id)}`} replace />;
 }
 
 function LegacyRunRedirect() {
@@ -96,11 +99,14 @@ export function AppRoutes() {
 						}
 					/>
 					<Route path="statistics" element={<Suspense fallback={<SessionPageLoading />}><StatisticsPage /></Suspense>} />
+					<Route path="extensions" element={<ExtensionsPage />} />
 					<Route path="runs" element={<HerderRunsPage />} />
 					<Route path="runs/:id" element={<HerderRunPage />} />
 					<Route path="herder" element={<Navigate to="/runs" replace />} />
 					<Route path="herder/:id" element={<LegacyRunRedirect />} />
 					<Route path="active" element={<ActiveSessionsPage />} />
+					<Route path="chatrooms" element={<ChatroomsPage />} />
+					<Route path="chatrooms/:room" element={<ChatroomsPage />} />
 					<Route path="devices" element={<DevicesPage />} />
 					<Route path="memory" element={<MemoryPage />} />
 					<Route path="settings" element={<SettingsPage />} />
@@ -114,9 +120,12 @@ export function AppRoutes() {
 }
 
 export function AppProviders({ api, queryClient, children }: { api: PikaApi; queryClient: QueryClient; children: ReactNode }) {
+	const defaultPortal = typeof document !== "undefined" ? document.body : null;
 	return (
 		<ApiContext.Provider value={api}>
-			<QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+			<QueryClientProvider client={queryClient}>
+				<PortalContainer.Provider value={defaultPortal}>{children}</PortalContainer.Provider>
+			</QueryClientProvider>
 		</ApiContext.Provider>
 	);
 }

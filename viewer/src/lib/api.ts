@@ -6,6 +6,7 @@ import type {
 	BrowserSession,
 	Device,
 	Entry,
+	ExtensionUsage,
 	Facets,
 	Health,
 	Me,
@@ -20,10 +21,12 @@ import type {
 	PairingApproval,
 	RelayEvent,
 	RelayRoom,
+	RelayRoomBoards,
 	RelayRoomDetail,
 	RelaySendResult,
 	RunDetail,
 	RunSummary,
+	SearchHit,
 	SessionDetail,
 	SessionMatches,
 	SessionSummary,
@@ -46,6 +49,13 @@ export class ApiError extends Error {
 		super(message);
 		this.name = "ApiError";
 	}
+}
+
+/** The server error code in an `ApiError`'s body (its `error` string field), if any. */
+export function apiErrorCode(cause: unknown): string | undefined {
+	if (!(cause instanceof ApiError) || !cause.body || typeof cause.body !== "object") return undefined;
+	const error = (cause.body as { error?: unknown }).error;
+	return typeof error === "string" ? error : undefined;
 }
 
 /** The server's auth mode; servers older than 0.2 report only whether a password is required. */
@@ -90,6 +100,23 @@ export interface Deletion {
 	deletedSessions: number;
 	deletedHerderRuns: number;
 }
+
+/** What Deck asks a project key for: one checkout's repository and project name on a node (SPEC.md, "Deck"). */
+export interface DeckKeyItem {
+	repository?: string;
+	project?: string;
+	node: string;
+}
+
+/** How the owner presents one Deck project; keys without a row have `name: null`, `collapsed: false`. */
+export interface DeckProjectRow {
+	key: string;
+	name: string | null;
+	collapsed: boolean;
+	updatedAt: string;
+}
+
+export type SearchSort = "newest" | "relevance";
 
 export interface SessionFilters {
 	device?: string;
@@ -195,6 +222,11 @@ export class PikaApi {
 		excludeUnpublished?: boolean;
 	}): Promise<UsageReport> {
 		return this.request("usage", params);
+	}
+
+	/** Owner only: there is no public variant. */
+	extensionUsage(days = 90): Promise<ExtensionUsage> {
+		return this.request("extension-usage", { days });
 	}
 
 	visitorOrigins(): Promise<VisitorOrigins> {
@@ -317,10 +349,30 @@ export class PikaApi {
 		return this.send(`memory/batches/${encodeURIComponent(id)}/revert`, "POST");
 	}
 
-	/** Sessions matching `q`, with their newest hits; the word being typed also matches as a prefix. One page. */
-	searchSessions(params: { q: string; device?: string; project?: string; limit?: number }): Promise<Page<SessionMatches>> {
-		const { q, device, project, limit } = params;
-		return this.request("search", { q, device, project, group: "session", prefix: true, limit });
+	/** Sessions matching `q`, with their top hits; the word being typed also matches as a prefix. */
+	searchSessions(params: {
+		q: string;
+		device?: string;
+		project?: string;
+		sort?: SearchSort;
+		cursor?: string;
+		limit?: number;
+	}): Promise<Page<SessionMatches>> {
+		const { q, device, project, sort, cursor, limit } = params;
+		return this.request("search", { q, device, project, group: "session", prefix: true, sort, cursor, limit });
+	}
+
+	/** Flat search hits matching `q`; the word being typed also matches as a prefix. */
+	searchEntries(params: {
+		q: string;
+		device?: string;
+		project?: string;
+		sort?: SearchSort;
+		cursor?: string;
+		limit?: number;
+	}): Promise<Page<SearchHit>> {
+		const { q, device, project, sort, cursor, limit } = params;
+		return this.request("search", { q, device, project, group: "entry", prefix: true, sort, cursor, limit });
 	}
 
 	me(): Promise<Me> {
@@ -404,16 +456,40 @@ export class PikaApi {
 		return this.request(`relay/rooms/${encodeURIComponent(name.replace(/^#/, ""))}`, { limit, after });
 	}
 
-	saveRelayRoom(body: { name: string; topic?: string; members?: string[] }): Promise<RelayRoomDetail> {
+	relayRoomBoards(name: string): Promise<RelayRoomBoards> {
+		return this.request(`relay/rooms/${encodeURIComponent(name.replace(/^#/, ""))}/boards`);
+	}
+
+	saveRelayRoom(body: { name: string; topic?: string | null; members?: string[] }): Promise<RelayRoomDetail> {
 		return this.send("relay/rooms", "POST", body);
 	}
 
-	setRelayRoomMember(name: string, body: { sessionId: string; action: "add" | "remove" }): Promise<RelayRoomDetail> {
+	setRelayRoomMember(
+		name: string,
+		body: { sessionId: string; action: "add" | "remove" | "represent" | "unrepresent" },
+	): Promise<RelayRoomDetail> {
 		return this.send(`relay/rooms/${encodeURIComponent(name.replace(/^#/, ""))}/members`, "POST", body);
 	}
 
 	deleteRelayRoom(name: string): Promise<void> {
 		return this.send(`relay/rooms/${encodeURIComponent(name.replace(/^#/, ""))}`, "DELETE");
+	}
+
+	/** One project key per item, in order (`null`: no key); 1–1,024 items. */
+	deckProjectKeys(items: readonly DeckKeyItem[]): Promise<{ keys: (string | null)[] }> {
+		return this.send("deck/project-keys", "POST", { items });
+	}
+
+	deckProjects(): Promise<{ projects: DeckProjectRow[] }> {
+		return this.request("deck/projects");
+	}
+
+	patchDeckProject(key: string, body: { name?: string | null; collapsed?: boolean }): Promise<DeckProjectRow> {
+		return this.send(`deck/projects/${encodeURIComponent(key)}`, "PATCH", body);
+	}
+
+	deleteDeckProject(key: string): Promise<{ deleted: boolean }> {
+		return this.send(`deck/projects/${encodeURIComponent(key)}`, "DELETE");
 	}
 }
 

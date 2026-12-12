@@ -1,0 +1,1 @@
+{"type":"message","id":"3de93e74","parentId":"b3cd508f","timestamp":"2026-12-12T13:28:40.296Z","message":{"role":"toolResult","toolCallId":"call_4c11431db1414dfaafc1cbbe07f2fc28_1","toolName":"bash","content":[{"type":"text","text":"python3 smoke.py\nSW1 and SW3 smoke passed\n"}],"isError":false,"timestamp":1797082120296,"durationMs":0}}

@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, NavLink, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import docsData from "virtual:pi-docs";
-import { Icon } from "../components/icons";
+import { Icon, PikaLogo } from "../components/icons";
+import { inGuestView } from "../lib/guestView";
 import { useTheme } from "../lib/theme";
 import { DocCode, DocMarkdown } from "../docs/DocMarkdown";
 import { sourceHref } from "../docs/links";
@@ -17,7 +18,7 @@ const homeHeadings: DocHeading[] = [
 	{ id: "extensions", title: "Extensions", depth: 2 },
 ];
 const noHeadings: DocHeading[] = [];
-const featured = ["/commit", "/review", "/herder", "/benchmark", "/autoresearch", "/loop"];
+const featured = ["/commit", "/review", "/herder", "/benchmark", "/autoresearch", "/goal"];
 const featuredDescriptions: Record<string, string> = {
 	"/commit": "Commit changes as self-contained patches",
 	"/review": "Find bugs without changing code",
@@ -26,19 +27,18 @@ const featuredDescriptions: Record<string, string> = {
 	"/herder": "Run a task in isolated worktrees",
 	"/benchmark": "Measure a performance claim",
 	"/autoresearch": "Optimize through approved experiments",
-	"/loop": "Schedule recurring prompts in the current session",
+	"/goal": "Work toward an objective in the current session",
 	"/recap": "Summarize session progress and next steps",
 };
 
-type CommandCategory = "featured" | "quality" | "delegation" | "performance" | "runtime" | "writing" | "design";
+type CommandCategory = "featured" | "quality" | "delegation" | "performance" | "runtime" | "writing";
 const commandCategories: { id: CommandCategory; label: string; match: (cmd: DocCommand) => boolean }[] = [
 	{ id: "featured", label: "Essential", match: (cmd) => featured.includes(cmd.command) },
 	{ id: "quality", label: "Quality & Git", match: (cmd) => ["commit", "quality"].includes(cmd.extension) },
 	{ id: "delegation", label: "Delegation", match: (cmd) => ["herder", "subagents"].includes(cmd.extension) },
 	{ id: "performance", label: "Performance", match: (cmd) => ["benchmark", "autoresearch"].includes(cmd.extension) },
-	{ id: "runtime", label: "Runtime & Pika", match: (cmd) => ["loop", "molt", "language", "recap", "pika", "orca-bridge", "statusline-footer", "magpie-provider"].includes(cmd.extension) },
+	{ id: "runtime", label: "Runtime & Pika", match: (cmd) => ["goal", "molt", "language", "recap", "pika", "orca-bridge", "statusline-footer", "magpie-provider"].includes(cmd.extension) },
 	{ id: "writing", label: "Writing", match: (cmd) => cmd.extension === "writer" },
-	{ id: "design", label: "Design", match: (cmd) => cmd.extension === "impeccable" },
 ];
 
 const guides = docsData.pages.filter((page) => page.section === "Guides");
@@ -255,7 +255,14 @@ export function DocsPage() {
 	return <div className="docs-app">
 		<a className="docs-skip" href="#docs-main">Skip to documentation</a>
 		<header className="docs-masthead">
-			<Link className="docs-wordmark" to="/docs">Pi <span>extensions</span></Link>
+			<div className="docs-brand">
+				<Link className="docs-home" to={inGuestView() ? "/public" : "/"} aria-label="Back to pika" title="Back to pika">
+					<PikaLogo size={18} />
+					<span className="docs-home-label">← pika</span>
+				</Link>
+				<span className="docs-brand-sep" aria-hidden="true" />
+				<Link className="docs-wordmark" to="/docs">Pi <span>extensions</span></Link>
+			</div>
 			<nav className="docs-tabs" aria-label="Documentation sections">
 				<Link to="/docs" aria-current={slug !== "pika" && slug !== "commands" && !slug.startsWith("guides") ? "page" : undefined}>Reference</Link>
 				<Link to="/docs/guides" aria-current={slug.startsWith("guides") ? "page" : undefined}>Guides</Link>

@@ -1,6 +1,6 @@
 {
  "name": "NetBench v9 Semantic Tree-Merge",
- "generatedUtc": "2026-12-12T14:00:09+00:00",
+ "generatedUtc": "2026-12-12T15:04:12+00:00",
  "targetCount": 32,
  "categories": [
   {
@@ -142,6 +142,22 @@
    "finalizedUtc": "2026-12-12T13:30:02+00:00"
   },
   {
+   "id": "821-merge-l1-homeos-x-lava",
+   "category": "edge_iot",
+   "title": "Shared-radio gateway with steerable indoor relays",
+   "statement": "# Shared-radio gateway with steerable indoor relays\n\nComplete the online controller in `/workspace/submission`. A gateway\nshares radio airtime among device workflows with leased contacts and\nhard deadlines. Each frame you can survey a limited set of paths before\ncommitting relay programs, channel forecasts and complete schedules.\n\nIn zoned installations the first two frames after an alarm carry\nsounding traffic. Your admitted routes, their completion times and\nthe live standby circuit determine which echo measurements reach\nthe gateway. The illuminated paths then carry renewals under changing\nload and limited retune opportunities. Loss can quarantine a program.\nOperator previews must leave the live system unchanged.\n\nRead `/workspace/CONTRACT.md` for the wire format, physical model,\ncertificates, resource limits and five service levels. Implement the\nmarked extensions in the device registry and relay library and the\ncontroller in `controller.cpp`. Keep all submitted source under\n`/workspace/submission`.\n\nBuild and run the one-frame interactive smoke check from `/workspace`.\n\n```sh\nbash submission/build.sh /tmp/gateway\npython3 public/smoke.py /tmp/gateway/bridge.exe\n```\n\nThe separate verifier rebuilds the submission offline. It launches\n`mono /tmp/gateway/bridge.exe` with stdin and stdout pipes for each\ninstallation.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 98,
+   "hardeningRound": 1,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "732-an-operating-system-for-the-home-f9ea2269",
+   "parentB": "7241-lava-fine-grained-3d-indoor-wireless-61dc9e44",
+   "couplingTheme": "Shared-radio home edge gateway admission controller coupled with directional 3D indoor IoT relay steering",
+   "finalizedUtc": "2026-12-12T14:28:37+00:00"
+  },
+  {
    "id": "822-merge-l1-skybandit-x-horizon",
    "category": "satellite",
    "title": "Constellation watch",
@@ -220,6 +236,70 @@
    "parentB": "735-cost-effective-capacity-provisioning-in-wide-e4e15d07",
    "couplingTheme": "Contracted-WAN corridor reservations coupled with rolling fiber-bypass capacity provisioning",
    "finalizedUtc": "2026-12-12T10:29:37+00:00"
+  },
+  {
+   "id": "827-merge-l1-artic-x-dashlet",
+   "category": "applications",
+   "title": "Run a swipe-aware video relay over a directional backhaul",
+   "statement": "# Run a swipe-aware video relay over a directional backhaul\n\nThe relay begins transmitting before it knows the viewer’s next swipe\nor whether the selected beam will carry traffic. A protected circuit costs\nnonrefundable credits from a shared reserve. Only the protected circuit\nfrees the radio to take channel readings on enhanced tiles. Both circuits\ncan return viewer measurements when playback is timely.\nAn outage can therefore change both what you can encode and what you can\nlearn on later visits. Replan at the first swipe boundary with live cache\nand queue state. Track encoded references separately from decoder readiness.\n\nBuild one causal controller in `/workspace`. Read `CONTRACT.md` there for\nthe interfaces, service model, submission limits and six simultaneous targets.\nComplete these four files.\n\n- `ReCapABR/sim_sender/confidence.cpp` handles rate control and GPU encoding.\n- `ZeCoStream/gen_kvazaar_roi.py` projects delayed regions onto the picture.\n- `abr_server/abrAlgorithmCollection_dashlet.py` forecasts demand and channel\n  response, selects the circuit and dispatches the encodings.\n- `abr_server/env_interact_dashlet.py` accounts for transport and playout.\n\nKeep the existing confidence, geometry, forecasting and player code in use.\nThe grader collects only these four files and restores the rest of the workspace.\nUse C++17, the supplied CUDA driver adapter and Python 3.11 with its standard\nlibrary offline. There is no CUDA compiler in the image.\n\nBuild with `make clean all`. Run `python3 -I -B driver.py` for streaming JSON.\nRun `make smoke` for one protocol check on the GPU. The binary score requires\nlegal behavior throughout and all targets on every scored session, including\neach continuation of a shared history.\n",
+   "kind": "instruction",
+   "hardware": "gpu",
+   "gpuRequired": true,
+   "reviewScore": 98,
+   "hardeningRound": 1,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "38-artic",
+   "parentB": "364-dashlet-swipe-prefetch",
+   "couplingTheme": "Closed-loop adaptive video encoder coupled with swipe-aware short-video prefetcher",
+   "finalizedUtc": "2026-12-12T14:15:39+00:00"
+  },
+  {
+   "id": "829-merge-l1-arrow-x-flexwan",
+   "category": "optical",
+   "title": "Keep the backbone in service",
+   "statement": "# Keep the backbone in service\n\nImplement one causal controller for a packet overlay on flex-grid optical cells.\nCommission transponders, choose restoration tickets and tunnel splits, and\nestimate each cell’s live line impairment from delayed measurements.\n\nSeveral cells share a dual-band optical booster. A packet admission can trip\na neighboring cell’s spare or consume emergency energy needed later.\nDiagnostic pilots change which combination of line readings comes back.\nLong service intervals carry an additional gold traffic obligation.\n\nRead `/workspace/CONTRACT.md` for the model, protocol and service targets.\nExtend both Julia sources below their marked boundaries.\n\n- `/workspace/submission/grid/src/restoration.jl`\n- `/workspace/submission/packet/src/algorithms/ARROW.jl`\n\nOnly these two files transfer to a clean copy of the driver. Run the build,\ninteractive driver or small interface check from `/workspace`.\n\n```sh\nbash build.sh\njulia --startup-file=no submission/live.jl\npython3 smoke/check.py\n```\n\nQualification uses unseen live episodes. Every episode must pass all targets.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 94,
+   "hardeningRound": 1,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "7233-arrow-restoration-aware-traffic-engineering-4f2f331c",
+   "parentB": "7234-flexwan-software-hardware-co-design-for-525506bc",
+   "couplingTheme": "Restoration-aware optical+packet traffic engineering coupled with flex-grid optical carrier/transponder allocation",
+   "finalizedUtc": "2026-12-12T14:46:55+00:00"
+  },
+  {
+   "id": "831-merge-l1-iot-brain-x-madeye",
+   "category": "edge_iot",
+   "title": "Campus handoff under radio loss",
+   "statement": "# Campus handoff under radio loss\n\nComplete a live camera controller in `/workspace`.\nEach handoff starts with ambiguous route anchors and a short observation tree.\nChoose camera modes that cover every live branch, then schedule tile bursts\nfor the active views over two lossy paths.\n\nA commit can stop partway through the radio calendar.\nDecoded tiles determine which anchors remain plausible at the next handoff.\nTheir delayed sensor readings are also your evidence for changing visibility.\nCredit spent on a burst is gone even when the burst fails.\n\nRead `/workspace/CONTRACT.md` for the protocol, objective and pass criteria.\nSubmit the source directory `/workspace/submission`.\nImplement the extensions in `ground/execution_api_pool.py` and\n`relay/evaluation_tools.py` inside that directory.\nKeep the supplied driver, source prefixes and support files intact.\n\nBuild with `make -C /workspace/submission`.\nRun the daemon with `python3 -B /workspace/submission/service.py CONTROL`,\nwhere CONTROL is a fresh Unix socket path supplied by the client.\nRun `python3 /workspace/public/check.py` for a tiny end-to-end transaction.\n\nThe offline verifier rebuilds the source in a separate container.\nIt checks the mode policies, credit ledger, packets and detector feedback\nand scores the same controller on unseen causal episodes.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 96,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "56-iot-brain",
+   "parentB": "718-madeye-boosting-live-video-analytics-accuracy-c532bb8e",
+   "couplingTheme": "Observation-conditioned camera contingent scheduler coupled with live PTZ tile-capture & coded radio burst control",
+   "finalizedUtc": "2026-12-12T14:21:38+00:00"
+  },
+  {
+   "id": "832-merge-l1-leo-handoff-x-satitch",
+   "category": "satellite",
+   "title": "Orbital video exchange",
+   "statement": "# Orbital video exchange\n\nOperate a live video service across intermittent satellite feeders.\nA regional terminal has one beam for all its sessions. A choice of\nbitrate and beam changes the traffic and handoffs at shared gateways.\nGateway moves delay service, and occupied stations supply partial\nmeasurements of a changing radio field. Sounding credit never refills.\n\nWork in `/workspace`. Complete both extension sections in place.\n\n* `submission/env/multi_bw_share/fixed_env_time.py` supplies the bids\n  and the video accounting for shared telemetry tables. Certify every\n  selected outcome against public service bounds, including under\n  forced actions. Audit all forecast leaves even on rollback.\n* `submission/federation/LocalSearch.py` supplies forecasts, sounding\n  decisions and globally consistent association settlements.\n\nRead `/workspace/CONTRACT.md` for the complete interface, eligibility,\nevent order, accounting, scoring and resource limits. Only the two\nspecified Python sources are submitted. Keep the supplied bridge,\nupstream routines and data intact. Use the standard library offline.\n\nRun `./build.sh` and `./run.sh < smoke.jsonl` from the workspace.\nRun `python3 smoke.py` for the small interface check.\nIn evaluation the runner receives one observation at a time.\nEach response commits before the next observation becomes available.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 100,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "58-leo-handoff",
+   "parentB": "424-seamless-inter-constellation",
+   "couplingTheme": "Shared-telemetry LEO terminal handoff policy coupled with inter-constellation space-ground gateway association",
+   "finalizedUtc": "2026-12-12T14:41:19+00:00"
   }
  ]
 }

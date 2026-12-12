@@ -1,0 +1,1 @@
+{"type":"message","id":"5b0d8f4e","parentId":"99abd39d","timestamp":"2026-12-12T07:47:03.988Z","message":{"role":"toolResult","toolCallId":"call_da5c8f0cc35c495ba90136d48cbb8900_2","toolName":"bash","content":[{"type":"text","text":"coded/dispatch.cpp 24539 bytes\nadmission/plan.cpp 24646 bytes\n"}],"isError":false,"timestamp":1797061623988,"durationMs":0}}

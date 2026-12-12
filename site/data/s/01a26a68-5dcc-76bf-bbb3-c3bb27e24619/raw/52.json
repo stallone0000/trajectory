@@ -1,0 +1,1 @@
+{"type":"message","id":"26a56b44","parentId":"f7868443","timestamp":"2026-12-12T13:29:02.936Z","message":{"role":"toolResult","toolCallId":"call_31986c4a8c9548dbbf2df27a62ea46c1","toolName":"write_stdin","content":[{"type":"text","text":"Randomized native and detached LPM checks passed\n"}],"isError":false,"timestamp":1797082142936,"durationMs":0}}

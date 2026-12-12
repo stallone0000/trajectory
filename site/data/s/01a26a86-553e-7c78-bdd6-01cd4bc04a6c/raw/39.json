@@ -1,0 +1,1 @@
+{"type":"message","id":"2e66155d","parentId":"f3178c53","timestamp":"2026-12-12T14:06:48.368Z","message":{"role":"toolResult","toolCallId":"call_9a63f24a92c64602952dbb46e8b5bcde","toolName":"write_stdin","content":[{"type":"text","text":"randomized dense and sparse mode transitions OK\n"}],"isError":false,"timestamp":1797084408368,"durationMs":0}}

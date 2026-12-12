@@ -20,10 +20,20 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 import shutil
+import urllib.error
 import urllib.parse
 import urllib.request
 from pathlib import Path
+
+SECRET_RE = re.compile(
+    r"-----BEGIN (?:(?:RSA|EC|OPENSSH) )?PRIVATE KEY-----|"
+    r"(?:ghp_|github_pat_|pkn_|sk-)[A-Za-z0-9_-]{16,}|"
+    r"https?://api\.render\.com/deploy/[^\s\"'<>]+|"
+    r"/home/shiqilong|/data/shared/benchmarks/dgx-synth",
+    re.I,
+)
 
 DAYS = ["7", "30", "90", "all"]
 EXCLUDE = ["false", "true"]
@@ -104,10 +114,23 @@ def search_docs(entries: list) -> list:
     return docs
 
 
+def collect_request_ids(obj, out: set[str]) -> None:
+    if isinstance(obj, dict):
+        rid = obj.get("requestId")
+        if isinstance(rid, str) and rid:
+            out.add(rid)
+        for v in obj.values():
+            collect_request_ids(v, out)
+    elif isinstance(obj, list):
+        for v in obj:
+            collect_request_ids(v, out)
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--server", default="http://127.0.0.1:7171")
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument("--no-requests", action="store_true", help="skip exporting expanded requests/<id>.json for Context Drawer")
     args = ap.parse_args()
 
     api = Client(args.server)
@@ -126,14 +149,38 @@ def main() -> None:
     put("sessions.json", {"items": sessions})
 
     search = []
+    request_ids: set[str] = set()
+    # Only expose scrubbed Context Drawer requests for explicitly opted-in Harbor benchmark projects
+    # (never expose legacy personal/trial sessions' raw owner requests).
+    req_projects = {p.strip() for p in os.environ.get("PIKA_PUBLIC_REQUEST_PROJECTS", "netbench-v9").split(",") if p.strip()}
     for s in sessions:
         sid = s["id"]
         d = f"s/{sid}/"
         put(d + "session.json", api.get(pub + f"sessions/{sid}"))
-        put(d + "trace.json", api.get(pub + f"sessions/{sid}/trace"))
+        trace_obj = api.get(pub + f"sessions/{sid}/trace")
         put(d + "tree.json", api.get(pub + f"sessions/{sid}/tree"))
-        put(d + "turns.json", {"items": api.pages(pub + f"sessions/{sid}/turns")})
+        turns_obj = {"items": api.pages(pub + f"sessions/{sid}/turns")}
+        put(d + "turns.json", turns_obj)
         entries = api.get(pub + f"sessions/{sid}/entries", **{"from": 0, "limit": 1_000_000})["items"]
+        if not args.no_requests and s.get("project") in req_projects:
+            try:
+                owner_trace = api.get(f"api/v1/sessions/{sid}/trace")
+                seq_to_rid = {
+                    rec["seq"]: rec["requestId"]
+                    for rec in (owner_trace.get("records") or [])
+                    if rec.get("kind") == "llm" and rec.get("seq") is not None and rec.get("requestId")
+                }
+                if seq_to_rid:
+                    for rec in (trace_obj.get("records") or []):
+                        if rec.get("kind") == "llm" and rec.get("seq") in seq_to_rid:
+                            rec["requestId"] = seq_to_rid[rec["seq"]]
+                    for e in entries:
+                        if e.get("seq") in seq_to_rid:
+                            e["requestId"] = seq_to_rid[e["seq"]]
+                    request_ids.update(seq_to_rid.values())
+            except urllib.error.HTTPError:
+                pass
+        put(d + "trace.json", trace_obj)
         put(d + "entries.json", {"items": entries})
         for e in entries:  # the UI links to raw lines directly (Inspector "raw" link)
             put(d + f"raw/{e['seq']}.json", e.get("raw"))
@@ -141,6 +188,16 @@ def main() -> None:
         search.append({"sessionId": sid, "sessionTitle": s.get("title"), "project": s.get("project"),
                        "lastAt": s.get("lastAt"), "docs": search_docs(entries)})
     put("search.json", {"sessions": search})
+
+    req_exported, req_bytes = 0, 0
+    if not args.no_requests and request_ids:
+        for rid in sorted(request_ids):
+            try:
+                robj = api.get(f"api/v1/requests/{urllib.parse.quote(rid, safe='')}")
+                put(f"requests/{rid}.json", robj)
+                req_exported += 1
+            except urllib.error.HTTPError:
+                continue
 
     for days in DAYS:
         for ex in EXCLUDE:
@@ -156,11 +213,15 @@ def main() -> None:
         text = json.dumps(obj, ensure_ascii=False, separators=(",", ":"))
         for lit in literals:
             text = text.replace(lit, "[REDACTED]")
+        text = SECRET_RE.sub("[REDACTED]", text)
         p = out / rel
         p.parent.mkdir(parents=True, exist_ok=True)
         p.write_text(text, encoding="utf-8")
-        total += len(text.encode())
-    print(f"wrote {len(files)} files, {total / 1024:.0f} KiB, {len(sessions)} sessions -> {out}")
+        sz = len(text.encode())
+        total += sz
+        if rel.startswith("requests/"):
+            req_bytes += sz
+    print(f"wrote {len(files)} files, {total / 1024:.0f} KiB ({req_exported} requests / {req_bytes / 1024:.0f} KiB), {len(sessions)} sessions -> {out}")
 
 
 if __name__ == "__main__":

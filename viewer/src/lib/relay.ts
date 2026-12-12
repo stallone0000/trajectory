@@ -21,6 +21,7 @@ export const RELAY_SESSIONS_KEY = ["relay", "sessions"] as const;
 export const RELAY_EVENTS_KEY = ["relay", "events"] as const;
 export const RELAY_ROOMS_KEY = ["relay", "rooms"] as const;
 export const relayRoomKey = (name: string) => ["relay", "room", name.replace(/^#/, "")] as const;
+export const relayRoomBoardsKey = (name: string) => ["relay", "room", name.replace(/^#/, ""), "boards"] as const;
 
 /**
  * `on`, or why the dashboard can't show anything: `off` when the server runs with `PIKA_RELAY=off`, `unsupported`
@@ -72,12 +73,13 @@ export function useOnlineSessions(pollMs: number | false) {
 }
 
 const REASONS: Record<string, { short: string; long: string }> = {
-	invalid: { short: "invalid", long: "The message is empty or the session id is not valid." },
+	invalid: { short: "invalid", long: "The message is empty, or the target, replyTo, or mention is not valid." },
 	self: { short: "sent to itself", long: "A session can't message itself." },
 	too_large: { short: "too large", long: "The message is too long: the limit is 32 KiB." },
 	rate_limited: { short: "rate limited", long: "Too many messages in the last minute. Wait a moment and try again." },
-	hop_limit: { short: "too many hops", long: "The message went through more sessions without the user than the server allows." },
 	unknown_session: { short: "unknown session", long: "pika doesn't know this session: it is offline and was never uploaded." },
+	unknown_room: { short: "unknown room", long: "No such room. Create it here or with /relay join." },
+	not_member: { short: "not a member", long: "The sender is not a member of the room." },
 	mailbox_full: { short: "mailbox full", long: "Too many messages are waiting to be delivered. Try again later." },
 	relay_disabled: { short: "relay off", long: "Relay is turned off on this server." },
 };

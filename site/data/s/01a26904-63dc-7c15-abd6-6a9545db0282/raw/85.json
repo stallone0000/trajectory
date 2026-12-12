@@ -1,0 +1,1 @@
+{"type":"message","id":"ef6b3c1b","parentId":"978f0c4e","timestamp":"2026-12-12T07:01:26.229Z","message":{"role":"toolResult","toolCallId":"call_2e4329e1c7ab4312aa93745f34d1f9e6","toolName":"bash","content":[{"type":"text","text":""}],"isError":false,"timestamp":1797058886229,"durationMs":1001}}
