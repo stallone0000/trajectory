@@ -27,7 +27,7 @@ if [[ "$REBUILD_VIEWER" == 1 || ! -d site-build ]]; then
     -e npm_config_registry=https://registry.npmmirror.com \
     -v "$PWD":/repo \
     -w /repo/viewer \
-    node:22-slim \
+    docker.1ms.run/library/node:22-slim \
     bash -lc 'if [[ ! -d node_modules ]]; then npm ci --no-audit --no-fund; fi && npm run typecheck && npx vitest run && npm run build'
 fi
 
