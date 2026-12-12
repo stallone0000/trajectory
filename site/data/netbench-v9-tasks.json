@@ -1,6 +1,6 @@
 {
  "name": "NetBench v9 Semantic Tree-Merge",
- "generatedUtc": "2026-12-12T18:43:28+00:00",
+ "generatedUtc": "2026-12-12T19:30:50+00:00",
  "targetCount": 32,
  "categories": [
   {
@@ -380,6 +380,22 @@
    "parentB": "150-packetexpress",
    "couplingTheme": "Split-packet header/payload switch coupled with boundary-preserving UDP aggregation gateway",
    "finalizedUtc": "2026-12-12T16:07:05+00:00"
+  },
+  {
+   "id": "835-merge-l1-qcon-x-sage-ran",
+   "category": "wireless",
+   "title": "Bonded cell service during live handover",
+   "statement": "# Bonded cell service during live handover\n\nComplete a streaming controller for four cellular fronthaul links.\nDeliver video frames under jitter deadlines while sharing radio resources\nwith uplink traffic. Sounding occupies radio chains. Recovery reservations\nhold transport circuits across handovers. Both frame placement and circuit\noccupancy can suppress part of a sounding report.\n\nWork in `/workspace`. Read `/workspace/CONTRACT.md` for the normative interface,\nevent order, radio laws, conservation rules, budgets and service targets.\nThe build context copy is `environment/CONTRACT.md`.\n\nExtend exactly these C++20 files after their extension markers.\n- `ric/src/scheduler/QCON/qcon_scheduler.cpp` handles sounding, switching, placement and recovery.\n- `srsran/lib/scheduler/cell/cell_harq_manager.cpp` handles uplink state and inference.\n\nUse the supplied native components and fixed driver in one process.\nOnly those two sources are collected. Keep the rest of the workspace intact.\nBuild with `cd /workspace && make controller`.\nRun `./controller` with a peer that sends one opportunity at a time.\nRun `make smoke` for one small interactive framing check.\nThe starter is incomplete. Smoke has no service targets.\n\nThe peer announces conditional radio configurations. Future traffic, decodes,\nphysical occupancy and realized handovers remain unknown until the specified\nevents. Satisfy all hard checks and all six targets on every scored episode.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 97,
+   "hardeningRound": 2,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "40-qcon",
+   "parentB": "110-sage-ran",
+   "couplingTheme": "CU/DU fronthaul scheduling & recovery coupled with delayed-HARQ/BSR uplink RAN telemetry auditor",
+   "finalizedUtc": "2026-12-12T19:04:29+00:00"
   },
   {
    "id": "836-merge-l1-lars-ixp-x-isdx",

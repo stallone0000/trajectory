@@ -1,0 +1,1 @@
+{"type":"message","id":"bd735455","parentId":"c7d92e9a","timestamp":"2026-12-12T18:56:47.619Z","message":{"role":"toolResult","toolCallId":"call_f88c8514b717469281f4d5408f899ebb","toolName":"write_stdin","content":[{"type":"text","text":"python3 smoke.py\nPASS 20 replies\n"}],"isError":false,"timestamp":1797101807619,"durationMs":0}}
