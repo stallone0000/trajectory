@@ -98,21 +98,22 @@ export const TimeBreakdown = memo(function TimeBreakdown({
 	const pending = split ? descendants.wanted - descendants.traces.size - descendants.failed : 0;
 
 	return (
-		<div className="mt-1.5 border-t border-line/75 pt-1.5" data-breakdown="" data-mode={split ? "split" : "one"} data-range={range ? "" : undefined}>
+		<div className="mt-2.5 border-t border-line/70 pt-2.5" data-breakdown="" data-mode={split ? "split" : "one"} data-range={range ? "" : undefined}>
 			{/* One compact bar by default; expanding shows the per-kind bullet row and per-model/tool breakdown. */}
 			<div className="flex min-h-7 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 whitespace-nowrap">
-				<h3 className="text-[12.5px] font-medium text-muted">Time by kind</h3>
+				<h3 className="text-[12px] font-semibold tracking-[-0.01em] text-ink/85">Time by kind</h3>
 				{range && (
 					// The range it counts, as the ledger's toolbar shows it; clearing it here clears it everywhere.
 					<button
 						type="button"
 						onClick={onClearRange}
-						className="-mx-1 inline-flex h-6 shrink-0 items-center gap-1 rounded-sm border border-line-strong bg-raised px-1.5 text-[12px] text-ink hover:bg-hover"
+						className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft px-2.5 text-[11.5px] font-medium text-ink transition-colors duration-150 hover:border-accent/65 hover:bg-accent/20"
 						title="Only the selected time range counts. Clear it (Esc)"
 						data-breakdown-range=""
 					>
+						<span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-accent" />
 						<span className="tnum">{rangeLabel}</span>
-						<span aria-hidden="true">×</span>
+						<span aria-hidden="true" className="ml-0.5 text-muted">×</span>
 						<span className="sr-only">Clear range</span>
 					</button>
 				)}
@@ -121,7 +122,7 @@ export const TimeBreakdown = memo(function TimeBreakdown({
 					title="Calls that ran at the same time, such as parallel tool calls or subagents, each count in full"
 					data-breakdown-total=""
 				>
-					{formatSpan(breakdown.ms)} · {plural(breakdown.count, "call")}
+					<span className="font-medium text-ink">{formatSpan(breakdown.ms)}</span> · {plural(breakdown.count, "call")}
 					{split && breakdown.sessions > 1 && ` · ${plural(breakdown.sessions, "session")}`}
 				</span>
 				{empty ? (
@@ -136,7 +137,7 @@ export const TimeBreakdown = memo(function TimeBreakdown({
 					{hasSubagents && (
 						<div className="flex items-center gap-1.5 text-[12px] text-muted">
 							<span aria-hidden="true">Subagents</span>
-							<div className="flex h-6 items-center gap-0.5 rounded-[5px] border border-line bg-soft p-0.5" role="group" aria-label="Subagents">
+							<div className="flex h-6 items-center gap-0.5 rounded-md border border-line bg-soft p-0.5" role="group" aria-label="Subagents">
 								{MODES.map((option) => (
 									<button
 										key={option.mode}
@@ -161,7 +162,10 @@ export const TimeBreakdown = memo(function TimeBreakdown({
 						onClick={toggle}
 						aria-expanded={open}
 						aria-controls={detailsId}
-						className="inline-flex h-6 items-center gap-1 rounded-sm px-1.5 text-[12px] text-muted hover:bg-hover hover:text-ink"
+						className={cx(
+							"inline-flex h-6 items-center gap-1 rounded-md border px-2 text-[11.5px] font-medium transition-colors duration-150",
+							open ? "border-line-strong bg-soft text-ink" : "border-transparent text-muted hover:border-line hover:bg-hover hover:text-ink",
+						)}
 						data-breakdown-details-toggle=""
 					>
 						<svg
@@ -183,23 +187,32 @@ export const TimeBreakdown = memo(function TimeBreakdown({
 				</div>
 			</div>
 			{open && !empty && (
-				<div id={detailsId} className="mt-2 space-y-2">
-					<ul className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-1 text-[12px]" aria-label="Time by kind" data-breakdown-kinds="">
+				<div id={detailsId} className="mt-2.5 space-y-2.5">
+					<ul className="flex min-w-0 flex-wrap items-center gap-1.5 text-[11.5px]" aria-label="Time by kind" data-breakdown-kinds="">
 						{breakdown.families.map((family) => (
-							<li key={family.family} className="flex shrink-0 items-center gap-1.5" data-breakdown-family={family.family} title={`${plural(family.count, "call")}`}>
+							<li
+								key={family.family}
+								className="flex shrink-0 items-center gap-1.5 rounded-full border border-line/75 bg-page/75 px-2.5 py-0.5"
+								data-breakdown-family={family.family}
+								title={`${plural(family.count, "call")}`}
+							>
 								<KindBullet family={family.family} size={13} />
-								<span>{FAMILY_LABELS[family.family]}</span>
-								<span className="tnum font-medium" data-breakdown-time="">
+								<span className="text-ink/90">{FAMILY_LABELS[family.family]}</span>
+								<span className="tnum font-semibold text-ink" data-breakdown-time="">
 									{formatSpan(family.ms)}
 								</span>
 								<span className="tnum text-muted">{percent(share(family.ms, breakdown.ms))}</span>
 							</li>
 						))}
 						{breakdown.between > 0 && (
-							<li className="flex shrink-0 items-center gap-1.5" title={betweenTitle(breakdown)} data-breakdown-family="between">
+							<li
+								className="flex shrink-0 items-center gap-1.5 rounded-full border border-line/75 bg-page/75 px-2.5 py-0.5"
+								title={betweenTitle(breakdown)}
+								data-breakdown-family="between"
+							>
 								<span aria-hidden="true" className="size-[13px] shrink-0 rounded-full" style={BETWEEN_STYLE} />
-								<span>Between calls</span>
-								<span className="tnum font-medium" data-breakdown-time="">
+								<span className="text-ink/90">Between calls</span>
+								<span className="tnum font-semibold text-ink" data-breakdown-time="">
 									{formatSpan(breakdown.between)}
 								</span>
 								<span className="tnum text-muted">{percent(share(breakdown.between, breakdown.ms))}</span>
@@ -213,15 +226,22 @@ export const TimeBreakdown = memo(function TimeBreakdown({
 	);
 });
 
-/** The kinds' shares as one bar, in their line colours. */
+/** The kinds' shares as one segmented pill bar, in their line colours. */
 function BreakdownBar({ breakdown }: { breakdown: Breakdown }) {
 	return (
-		<span className="flex h-[7px] min-w-[96px] flex-1 gap-[2px] max-md:order-last max-md:basis-full" aria-hidden="true" data-breakdown-bar="">
+		<span
+			className="flex h-[9px] min-w-[104px] flex-1 gap-[1.5px] overflow-hidden rounded-full bg-soft/80 p-[1px] ring-1 ring-line/65 max-md:order-last max-md:basis-full"
+			aria-hidden="true"
+			data-breakdown-bar=""
+		>
 			{breakdown.families.map((family) =>
 				family.ms > 0 ? (
 					<span
 						key={family.family}
-						className={cx("h-full min-w-[2px] first:rounded-l-[2px] last:rounded-r-[2px]", FAMILY_CLASSES[family.family].bar)}
+						className={cx(
+							"h-full min-w-[3px] transition-opacity duration-150 first:rounded-l-full last:rounded-r-full hover:opacity-85",
+							FAMILY_CLASSES[family.family].bar,
+						)}
 						style={{ flexGrow: family.ms, flexBasis: 0 }}
 						title={`${FAMILY_LABELS[family.family]}: ${formatSpan(family.ms)}, ${percent(share(family.ms, breakdown.ms))}`}
 						data-segment={family.family}
@@ -230,7 +250,7 @@ function BreakdownBar({ breakdown }: { breakdown: Breakdown }) {
 			)}
 			{breakdown.between > 0 && (
 				<span
-					className="h-full min-w-[2px] first:rounded-l-[2px] last:rounded-r-[2px]"
+					className="h-full min-w-[3px] transition-opacity duration-150 first:rounded-l-full last:rounded-r-full hover:opacity-85"
 					style={{ ...BETWEEN_STYLE, flexGrow: breakdown.between, flexBasis: 0 }}
 					title={`Between calls: ${formatSpan(breakdown.between)}, ${percent(share(breakdown.between, breakdown.ms))}`}
 					data-segment="between"
@@ -271,7 +291,7 @@ function SplitStatus({ pending, wanted, failed, capped }: { pending: number; wan
 function BreakdownDetails({ breakdown }: { breakdown: Breakdown }) {
 	return (
 		<div
-			className="grid max-h-[280px] grid-cols-[repeat(auto-fill,minmax(232px,1fr))] gap-x-8 gap-y-3 overflow-y-auto pb-1"
+			className="grid max-h-[280px] grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-3 overflow-y-auto pb-1"
 			data-breakdown-details=""
 		>
 			{breakdown.families.map((family) => (
@@ -285,8 +305,12 @@ function FamilyDetails({ family, total }: { family: BreakdownFamily; total: numb
 	const shown = family.items.slice(0, ITEMS_SHOWN);
 	const rest = family.items.slice(ITEMS_SHOWN);
 	return (
-		<section aria-label={FAMILY_LABELS[family.family]} data-breakdown-group={family.family}>
-			<div className="flex h-6 items-center gap-1.5 border-b border-line-strong text-[12px] font-semibold">
+		<section
+			aria-label={FAMILY_LABELS[family.family]}
+			className="rounded-lg border border-line/75 bg-page/60 px-3 py-2"
+			data-breakdown-group={family.family}
+		>
+			<div className="flex h-6 items-center gap-1.5 border-b border-line-strong/80 text-[12px] font-semibold">
 				<KindBullet family={family.family} size={13} />
 				<span className="min-w-0 truncate">{FAMILY_LABELS[family.family]}</span>
 				<span className="tnum ml-auto">{formatSpan(family.ms)}</span>
@@ -314,11 +338,15 @@ function ItemRow({ item, total }: { item: BreakdownItem; total: number }) {
 	else if (item.kind === "tool") name = <span className="mono min-w-0 truncate text-[11.5px]">{item.label}</span>;
 	else name = <span className="min-w-0 truncate">{item.label}</span>;
 	return (
-		<li className="flex h-6 min-w-0 items-center gap-2 border-b border-line" title={`${item.label || "Unknown model"}: ${plural(item.count, "call")}, ${formatSpan(item.ms)}`} data-breakdown-item={item.name}>
+		<li
+			className="flex h-6 min-w-0 items-center gap-2 border-b border-line/70 last:border-b-0"
+			title={`${item.label || "Unknown model"}: ${plural(item.count, "call")}, ${formatSpan(item.ms)}`}
+			data-breakdown-item={item.name}
+		>
 			{item.kind !== "model" && <KindBullet family={item.family} glyph={item.kind === "tool" ? toolGlyph(item.name) : undefined} size={13} />}
 			{name}
 			<span className="tnum ml-auto shrink-0 text-muted">{item.count}×</span>
-			<span className="tnum w-[52px] shrink-0 text-right">{formatSpan(item.ms)}</span>
+			<span className="tnum w-[52px] shrink-0 text-right font-medium text-ink">{formatSpan(item.ms)}</span>
 			<span className="tnum w-9 shrink-0 text-right text-muted">{percent(share(item.ms, total))}</span>
 		</li>
 	);

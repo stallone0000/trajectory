@@ -1,6 +1,6 @@
 {
  "name": "NetBench v9 Semantic Tree-Merge",
- "generatedUtc": "2026-12-12T17:36:40+00:00",
+ "generatedUtc": "2026-12-12T18:43:28+00:00",
  "targetCount": 32,
  "categories": [
   {
@@ -350,6 +350,22 @@
    "finalizedUtc": "2026-12-12T14:41:19+00:00"
   },
   {
+   "id": "833-merge-l1-baywatch-x-hermes",
+   "category": "measurement",
+   "title": "Keep a second path open",
+   "statement": "# Keep a second path open\n\nA regional network sees recurring speed drops. Reconcile partial traceroutes\nand revised speed tests, locate the incident and operate two protection paths\nthrough a maintenance window.\n\nCollectors report late. A local response can move a path silently before\nthe next measurement. The standby path stays pinned until a command or\noutage changes it. Each outage needs a working pair of physically separate\nroutes. The operator buys a single pool of transport reservations for\nall four contingencies, including those that cannot happen together.\n\nRead `/workspace/CONTRACT.md` for the protocol, evidence, operating rules\nand campaign targets. Complete both installed modules below their markers.\n\n* `utils/algorithm_em.py` handles forwarding evidence and launch decisions.\n* `hermes/pipeline/temporal_verdict.py` handles incident evidence and forecasts.\n\nOnly those two source files are submitted. Keep the supplied runtime intact.\nWork offline in `/workspace` with Python 3.11 and its standard library.\n\n```sh\npython3 -m py_compile utils/algorithm_em.py hermes/pipeline/temporal_verdict.py\npython3 smoke.py\npython3 -u stream.py\n```\n\nThe smoke exercise checks one exchange. The last command starts the\ninteractive JSON Lines worker. Qualification uses unseen campaigns.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 96,
+   "hardeningRound": 2,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "172-baywatch",
+   "parentB": "134-hermes",
+   "couplingTheme": "Partial-traceroute forwarding-regime change detector coupled with speed-test incident diagnosis pipeline",
+   "finalizedUtc": "2026-12-12T17:43:47+00:00"
+  },
+  {
    "id": "834-merge-l1-queue-mem-x-packetexpress",
    "category": "dataplane",
    "title": "Run a UDP gateway across a split-packet switch",
@@ -396,6 +412,22 @@
    "parentB": "501-tambur-efficient-loss-recovery-for-videoconferencing-05ee0fa",
    "couplingTheme": "Adaptive RTC video encoder joint admission coupled with deadline-bound streaming-code erasure recovery",
    "finalizedUtc": "2026-12-12T17:30:15+00:00"
+  },
+  {
+   "id": "842-merge-l1-kubespace-x-l2d2",
+   "category": "satellite",
+   "title": "Keep orbital control online during shared downlinks",
+   "statement": "# Keep orbital control online during shared downlinks\n\nOperate a low Earth orbit fleet from a fixed portfolio of ground sites.\nController transfers occupy the same antennas that carry science packets.\nA receiver may have to return old packet reports before it can confirm a\nhandover. Each decision takes effect before the next observation arrives.\n\nWork in `/workspace`. Read `CONTRACT.md` for the wire protocol, flight\nrules, measurement units, evaluation limits and all service targets.\n\nImplement the four files collected by the offline verifier.\n\n- `orbit/placement.cpp`\n- `pkg/controller/spacelet/probe.go`\n- `SatelliteLinkData/receiver.go`\n- `SatelliteLinkData/gnuplot.gnu`\n\nThe rest of the workspace is restored before the verifier builds.\nKeep the supplied watch, calibration and assignment paths in service.\n\nBuild, run a short input and check the public example from `/workspace`.\n\n    ./build.sh\n    ./flightd < public/smoke.jsonl\n    python3 public/smoke.py\n\nThe starter builds but fails the example. Evaluation uses fresh processes\nand live exchanges over stdin and stdout without network access.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 95,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "280-kubespace",
+   "parentB": "7238-l2d2-low-latency-distributed-downlink-for-7da3714c",
+   "couplingTheme": "Uninterrupted LEO control-plane handover planner coupled with distributed ground-antenna downlink scheduler",
+   "finalizedUtc": "2026-12-12T17:43:54+00:00"
   }
  ]
 }

@@ -114,8 +114,8 @@ function SummaryText({ record, calls }: { record: TraceRecord; calls?: string[] 
 		if (summaryIsPath(record)) return <PathChip path={text} className="min-w-0" />;
 		if (family === "shell") {
 			return (
-				<span className="mono min-w-0 truncate text-[12px] text-ink/80" title={text}>
-					<span className="text-muted select-none">$ </span>
+				<span className="mono min-w-0 truncate text-[12px] text-ink/85" title={text}>
+					<span className="text-k-shell select-none">$ </span>
 					{text}
 				</span>
 			);
@@ -141,8 +141,8 @@ function SummaryText({ record, calls }: { record: TraceRecord; calls?: string[] 
 	if (record.kind === "llm" && !record.text && !record.error && calls?.length) {
 		return (
 			<span className="min-w-0 truncate text-muted" title={calls.join(", ")}>
-				<span className="select-none">→ </span>
-				<span className="mono text-[12px]">{calls.join(" · ")}</span>
+				<span className="text-k-llm/80 select-none">→ </span>
+				<span className="mono text-[12px] text-ink/75">{calls.join(" · ")}</span>
 			</span>
 		);
 	}
@@ -168,15 +168,15 @@ function Status({ record, sessionId, running }: { record: TraceRecord; sessionId
 	const resultEntry = useLoadedEntry(sessionId, family === "shell" && failed && record.kind === "tool" ? record.resultSeq : undefined);
 	if (record.kind === "llm") {
 		// Only the unusual endings; a normal stop or tool use says nothing.
-		if (record.stopReason === "aborted") return <span className="text-[12px] font-normal text-red">aborted</span>;
-		if (recordIsError(record)) return <span className="text-[12px] font-normal text-red">error</span>;
+		if (record.stopReason === "aborted") return <span className="mono inline-flex h-[18px] items-center rounded-sm bg-red-soft px-1.5 text-[11px] font-medium text-red">aborted</span>;
+		if (recordIsError(record)) return <span className="mono inline-flex h-[18px] items-center rounded-sm bg-red-soft px-1.5 text-[11px] font-medium text-red">error</span>;
 		if (record.stopReason === "length") return <Chip tone="muted">length</Chip>;
 		return null;
 	}
 	if (record.kind !== "tool") return null;
 	if (record.resultSeq === undefined && record.end === undefined) {
 		return running ? (
-			<span className="inline-flex items-center gap-1.5 text-[12px] text-ink">
+			<span className="inline-flex h-[18px] items-center gap-1.5 rounded-sm bg-accent-soft px-1.5 text-[11px] font-medium text-accent">
 				<RunningDot />
 				running
 			</span>
@@ -193,9 +193,13 @@ function Status({ record, sessionId, running }: { record: TraceRecord; sessionId
 		if (!record.isError) return <Chip tone="muted">exit 0</Chip>;
 		const text = JSON.stringify(resultEntry?.raw.message ?? "");
 		const code = /Command exited with code (-?\d+)/.exec(text)?.[1];
-		return <span className="tnum text-[12px] font-normal text-red">{code !== undefined ? `exit ${code}` : "failed"}</span>;
+		return (
+			<span className="mono tnum inline-flex h-[18px] items-center rounded-sm bg-red-soft px-1.5 text-[11px] font-medium text-red">
+				{code !== undefined ? `exit ${code}` : "failed"}
+			</span>
+		);
 	}
-	if (record.isError) return <span className="text-[12px] font-normal text-red">error</span>;
+	if (record.isError) return <span className="mono inline-flex h-[18px] items-center rounded-sm bg-red-soft px-1.5 text-[11px] font-medium text-red">error</span>;
 	return null;
 }
 
@@ -218,13 +222,14 @@ interface RowState {
 	fresh: boolean;
 }
 
-const rowBase = "group relative grid h-full items-center gap-x-2 border-b border-line/50 pr-4 text-[12.5px] leading-none";
+const rowBase = "group relative grid h-full items-center gap-x-2 border-b border-line/45 pr-4 text-[12.5px] leading-none transition-colors duration-100";
 
-function rowTone(state: RowState): string {
-	if (state.highlighted) return "bg-yellow-soft";
-	// Selected and replaying rows share a soft tint and crisp left accent bar.
-	if (state.selected || state.replaying) return "bg-hover font-medium shadow-[inset_2px_0_0_var(--color-accent)]";
-	return "hover:bg-hover/70";
+function rowTone(state: RowState, error = false): string {
+	if (state.highlighted) return "bg-yellow-soft shadow-[inset_2.5px_0_0_var(--color-yellow-glyph)]";
+	// Selected and replaying rows share a crisp tinted surface and sharp left accent indicator bar.
+	if (state.selected || state.replaying) return "bg-accent-soft/75 dark:bg-accent-soft/65 font-medium shadow-[inset_2.5px_0_0_var(--color-accent)]";
+	if (error) return "bg-red-soft/35 hover:bg-red-soft/60 shadow-[inset_2px_0_0_color-mix(in_srgb,var(--color-k-error)_65%,transparent)]";
+	return "hover:bg-hover/65";
 }
 
 const RecordRow = memo(function RecordRow({
@@ -267,7 +272,7 @@ const RecordRow = memo(function RecordRow({
 	const recordCostStep = record.kind === "llm" ? costStep(record.cost, "record") : 0;
 	return (
 		<div
-			className={cx(rowBase, rowTone(state), state.fresh && "row-in")}
+			className={cx(rowBase, rowTone(state, error), state.fresh && "row-in")}
 			style={{ gridTemplateColumns: columns.template }}
 			data-ledger-row=""
 			data-kind={family}
@@ -301,7 +306,10 @@ const RecordRow = memo(function RecordRow({
 					<>
 						{showsToolName(record) && <span className="max-w-[40%] shrink-0 truncate font-medium">{recordName(record)}</span>}
 						{record.kind === "llm" && record.thinking && (
-							<span title="Thought before answering" className="-mx-0.5 shrink-0 text-[11px] font-normal text-subtle italic">
+							<span
+								title="Thought before answering"
+								className="inline-flex h-[17px] shrink-0 items-center rounded-sm bg-k-thinking/30 px-1.5 text-[10.5px] font-medium text-k-llm"
+							>
 								thinking
 							</span>
 						)}
@@ -340,8 +348,22 @@ const RecordRow = memo(function RecordRow({
 					<WaterfallBar record={record} window={window} running={running} tail={childLast} />
 				</span>
 			)}
-			<Num className="text-ink">{running ? "…" : formatSpan(recordDuration(record)).replace("—", "")}</Num>
-			{columns.performance && <Num title={performance ? `TTFT ${formatSpan(performance.ttftMs)} · ${formatTokenRate(performance.tokensPerSecond)} output tok/s over the whole call` : undefined} className="text-muted">{performance && <span data-call-performance="">{formatSpan(performance.ttftMs)} · {formatTokenRate(performance.tokensPerSecond)}<span className="text-[11px]">/s</span></span>}</Num>}
+			<Num className="mono text-[12px] text-ink/90">{running ? "…" : formatSpan(recordDuration(record)).replace("—", "")}</Num>
+			{columns.performance && (
+				<Num
+					title={performance ? `TTFT ${formatSpan(performance.ttftMs)} · ${formatTokenRate(performance.tokensPerSecond)} output tok/s over the whole call` : undefined}
+					className="mono text-[11.5px] text-muted"
+				>
+					{performance && (
+						<span data-call-performance="">
+							<span className="text-ink/85">{formatSpan(performance.ttftMs)}</span>
+							<span className="mx-1 text-subtle/70">·</span>
+							<span>{formatTokenRate(performance.tokensPerSecond)}</span>
+							<span className="text-[10.5px] text-subtle">/s</span>
+						</span>
+					)}
+				</Num>
+			)}
 			{columns.tokens && (
 				<span className="flex min-w-0 items-center justify-end gap-1.5">
 					{record.kind === "llm" ? (
@@ -464,9 +486,11 @@ const TurnRow = memo(function TurnRow({
 	return (
 		<div
 			className={cx(
-				"relative grid h-full cursor-default items-center gap-x-2 border-b border-line pr-4 text-[12.5px] leading-none",
-				selected ? "bg-hover shadow-[inset_2px_0_0_var(--color-accent)]" : "bg-sidebar",
-				sticky && "shadow-[0_2px_6px_-2px_rgb(0_0_0/0.12)] dark:shadow-[0_4px_10px_-2px_rgb(0_0_0/0.4)]",
+				"relative grid h-full cursor-default items-center gap-x-2 border-b border-line pr-4 text-[12.5px] leading-none transition-colors duration-100",
+				selected
+					? "bg-accent-soft/75 dark:bg-accent-soft/65 shadow-[inset_2.5px_0_0_var(--color-accent)]"
+					: "bg-sidebar/95 hover:bg-hover/80",
+				sticky && "shadow-sticky backdrop-blur-[4px]",
 			)}
 			style={{ gridTemplateColumns: columns.template }}
 			data-turn={turn.index}
@@ -476,12 +500,16 @@ const TurnRow = memo(function TurnRow({
 			aria-label={`Turn ${turn.index + 1}${row.expanded ? "" : ", collapsed"}: ${firstLine || "empty prompt"}`}
 			id={ledgerRowId(row.key)}
 		>
-			<span className="flex min-w-0 items-center gap-1 pl-2" style={{ gridColumn: TURN_LABEL_SPAN }}>
+			<span className="flex min-w-0 items-center gap-1.5 pl-2" style={{ gridColumn: TURN_LABEL_SPAN }}>
 				<Chevron open={row.expanded} onClick={() => onToggle(turn)} label={row.expanded ? `Collapse turn ${turn.index + 1}` : `Expand turn ${turn.index + 1}`} />
-				<span className="shrink-0 text-[13px] font-semibold text-ink" title={turn.customType ?? start.label} data-turn-start={turn.customType ?? "prompt"}>
+				<span
+					className="inline-flex h-5 shrink-0 items-center rounded-[4px] border border-line bg-raised/90 px-1.5 text-[11.5px] font-semibold text-ink shadow-card"
+					title={turn.customType ?? start.label}
+					data-turn-start={turn.customType ?? "prompt"}
+				>
 					Turn {turn.index + 1}
 				</span>
-				<span className="tnum ml-1 truncate text-[12px] text-muted" title={formatInstant(turn.at)}>
+				<span className="tnum truncate text-[11.5px] text-muted" title={formatInstant(turn.at)}>
 					{formatClockTime(turn.at, false)}
 				</span>
 			</span>
@@ -502,20 +530,24 @@ const TurnRow = memo(function TurnRow({
 						))}
 					</span>
 				) : (
-					<span className="min-w-0 flex-1 truncate text-ink" title={turn.userText}>
-						{firstLine || <span className="text-muted italic">(empty prompt)</span>}
+					<span className="min-w-0 flex-1 truncate font-medium text-ink/90" title={turn.userText}>
+						{firstLine || <span className="font-normal text-muted italic">(empty prompt)</span>}
 					</span>
 				)}
 				<span
-					className="tnum shrink-0 text-[12px] text-muted"
+					className="tnum shrink-0 rounded-full bg-soft/90 px-1.5 py-[2px] text-[11px] font-medium text-muted"
 					title={`${plural(turn.modelCalls, "model call")} · ${plural(turn.toolCalls, "tool call")}`}
 					data-turn-counts=""
 				>
 					{plural(records, "record")}
 				</span>
-				{turn.toolErrors > 0 && <span className="tnum shrink-0 text-[12px] text-red">{turn.toolErrors} err</span>}
+				{turn.toolErrors > 0 && (
+					<span className="tnum shrink-0 rounded-full bg-red-soft px-1.5 py-[2px] text-[11px] font-semibold text-red">
+						{turn.toolErrors} err
+					</span>
+				)}
 			</span>
-			<Num className="font-medium text-ink">{formatSpan(turn.durationMs)}</Num>
+			<Num className="mono text-[12px] font-medium text-ink">{formatSpan(turn.durationMs)}</Num>
 			{columns.performance && <span />}
 			{columns.tokens && <Num className="text-muted">{tokens ? formatCount(tokens) : ""}</Num>}
 			{columns.cost && <Num className="text-muted">{formatFineCost(turn.cost)}</Num>}
@@ -706,14 +738,14 @@ function FilterBar({
 	const active = filterActive(filter) || range !== undefined;
 	return (
 		// Shared 40px top bar aligned with the Inspector's header rule across the split.
-		<div className="flex min-h-10 shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-line bg-page px-4 py-1" data-ledger-filter="">
+		<div className="surface-glass flex min-h-10 shrink-0 flex-wrap items-center gap-x-1.5 gap-y-1 border-b border-line px-4 py-1" data-ledger-filter="">
 			<label
 				className={cx(
-					"flex h-7 shrink-0 items-center gap-1.5 rounded-sm border border-line-strong bg-raised px-2 text-muted focus-within:border-accent",
-					narrow ? "w-[150px]" : "w-[200px]",
+					"flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-line bg-raised px-2 text-muted shadow-[inset_0_1px_1px_rgb(16_20_24/0.03)] transition-all duration-150 hover:border-line-strong focus-within:border-accent focus-within:ring-2 focus-within:ring-accent/15",
+					narrow ? "w-[152px]" : "w-[210px]",
 				)}
 			>
-				<Icon name="search" size={13} />
+				<Icon name="search" size={13} className="shrink-0 opacity-75" />
 				<input
 					ref={filterRef}
 					type="search"
@@ -730,11 +762,11 @@ function FilterBar({
 					}}
 					placeholder="Filter records"
 					aria-label="Filter records"
-					className="min-w-0 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-subtle"
+					className="min-w-0 flex-1 bg-transparent text-[12.5px] text-ink outline-none placeholder:text-subtle"
 				/>
-				<kbd className="mono rounded-[3px] border border-line px-1 text-[10.5px] leading-4 text-subtle">/</kbd>
+				<kbd className="mono rounded-[3px] border border-line bg-soft px-1 text-[10px] leading-4 text-subtle">/</kbd>
 			</label>
-			<div className="ml-1 flex shrink-0 items-center gap-1">
+			<div className="ml-0.5 flex shrink-0 items-center gap-1">
 				{/* One menu for the kinds, so each gets a full row with its name and count instead of a squeezed chip. */}
 				<FilterChip label="Kinds" value={kindsValue(filter.families)} glyph={<KindGlyph families={filter.families} familyCounts={familyCounts} />}>
 					{(close) => <KindMenu filter={filter} onFilter={onFilter} familyCounts={familyCounts} close={close} />}
@@ -744,9 +776,9 @@ function FilterBar({
 					onClick={() => onFilter({ ...filter, errorsOnly: !filter.errorsOnly })}
 					aria-pressed={filter.errorsOnly}
 					className={cx(
-						"inline-flex h-7 items-center gap-1.5 rounded-sm border px-2 text-[13px] transition-colors duration-150",
+						"inline-flex h-7 items-center gap-1.5 rounded-sm border px-2 text-[12.5px] transition-all duration-150",
 						filter.errorsOnly
-							? "border-red/40 bg-red-soft font-medium text-red hover:border-red/60"
+							? "border-red/45 bg-red-soft font-medium text-red shadow-card hover:border-red/65"
 							: "border-line-strong bg-raised text-ink hover:bg-hover",
 					)}
 					data-errors-filter=""
@@ -754,7 +786,14 @@ function FilterBar({
 					<Icon name="alert" size={12} className="text-red" />
 					{narrow ? <span className="sr-only">Errors only</span> : "Errors"}
 					{errorCount !== undefined && (
-						<span className={cx("tnum text-[12px]", filter.errorsOnly ? "text-red/80" : "text-muted")}>{formatCount(errorCount)}</span>
+						<span
+							className={cx(
+								"tnum rounded-[4px] px-1 py-[1px] text-[11px] leading-none font-medium",
+								filter.errorsOnly ? "bg-red/15 text-red" : errorCount > 0 ? "bg-red-soft/80 text-red" : "bg-soft text-subtle",
+							)}
+						>
+							{formatCount(errorCount)}
+						</span>
 					)}
 				</button>
 			</div>
@@ -763,22 +802,22 @@ function FilterBar({
 					<button
 						type="button"
 						onClick={onClearRange}
-						className="inline-flex h-7 items-center gap-1 rounded-sm border border-line-strong bg-raised px-1.5 text-ink hover:bg-hover"
+						className="inline-flex h-7 items-center gap-1 rounded-sm border border-accent/40 bg-accent-soft px-2 font-medium text-accent transition-colors hover:border-accent/65"
 						title="Clear the time range (Esc)"
 						data-clear-range=""
 					>
-						<span className="tnum text-[12px]">{rangeLabel}</span>
+						<span className="tnum text-[11.5px]">{rangeLabel}</span>
 						<span aria-hidden="true">×</span>
 						<span className="sr-only">Clear range</span>
 					</button>
 				)}
-				<span className="tnum whitespace-nowrap" data-ledger-count="">
+				<span className="tnum rounded-full bg-soft/85 px-2 py-0.5 text-[11.5px] font-medium whitespace-nowrap text-muted" data-ledger-count="">
 					{active ? `${formatCount(counts.shown)} of ${formatCount(counts.total)}` : `${formatCount(counts.total)} records`}
 				</span>
 				<button
 					type="button"
 					onClick={() => onCollapseAll(anyExpanded)}
-					className="inline-flex h-7 items-center rounded-sm px-1.5 whitespace-nowrap hover:bg-hover hover:text-ink"
+					className="inline-flex h-7 items-center rounded-sm px-2 text-[12px] font-medium whitespace-nowrap text-muted transition-colors hover:bg-hover hover:text-ink"
 					data-collapse-all={anyExpanded ? "collapse" : "expand"}
 				>
 					{anyExpanded ? "Collapse all" : "Expand all"}
@@ -790,10 +829,10 @@ function FilterBar({
 }
 
 function ColumnHeader({ columns }: { columns: Columns }) {
-	const cell = "truncate text-[11.5px] font-medium text-muted";
+	const cell = "truncate text-[11px] font-medium tracking-[0.02em] text-subtle";
 	return (
 		<div
-			className="sticky top-0 z-[3] grid h-7 items-center gap-x-2 border-b border-line bg-sidebar/60 pr-4 backdrop-blur-[2px]"
+			className="surface-glass-bar sticky top-0 z-[3] grid h-7 items-center gap-x-2 border-b border-line pr-4"
 			style={{ gridTemplateColumns: columns.template }}
 			aria-hidden="true"
 		>
@@ -902,6 +941,39 @@ export const Ledger = memo(forwardRef<LedgerHandle, LedgerProps>(function Ledger
 		pane.addEventListener("scroll", measureBottom, { passive: true });
 		return () => pane.removeEventListener("scroll", measureBottom);
 	}, [pane, measureBottom]);
+
+	// Seamlessly chain wheel scrolling to `<main data-scroll-root>` at the top/bottom edges of the ledger so users are
+	// never trapped inside the split pane when wheeling back up to the header or timeline (even during trackpad momentum).
+	useEffect(() => {
+		if (!pane) return;
+		const onWheel = (event: WheelEvent) => {
+			if (event.ctrlKey || event.defaultPrevented) return;
+			if (Math.abs(event.deltaY) === 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+			const dy =
+				event.deltaMode === 1
+					? event.deltaY * 16
+					: event.deltaMode === 2
+						? event.deltaY * pane.clientHeight
+						: event.deltaY;
+			if (dy === 0) return;
+
+			const atTop = pane.scrollTop <= 1;
+			const atBottom = pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 1;
+			if ((dy < 0 && !atTop) || (dy > 0 && !atBottom)) return;
+
+			const root = pane.closest<HTMLElement>("[data-scroll-root]");
+			if (!root || root === pane) return;
+			const rootCanScroll =
+				(dy < 0 && root.scrollTop > 0) ||
+				(dy > 0 && root.scrollTop + root.clientHeight < root.scrollHeight - 1);
+			if (!rootCanScroll) return;
+
+			event.preventDefault();
+			root.scrollTop += dy;
+		};
+		pane.addEventListener("wheel", onWheel, { passive: false });
+		return () => pane.removeEventListener("wheel", onWheel);
+	}, [pane]);
 	const placed = useRef(false);
 	useLayoutEffect(() => {
 		if (placed.current || !pane || rows.length === 0) return;
@@ -981,7 +1053,7 @@ export const Ledger = memo(forwardRef<LedgerHandle, LedgerProps>(function Ledger
 			/>
 			<div
 				ref={setPane}
-				className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain outline-none [scrollbar-gutter:stable]"
+				className="relative min-h-0 flex-1 overflow-y-auto overscroll-y-auto outline-none [scrollbar-gutter:stable]"
 				data-scroll-pane=""
 				tabIndex={0}
 				role="listbox"

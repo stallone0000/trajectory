@@ -10,7 +10,7 @@ import type { SessionTrace, TraceRecord, TraceTurn } from "../lib/types";
 import { useViewState } from "../lib/viewState";
 import { foldGaps, makeScale, traceIntervals, type Interval, type OverviewItem } from "./axis";
 import { fetchTrace, traceKey } from "./data";
-import { formatClock } from "./format";
+import { formatClock, formatTick } from "./format";
 import { Inspector, type InspectorTab, type InspectorTarget } from "./Inspector";
 import { formatCount, plural } from "../lib/format";
 import { hasProviderTiming, isSubagentTool, recordFamily, recordIsError, recordKey, recordSpan, type Family } from "./kinds";
@@ -637,7 +637,11 @@ export function Trajectory({ sessionId, trace, live, focusSeq, onFocusHandled }:
 		}
 		return { familyCounts: byFamily, errorCount: failed };
 	}, [trace.records]);
-	const rangeLabel = range ? `${formatClock(range.start - axis.origin)}–${formatClock(range.end - axis.origin)}` : undefined;
+	const rangeLabel = range
+		? range.end - range.start < 2_000
+			? `${formatTick(Math.max(0, range.start - axis.origin), 100)} – ${formatTick(Math.max(0, range.end - axis.origin), 100)}`
+			: `${formatClock(range.start - axis.origin)} – ${formatClock(range.end - axis.origin)}`
+		: undefined;
 	const selectedTopKey = selectedKey && recordsByKey.has(selectedKey) ? selectedKey : undefined;
 	const onSelectCall = useCallback(
 		(callId: string) => {
@@ -713,49 +717,73 @@ export function Trajectory({ sessionId, trace, live, focusSeq, onFocusHandled }:
 		}
 	};
 
+	const [scrolledDown, setScrolledDown] = useState(false);
+	useEffect(() => {
+		const root = document.querySelector<HTMLElement>("[data-scroll-root]");
+		const readScrollTop = () => (root ? root.scrollTop : window.scrollY);
+		const sync = () => setScrolledDown(readScrollTop() > 140);
+		sync();
+		const target: EventTarget = root ?? window;
+		target.addEventListener("scroll", sync, { passive: true });
+		return () => target.removeEventListener("scroll", sync);
+	}, []);
+	const scrollToTop = useCallback(() => {
+		const root = document.querySelector<HTMLElement>("[data-scroll-root]");
+		const behavior: ScrollBehavior = prefersReducedMotion() ? "auto" : "smooth";
+		if (root) root.scrollTo({ top: 0, behavior });
+		else window.scrollTo({ top: 0, behavior });
+	}, []);
+
 	return (
 		<div className="flex min-h-0 flex-1 flex-col" data-trajectory="">
-			<section className="shrink-0 border-b border-line px-6 pt-1.5 pb-2" aria-label="Timeline">
-				<div className="mb-1 flex h-7 min-w-0 items-center gap-3 whitespace-nowrap">
-					<h2 className="text-[13px] font-semibold">Trajectory</h2>
-					<span className="tnum text-[12px] text-muted" data-trajectory-counts="">
-						{plural(trace.turns.length, "turn")} · {formatCount(trace.records.length)} {trace.records.length === 1 ? "record" : "records"}
-					</span>
-					<div className="ml-auto flex shrink-0 items-center gap-3">
-						{timed && (
-							<span
-								className="flex shrink-0 items-center gap-1.5 text-[12px] text-muted max-sm:hidden"
-								title="On the provider row, a timed model call is hatched while it waits for its first token and solid while it streams"
-								data-phase-key=""
-							>
-								<PhaseSwatch phase="waiting" />
-								<span className="max-[1279px]:sr-only">Waiting</span>
-								<PhaseSwatch phase="streaming" className="min-[1280px]:ml-1" />
-								<span className="max-[1279px]:sr-only">Streaming</span>
+			<section className="shrink-0 px-6 pt-3 pb-0.5" aria-label="Timeline">
+				<div className="rounded-xl border border-line bg-raised/90 px-4 py-3 shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+					<div className="mb-2 flex min-h-7 min-w-0 flex-wrap items-center gap-x-3 gap-y-1.5 whitespace-nowrap">
+						<div className="flex items-center gap-2.5">
+							<h2 className="text-[13px] font-semibold tracking-[-0.01em] text-ink">Trajectory</h2>
+							<span className="tnum rounded-full bg-soft px-2 py-0.5 text-[11.5px] font-medium text-muted" data-trajectory-counts="">
+								{plural(trace.turns.length, "turn")} · {formatCount(trace.records.length)} {trace.records.length === 1 ? "record" : "records"}
 							</span>
-						)}
-						<ReplayControls state={replay} dispatch={dispatch} origin={formatClock(replay.position)} />
+						</div>
+						<div className="ml-auto flex shrink-0 items-center gap-3">
+							{timed && (
+								<span
+									className="flex shrink-0 items-center gap-1.5 text-[12px] text-muted max-sm:hidden"
+									title="On the provider row, a timed model call is hatched while it waits for its first token and solid while it streams"
+									data-phase-key=""
+								>
+									<PhaseSwatch phase="waiting" />
+									<span className="max-[1279px]:sr-only">Waiting</span>
+									<PhaseSwatch phase="streaming" className="min-[1280px]:ml-1" />
+									<span className="max-[1279px]:sr-only">Streaming</span>
+								</span>
+							)}
+							<ReplayControls state={replay} dispatch={dispatch} origin={formatClock(replay.position)} />
+						</div>
 					</div>
+					<ErrorBoundary label="the timeline" resetKey={trace} fallback={() => <OverviewError />}>
+						<Overview
+							trace={trace}
+							selectedKey={replay.status !== "stopped" && replayKey ? replayKey : selectedTopKey}
+							hoverChannel={hoverChannel}
+							onSelect={onOverviewSelect}
+							range={range}
+							onRange={setRange}
+							viewport={viewport}
+							playhead={replay.status === "stopped" ? undefined : replay.position}
+							onScrub={onScrub}
+						/>
+					</ErrorBoundary>
+					<TimeBreakdown trace={trace} live={live} range={range} rangeLabel={rangeLabel} onClearRange={clearRange} />
 				</div>
-				<ErrorBoundary label="the timeline" resetKey={trace} fallback={() => <OverviewError />}>
-					<Overview
-						trace={trace}
-						selectedKey={replay.status !== "stopped" && replayKey ? replayKey : selectedTopKey}
-						hoverChannel={hoverChannel}
-						onSelect={onOverviewSelect}
-						range={range}
-						onRange={setRange}
-						viewport={viewport}
-						playhead={replay.status === "stopped" ? undefined : replay.position}
-						onScrub={onScrub}
-					/>
-				</ErrorBoundary>
-				<TimeBreakdown trace={trace} live={live} range={range} rangeLabel={rangeLabel} onClearRange={clearRange} />
 			</section>
-			{/* trajectory fork: the ledger and inspector get almost a full screen of height below the timeline; the page scrolls. */}
-			<div ref={splitContainer} className="relative flex h-[calc(100dvh-56px)] min-h-[520px] flex-none">
+			{/* Bounded ergonomic split-pane height with clean outer framing so page scrolling chains naturally. */}
+			<div
+				ref={splitContainer}
+				className="relative mx-6 mt-3 mb-6 flex h-[clamp(520px,76dvh,860px)] flex-none overflow-hidden rounded-xl border border-line bg-raised/50 shadow-sm"
+			>
 				<div
-					className={cx("min-w-0", wide && paneShown ? "shrink-0" : "flex-1")}
+					className={cx("min-h-0 min-w-0", wide && paneShown ? "shrink-0" : "flex-1")}
 					style={wide && paneShown ? { width: `${ledgerShare}%` } : undefined}
 				>
 					<Ledger
@@ -812,7 +840,7 @@ export function Trajectory({ sessionId, trace, live, focusSeq, onFocusHandled }:
 				<aside
 					ref={aside}
 					className={cx(
-						"flex flex-col border-l border-line-strong bg-page min-[1200px]:border-l-0",
+						"flex flex-col border-l border-line-strong bg-page min-[1200px]:min-h-0 min-[1200px]:border-l-0",
 						"fixed inset-y-0 right-0 z-30 w-[min(560px,100vw)] transition-transform duration-150",
 						// The shadow only while open: off screen it would still darken the page's right edge.
 						overlayOpen ? "translate-x-0 shadow-float" : "pointer-events-none translate-x-full",
@@ -841,6 +869,24 @@ export function Trajectory({ sessionId, trace, live, focusSeq, onFocusHandled }:
 					/>
 				</aside>
 			</div>
+			{scrolledDown && !overlayOpen && (
+				<button
+					type="button"
+					onClick={scrollToTop}
+					className={cx(
+						"fixed right-6 bottom-5 z-20 inline-flex h-8 items-center gap-1.5 rounded-full border border-line-strong bg-raised/95 px-3 text-[12px] font-medium text-ink shadow-float backdrop-blur-xs",
+						"transition-all duration-150 hover:border-accent/55 hover:bg-raised hover:text-accent active:scale-[0.98]",
+					)}
+					aria-label="Back to top"
+					title="Scroll back to top"
+					data-back-to-top=""
+				>
+					<svg width="12" height="12" viewBox="0 0 12 12" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+						<path d="M6 9.5V2.5M2.75 5.5 6 2.25 9.25 5.5" />
+					</svg>
+					Back to top
+				</button>
+			)}
 		</div>
 	);
 }

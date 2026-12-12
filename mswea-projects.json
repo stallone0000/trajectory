@@ -2350,6 +2350,20 @@
    "cost": 0.485473,
    "durationMs": 550038
   },
+  "01a26b47-d55c-7b9f-a24f-e767d482d227": {
+   "project": "netbench-v9",
+   "task": "833-merge-l1-baywatch-x-hermes",
+   "model": "gpt-6.2-sol",
+   "harness": "harbor-codex",
+   "verdict": "fail",
+   "detail": "hidden tests 21/33",
+   "steps": 29,
+   "failedRequests": 0,
+   "toolCalls": 28,
+   "tokens": 1518204,
+   "cost": 0.680301,
+   "durationMs": 925850
+  },
   "01a26af0-fffe-7341-aad1-a9a625f8a3cc": {
    "project": "netbench-v9",
    "task": "834-merge-l1-queue-mem-x-packetexpress",
@@ -2392,6 +2406,34 @@
    "cost": 1.256972,
    "durationMs": 1498138
   },
+  "01a26b4c-0fb6-7b2a-9cd6-310e48c4708d": {
+   "project": "netbench-v9",
+   "task": "842-merge-l1-kubespace-x-l2d2",
+   "model": "gpt-6.2-sol",
+   "harness": "harbor-codex",
+   "verdict": "fail",
+   "detail": "hidden tests 22/24",
+   "steps": 29,
+   "failedRequests": 0,
+   "toolCalls": 28,
+   "tokens": 1198792,
+   "cost": 0.534962,
+   "durationMs": 664012
+  },
+  "01a26b41-f2f6-764f-9e41-f1e79e65d8c7": {
+   "project": "netbench-v9",
+   "task": "816-merge-l1-geminet-x-cascara",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 18/27",
+   "steps": 114,
+   "failedRequests": 0,
+   "toolCalls": 184,
+   "tokens": 11192793,
+   "cost": 0.904202,
+   "durationMs": 3935593
+  },
   "01a26afd-6210-7f05-a8e1-448b64f1ea42": {
    "project": "netbench-v9",
    "task": "817-merge-l1-c2dn-x-adaptsize",
@@ -2405,6 +2447,48 @@
    "tokens": 9243296,
    "cost": 0.691987,
    "durationMs": 2654560
+  },
+  "01a26b42-0e1c-72fa-a833-e67b4b207236": {
+   "project": "netbench-v9",
+   "task": "820-merge-l1-oscar-x-frcc",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 4/33",
+   "steps": 147,
+   "failedRequests": 0,
+   "toolCalls": 204,
+   "tokens": 14036335,
+   "cost": 1.178091,
+   "durationMs": 4975454
+  },
+  "01a26b42-21ee-76b1-b3f0-0e703f8b38e5": {
+   "project": "netbench-v9",
+   "task": "822-merge-l1-skybandit-x-horizon",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 0/30",
+   "steps": 139,
+   "failedRequests": 0,
+   "toolCalls": 237,
+   "tokens": 13507038,
+   "cost": 1.175887,
+   "durationMs": 4488444
+  },
+  "01a26b42-2c57-7dfd-ae60-a8beccee45fc": {
+   "project": "netbench-v9",
+   "task": "824-merge-l1-scamp-trie-x-flowturbo",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 10/74",
+   "steps": 196,
+   "failedRequests": 0,
+   "toolCalls": 343,
+   "tokens": 23755687,
+   "cost": 1.368785,
+   "durationMs": 4337242
   }
  },
  "tasks": {
@@ -2449,6 +2533,8 @@
   "830-merge-l1-augur-x-xlink-mpquic": "Deadline-sensitive multipath retransmission scheduler coupled with QoE-driven multi-path QUIC media transport",
   "834-merge-l1-queue-mem-x-packetexpress": "Split-packet header/payload switch coupled with boundary-preserving UDP aggregation gateway",
   "836-merge-l1-lars-ixp-x-isdx": "Latency-aware IXP route server coupled with bank/card-constrained SDN IXP forwarding fabric",
-  "840-merge-l1-mae-rtc-x-tambur-fec": "Adaptive RTC video encoder joint admission coupled with deadline-bound streaming-code erasure recovery"
+  "840-merge-l1-mae-rtc-x-tambur-fec": "Adaptive RTC video encoder joint admission coupled with deadline-bound streaming-code erasure recovery",
+  "833-merge-l1-baywatch-x-hermes": "Partial-traceroute forwarding-regime change detector coupled with speed-test incident diagnosis pipeline",
+  "842-merge-l1-kubespace-x-l2d2": "Uninterrupted LEO control-plane handover planner coupled with distributed ground-antenna downlink scheduler"
  }
 }

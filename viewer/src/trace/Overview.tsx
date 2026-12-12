@@ -3,6 +3,7 @@ import { drawGlyph, type GlyphName } from "../components/glyphs";
 import { TicketBadge } from "../components/Ticket";
 import { cx } from "../components/ui";
 import { COST_DIAMETERS, costStep, formatCost, formatCount, plural } from "../lib/format";
+import { isTypingTarget } from "../lib/keyboard";
 import { backgroundLabel, traceTicket, turnReports } from "../lib/tickets";
 import type { SessionTrace } from "../lib/types";
 import {
@@ -30,7 +31,7 @@ import {
 	type OverviewItem,
 	type Scale,
 } from "./axis";
-import { formatClockTime, formatElapsed, formatGap, formatPhase, formatSpan, formatTick, plainLine } from "./format";
+import { formatClock, formatClockTime, formatElapsed, formatGap, formatPhase, formatSpan, formatTick, plainLine } from "./format";
 import { childRanPast, hasProviderTiming, recordDuration, recordKey, recordName, recordSpan, recordSummary, spawningCall, turnStart, type Family } from "./kinds";
 import { KindBadge, KindBullet } from "./parts";
 
@@ -48,7 +49,7 @@ const FAMILY_VARS: Record<Family | "turn" | "error" | "thinking", string> = {
 	error: "--color-k-error",
 };
 
-type Palette = Record<keyof typeof FAMILY_VARS | "ink" | "muted" | "line" | "page" | "agentInk" | "compactionInk", string>;
+type Palette = Record<keyof typeof FAMILY_VARS | "ink" | "muted" | "line" | "page" | "raised" | "accent" | "agentInk" | "compactionInk", string>;
 
 function readPalette(): Palette {
 	const style = getComputedStyle(document.documentElement);
@@ -58,11 +59,27 @@ function readPalette(): Palette {
 		muted: read("--color-muted", "#5e5e5e"),
 		line: read("--color-line", "#e1e1e1"),
 		page: read("--color-page", "#ffffff"),
+		raised: read("--color-raised", "#ffffff"),
+		accent: read("--color-accent", "#5a46c8"),
 		agentInk: read("--color-k-agent-ink", "#0b0b0b"),
 		compactionInk: read("--color-k-compaction-ink", "#ffffff"),
 	} as Palette;
 	for (const [key, variable] of Object.entries(FAMILY_VARS)) palette[key as keyof typeof FAMILY_VARS] = read(variable, "#888888");
 	return palette;
+}
+
+/** Resolves the nearest opaque ancestor background so canvas cutouts blend seamlessly on both raised cards and page surfaces. */
+function resolveSurface(element: HTMLElement | null, fallback: string): string {
+	let current: HTMLElement | null = element;
+	while (current) {
+		const bg = getComputedStyle(current).backgroundColor;
+		if (bg && bg !== "transparent" && bg !== "rgba(0, 0, 0, 0)") {
+			const match = /^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)/.exec(bg);
+			return match ? `rgb(${match[1]}, ${match[2]}, ${match[3]})` : bg;
+		}
+		current = current.parentElement;
+	}
+	return fallback;
 }
 
 const CANVAS_FONT = `system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`;
@@ -236,7 +253,7 @@ export function createHoverChannel(): HoverChannel {
 }
 
 interface HoverState {
-	item: OverviewItem;
+	item?: OverviewItem;
 	x: number;
 	y: number;
 }
@@ -369,7 +386,7 @@ const CONNECTOR_MIN_PX = 14;
  * streamed. Calls wide enough get the request going up at its start, the first token coming back down, and a tick
  * where the headers arrived; thin calls get only the bar, so dense sessions stay calm.
  */
-function drawProvider(ctx: CanvasRenderingContext2D, items: OverviewItem[], lanes: LaneBox[], palette: Palette, scale: Scale) {
+function drawProvider(ctx: CanvasRenderingContext2D, items: OverviewItem[], lanes: LaneBox[], palette: Palette, scale: Scale, surface: string) {
 	const mid = providerY(lanes);
 	if (mid === undefined) return;
 	const trunk = trunkY(lanes);
@@ -396,9 +413,9 @@ function drawProvider(ctx: CanvasRenderingContext2D, items: OverviewItem[], lane
 		const color = item.error ? palette.error : palette.llm;
 		const first = x(item.phases!.firstToken, item);
 		const waiting = first - item.x0;
-		// Waiting: the page cut out under it so the lifeline does not run through, then a pale fill and a hatch.
+		// Waiting: the surface cut out under it so the lifeline does not run through, then a pale fill and a hatch.
 		if (waiting > 0) {
-			ctx.fillStyle = palette.page;
+			ctx.fillStyle = surface;
 			ctx.fillRect(item.x0, top, waiting, bottom - top);
 			ctx.fillStyle = color;
 			ctx.globalAlpha = 0.22;
@@ -460,6 +477,7 @@ function drawBase(
 	lanes: ReturnType<typeof overviewLanes>,
 	palette: Palette,
 	height: number,
+	surface: string,
 ) {
 	ctx.clearRect(0, 0, scale.width, height);
 	const lane = Object.fromEntries(lanes.map((l) => [l.lane, l])) as Record<OverviewItem["lane"], (typeof lanes)[number]>;
@@ -498,10 +516,21 @@ function drawBase(
 	// Every other station is tinted behind all the rows, so where one turn ends and the next begins reads at a glance.
 	const bandBottom = lane.agents.y1 + 2;
 	ctx.fillStyle = palette.ink;
-	ctx.globalAlpha = 0.04;
+	ctx.globalAlpha = 0.035;
 	stations.forEach((station, i) => {
 		if (i % 2 === 1) ctx.fillRect(station.x0, 0, Math.max(1, station.x1 - station.x0), bandBottom);
 	});
+	ctx.globalAlpha = 1;
+
+	// Crisp swimlane divider hairlines between bands plus a clean baseline above the clock row.
+	ctx.fillStyle = palette.line;
+	ctx.globalAlpha = 0.72;
+	for (let i = 0; i < lanes.length - 1; i++) {
+		const dividerY = Math.round((lanes[i].y1 + lanes[i + 1].y0) / 2);
+		ctx.fillRect(0, dividerY, scale.width, 1);
+	}
+	ctx.globalAlpha = 0.9;
+	ctx.fillRect(0, Math.min(height - 1, Math.round(bandBottom)), scale.width, 1);
 	ctx.globalAlpha = 1;
 
 	// Each turn's extent in the prompt colour, a pixel short of the next so adjacent turns stay apart.
@@ -528,7 +557,7 @@ function drawBase(
 	for (const { x0, x1 } of scale.breaks()) {
 		if (x1 - x0 < 10 || x0 - lastBreak < 28) continue;
 		lastBreak = x1;
-		ctx.fillStyle = palette.page;
+		ctx.fillStyle = surface;
 		ctx.fillRect(x0 + 1, 0, Math.max(0, x1 - x0 - 2), bandBottom);
 		ctx.strokeStyle = palette.muted;
 		ctx.lineWidth = 1.3;
@@ -577,7 +606,7 @@ function drawBase(
 		ctx.fillRect(item.x0, trunk - t / 2, item.x1 - item.x0, t);
 	}
 
-	drawProvider(ctx, items, lanes, palette, scale);
+	drawProvider(ctx, items, lanes, palette, scale, surface);
 
 	// Tool calls: bars on their overlap rows, in their kind's colour. On dense runs, 4px columns with 1px breathing gaps
 	// stack each kind's share calmly instead of shimmering 2px confetti.
@@ -647,7 +676,7 @@ function drawBase(
 	for (const item of marks) {
 		const x = item.x0 + 1;
 		if (!crowded && x - lastCompaction >= 24) {
-			bullet(ctx, x, trunk, cr, palette.compaction, palette.compactionInk, "compaction", palette.page);
+			bullet(ctx, x, trunk, cr, palette.compaction, palette.compactionInk, "compaction", surface);
 			lastCompaction = x;
 		} else if (x - lastCompaction >= 4) {
 			ctx.fillStyle = palette.compaction;
@@ -666,12 +695,12 @@ function drawBase(
 			// A Herder step stops at an open station ring.
 			ctx.beginPath();
 			ctx.arc(item.x0, y, r - 1, 0, Math.PI * 2);
-			ctx.fillStyle = palette.page;
+			ctx.fillStyle = surface;
 			ctx.fill();
 			ctx.strokeStyle = palette.ink;
 			ctx.lineWidth = 2;
 			ctx.stroke();
-		} else bullet(ctx, item.x0, y, r, palette.agent, palette.agentInk, "agent", palette.page);
+		} else bullet(ctx, item.x0, y, r, palette.agent, palette.agentInk, "agent", surface);
 		if (!item.childId) continue;
 		const child = children.get(item.childId);
 		// The label runs to the next branch on the same row.
@@ -689,7 +718,7 @@ function drawBase(
 		if (text !== name && text.length - type.length < 3 + 6) text = type;
 		const tx = item.x0 + r + 5;
 		const tw = ctx.measureText(text).width;
-		ctx.fillStyle = palette.page;
+		ctx.fillStyle = surface;
 		ctx.fillRect(tx - 2, y - 7, tw + 4, 14);
 		ctx.fillStyle = palette.ink;
 		ctx.fillText(text, tx, y + 0.5);
@@ -710,8 +739,8 @@ function fitText(ctx: CanvasRenderingContext2D, text: string, width: number): st
 }
 
 /**
- * The "you are here" pin on the selection, and an outline on the hovered record. The pin stands in the turns row and
- * the selection is outlined, never filled, so no record is covered.
+ * The "you are here" pin on the selection, a subtle hover crosshair hairline, and an outline on the hovered record.
+ * The pin stands in the turns row and the selection is outlined, never filled, so no record is covered.
  */
 function drawOverlay(
 	ctx: CanvasRenderingContext2D,
@@ -721,8 +750,21 @@ function drawOverlay(
 	hovered: OverviewItem | undefined,
 	selected: OverviewItem | undefined,
 	lanes: LaneBox[],
+	hoverX?: number,
 ) {
 	ctx.clearRect(0, 0, width, height);
+	if (hoverX !== undefined && Number.isFinite(hoverX) && hoverX >= 0 && hoverX <= width) {
+		const cx = Math.round(hoverX) + 0.5;
+		ctx.save();
+		ctx.strokeStyle = palette.accent;
+		ctx.globalAlpha = 0.36;
+		ctx.lineWidth = 1;
+		ctx.beginPath();
+		ctx.moveTo(cx, 0);
+		ctx.lineTo(cx, height);
+		ctx.stroke();
+		ctx.restore();
+	}
 	const turnsBottom = lanes[0].y1;
 	const outline = (item: OverviewItem, pad: number, lineWidth: number) => {
 		const box = drawnBox(item, lanes);
@@ -745,13 +787,13 @@ function drawOverlay(
 }
 
 /** The navigator strip's height, shown under the clock row while zoomed. */
-const NAVIGATOR_HEIGHT = 14;
+const NAVIGATOR_HEIGHT = 18;
 
 /**
  * The whole session in miniature for the navigator: every other turn tinted, turns in a pale prompt colour along the
- * bottom, and model calls in a pale model colour that deepens where they crowd. Folded gaps stay page-coloured.
+ * bottom, and model calls in a pale model colour that deepens where they crowd. Folded gaps stay surface-coloured.
  */
-function drawNavigator(ctx: CanvasRenderingContext2D, trace: SessionTrace, scale: Scale, height: number, palette: Palette) {
+function drawNavigator(ctx: CanvasRenderingContext2D, trace: SessionTrace, scale: Scale, height: number, palette: Palette, surface: string) {
 	ctx.clearRect(0, 0, scale.width, height);
 	const timed = trace.turns.filter((turn): turn is typeof turn & { at: number } => turn.at !== undefined && Number.isFinite(turn.at));
 	timed.forEach((turn, i) => {
@@ -764,38 +806,114 @@ function drawNavigator(ctx: CanvasRenderingContext2D, trace: SessionTrace, scale
 			ctx.fillRect(x0, 0, Math.max(1, (next ? scale.x(next.at) : x1) - x0), height);
 		}
 		ctx.fillStyle = palette.user;
-		ctx.globalAlpha = 0.45;
+		ctx.globalAlpha = 0.48;
 		ctx.fillRect(x0, height - 3, Math.max(1, x1 - x0 >= 3 ? x1 - x0 - 1 : x1 - x0), 3);
 	});
 	ctx.fillStyle = palette.llm;
-	ctx.globalAlpha = 0.3;
+	ctx.globalAlpha = 0.34;
 	for (const record of trace.records) {
 		if (record.kind !== "llm") continue;
 		const { start, end } = recordSpan(record);
 		if (start === undefined) continue;
 		const x0 = scale.x(start);
-		ctx.fillRect(x0, 3, Math.max(1, scale.x(end ?? start) - x0), height - 8);
+		ctx.fillRect(x0, 3, Math.max(1, scale.x(end ?? start) - x0), height - 9);
 	}
 	ctx.globalAlpha = 1;
-	ctx.fillStyle = palette.page;
+	ctx.fillStyle = surface;
 	for (const { x0, x1 } of scale.breaks()) if (x1 - x0 >= 3) ctx.fillRect(x0 + 1, 0, x1 - x0 - 2, height);
 }
 
 const ZOOM_BUTTON = cx(
-	"inline-flex shrink-0 items-center justify-center rounded-sm border border-line text-muted transition-colors duration-150",
-	"hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-40",
+	"inline-flex shrink-0 items-center justify-center gap-1 rounded-[4px] text-muted transition-colors duration-150",
+	"hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-35",
 );
 
-function ZoomIcon({ kind }: { kind: "in" | "out" | "all" | "range" }) {
+function ZoomIcon({ kind }: { kind: "in" | "out" | "all" | "range" | "reset" }) {
 	return (
-		<svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" strokeWidth="1.3" aria-hidden="true">
-			{kind === "out" && <path d="M2 5h6" />}
-			{kind === "in" && <path d="M2 5h6M5 2v6" />}
-			{kind === "all" && <path d="M1 2v6M9 2v6M3 5h4M4.3 3.6 3 5l1.3 1.4M5.7 3.6 7 5 5.7 6.4" />}
-			{kind === "range" && <path d="M3.2 1.5H1.5v7h1.7M6.8 1.5h1.7v7H6.8M4 5h2" />}
+		<svg width="11" height="11" viewBox="0 0 11 11" fill="none" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+			{kind === "out" && <path d="M2.25 5.5h6.5" />}
+			{kind === "in" && <path d="M2.25 5.5h6.5M5.5 2.25v6.5" />}
+			{kind === "all" && <path d="M1.25 2.25v6.5M9.75 2.25v6.5M3.25 5.5h4.5M4.6 4.1 3.25 5.5 4.6 6.9M6.4 4.1 7.75 5.5 6.4 6.9" />}
+			{kind === "range" && <path d="M3.4 2H1.75v7H3.4M7.6 2h1.65v7H7.6M3.8 5.5h3.4" />}
+			{kind === "reset" && <path d="M2.5 5.5a3 3 0 1 1 .88 2.12M2.5 2.75V5.5h2.75" />}
 		</svg>
 	);
 }
+
+/** Drag threshold in pixels so clicks on bars are never mistaken for accidental brushes. */
+const DRAG_THRESHOLD_PX = 5;
+/** Smaller drag threshold for explicit range-edge resize handles so fine tuning feels immediate. */
+const HANDLE_DRAG_THRESHOLD_PX = 2;
+
+interface TimedRecordEntry {
+	start: number;
+	end: number;
+	kind: "llm" | "tool" | "other";
+}
+
+interface RangeStats {
+	llm: number;
+	tools: number;
+	total: number;
+}
+
+function countRecordsInRange(records: readonly TimedRecordEntry[], interval: Interval): RangeStats {
+	let llm = 0;
+	let tools = 0;
+	let total = 0;
+	for (let i = 0; i < records.length; i++) {
+		const record = records[i];
+		if (record.start > interval.end) break;
+		if (record.end >= interval.start) {
+			total++;
+			if (record.kind === "llm") llm++;
+			else if (record.kind === "tool") tools++;
+		}
+	}
+	return { llm, tools, total };
+}
+
+function formatRangeWindow(interval: Interval, origin: number): string {
+	const a = Math.max(0, interval.start - origin);
+	const b = Math.max(a, interval.end - origin);
+	if (b - a < 2_000) return `${formatTick(a, 100)} – ${formatTick(b, 100)}`;
+	return `${formatClock(a)} – ${formatClock(b)}`;
+}
+
+function formatRangeCounts(stats: RangeStats, separator = " · "): string {
+	const parts: string[] = [];
+	if (stats.llm > 0) parts.push(`${formatCount(stats.llm)} LLM`);
+	if (stats.tools > 0) parts.push(`${formatCount(stats.tools)} ${stats.tools === 1 ? "tool" : "tools"}`);
+	if (parts.length > 0) return parts.join(separator);
+	return stats.total > 0 ? plural(stats.total, "record") : "No records";
+}
+
+type RangeZone = "left" | "right" | "move" | "none";
+
+function hitRangeZone(
+	x: number,
+	box: { x0: number; x1: number; leftVisible: boolean; rightVisible: boolean } | undefined,
+	canEdit: boolean,
+): RangeZone {
+	if (!box || !canEdit) return "none";
+	const left = Math.min(box.x0, box.x1);
+	const right = Math.max(box.x0, box.x1);
+	const span = right - left;
+	const edgeHit = Math.min(7, Math.max(4, span * 0.25));
+	if (box.leftVisible && Math.abs(x - left) <= edgeHit) return "left";
+	if (box.rightVisible && Math.abs(x - right) <= edgeHit) return "right";
+	if (x > left + edgeHit && x < right - edgeHit && span >= 14) return "move";
+	return "none";
+}
+
+type PlotDrag =
+	| { kind: "brush"; x0: number; moved: boolean }
+	| { kind: "scrub" }
+	| { kind: "range-left"; x0: number; fixedTime: number; moved: boolean }
+	| { kind: "range-right"; x0: number; fixedTime: number; moved: boolean }
+	| { kind: "range-move"; x0: number; originPos: Interval; moved: boolean };
+
+type PlotCursor = "default" | "pointer" | "crosshair" | "ew-resize" | "grab" | "grabbing";
 
 export interface OverviewProps {
 	trace: SessionTrace;
@@ -888,26 +1006,42 @@ export function Overview({
 		}
 		return chosen.sort((a, b) => a.center - b.center);
 	}, [breaks, ticks, width]);
+	const timedRecords = useMemo<TimedRecordEntry[]>(() => {
+		const list: TimedRecordEntry[] = [];
+		for (const record of trace.records) {
+			const { start, end } = recordSpan(record);
+			if (start === undefined) continue;
+			list.push({ start, end: end ?? start, kind: record.kind === "llm" ? "llm" : record.kind === "tool" ? "tool" : "other" });
+		}
+		list.sort((a, b) => a.start - b.start);
+		return list;
+	}, [trace.records]);
+
 	const hoverStore = useMemo(() => createHoverStore(), []);
 	const [brush, setBrush] = useState<{ x0: number; x1: number } | undefined>();
-	const drag = useRef<{ x0: number; moved: boolean; scrub: boolean } | null>(null);
+	const [draftRange, setDraftRange] = useState<Interval | undefined>();
+	const [cursor, setCursor] = useState<PlotCursor>("default");
+	const drag = useRef<PlotDrag | null>(null);
 	const rafId = useRef<number | null>(null);
 	const pendingPoint = useRef<{ x: number; y: number } | null>(null);
 
 	const selected = selectedKey ? byKey.get(selectedKey) : undefined;
-	const overlayState = useRef({ width, height, palette, selected, lanes, byKey, hoverChannel });
-	overlayState.current = { width, height, palette, selected, lanes, byKey, hoverChannel };
+	const isDragging = brush !== undefined || draftRange !== undefined;
+	const overlayState = useRef({ width, height, palette, selected, lanes, byKey, hoverChannel, isDragging });
+	overlayState.current = { width, height, palette, selected, lanes, byKey, hoverChannel, isDragging };
 
 	const paintOverlay = useCallback(() => {
 		const canvas = overlayRef.current;
 		const ctx = context2d(canvas);
-		const { width, height, palette, selected, lanes, byKey, hoverChannel } = overlayState.current;
+		const { width, height, palette, selected, lanes, byKey, hoverChannel, isDragging } = overlayState.current;
 		if (!canvas || !ctx || width <= 0) return;
+		const local = hoverStore.get();
 		const externalKey = hoverChannel?.get();
-		const hovered = hoverStore.get()?.item ?? (externalKey ? byKey.get(externalKey) : undefined);
+		const hovered = local?.item ?? (externalKey ? byKey.get(externalKey) : undefined);
+		const hoverX = isDragging || drag.current?.kind === "scrub" ? undefined : local?.x;
 		const dpr = sizeCanvas(canvas, width, height);
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-		drawOverlay(ctx, width, height, palette, hovered, selected, lanes);
+		drawOverlay(ctx, width, height, palette, hovered, selected, lanes, hoverX);
 	}, [hoverStore]);
 
 	const cancelHoverFrame = useCallback(() => {
@@ -951,11 +1085,14 @@ export function Overview({
 	latest.current = { axis, view, scale, zoomAt, setWindow };
 
 	// Wheel: ⌘/Ctrl (and a trackpad pinch, which arrives with ctrlKey) zooms around the pointer; while zoomed, Shift or a
-	// sideways swipe pans. A plain vertical wheel is left to the page, and only handled events are prevented.
+	// sideways swipe pans. A plain vertical wheel is NEVER prevented so the page always scrolls freely up and down.
 	useEffect(() => {
 		const area = areaRef.current;
 		if (!area) return;
 		const onWheel = (event: WheelEvent) => {
+			if (!event.ctrlKey && !event.metaKey && !event.shiftKey && Math.abs(event.deltaY) >= Math.abs(event.deltaX)) {
+				return;
+			}
 			const { axis, view, scale, zoomAt, setWindow } = latest.current;
 			const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? scale.width : 1;
 			if (event.ctrlKey || event.metaKey) {
@@ -975,6 +1112,24 @@ export function Overview({
 		};
 		area.addEventListener("wheel", onWheel, { passive: false });
 		return () => area.removeEventListener("wheel", onWheel);
+	}, []);
+
+	// Escape resets zoom when zoomed without an active range (an active range clears first via Trajectory's Esc handler).
+	const escState = useRef({ zoomed, range, playhead, setWindow });
+	escState.current = { zoomed, range, playhead, setWindow };
+	useEffect(() => {
+		const onKeyDown = (event: KeyboardEvent) => {
+			if (event.key !== "Escape" || event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
+			if (isTypingTarget(event.target)) return;
+			if (document.querySelector("[aria-modal='true'], [data-context-drawer], [data-slide-over='open']")) return;
+			if (event.target instanceof Element && event.target.closest("[role=dialog], [data-filter-menu], [data-ledger-help]")) return;
+			const { zoomed, range, playhead, setWindow } = escState.current;
+			if (!zoomed || range !== undefined || playhead !== undefined) return;
+			event.preventDefault();
+			setWindow(undefined);
+		};
+		window.addEventListener("keydown", onKeyDown, true);
+		return () => window.removeEventListener("keydown", onKeyDown, true);
 	}, []);
 
 	// Follow: a selection outside the window brings the window to it, at the same zoom. Only a new selection moves the
@@ -1012,42 +1167,78 @@ export function Overview({
 		const canvas = baseRef.current;
 		const ctx = context2d(canvas);
 		if (!canvas || !ctx || width <= 0) return;
+		const surface = resolveSurface(plotRef.current, palette.page);
 		const dpr = sizeCanvas(canvas, width, height);
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-		drawBase(ctx, items, trace, scale, lanes, palette, height);
+		drawBase(ctx, items, trace, scale, lanes, palette, height, surface);
 	}, [items, trace, scale, lanes, height, width, palette, fontVersion]);
 
 	useEffect(() => {
 		const canvas = navigatorRef.current;
 		const ctx = context2d(canvas);
 		if (!zoomed || !canvas || !ctx || width <= 0) return;
+		const surface = resolveSurface(plotRef.current, palette.page);
 		const dpr = sizeCanvas(canvas, width, NAVIGATOR_HEIGHT);
 		ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-		drawNavigator(ctx, trace, fullScale, NAVIGATOR_HEIGHT, palette);
+		drawNavigator(ctx, trace, fullScale, NAVIGATOR_HEIGHT, palette, surface);
 	}, [zoomed, trace, fullScale, width, palette]);
 
 	useEffect(() => {
 		paintOverlay();
-	}, [selected, width, height, palette, lanes, byKey, hoverChannel, paintOverlay]);
+	}, [selected, width, height, palette, lanes, byKey, hoverChannel, isDragging, paintOverlay]);
 
 	useEffect(() => {
 		if (!hoverChannel) return;
 		return hoverChannel.subscribe(paintOverlay);
 	}, [hoverChannel, paintOverlay]);
 
-	const pointerState = useRef({ hitIndex, onHover });
-	pointerState.current = { hitIndex, onHover };
+	const visibleStart = scale.axis.segments[0].start;
+	const visibleEnd = scale.axis.segments[scale.axis.segments.length - 1].end;
+	const shown = (span: Interval | undefined) => (span && span.end >= visibleStart && span.start <= visibleEnd ? span : undefined);
+	const rangeShown = shown(range);
+	const rangeBox = rangeShown
+		? {
+				x0: scale.x(rangeShown.start),
+				x1: scale.x(rangeShown.end),
+				leftVisible: rangeShown.start >= visibleStart - 1,
+				rightVisible: rangeShown.end <= visibleEnd + 1,
+			}
+		: undefined;
+	const viewShown = shown(viewport);
+	const viewBox = viewShown ? { x0: scale.x(viewShown.start), x1: Math.max(scale.x(viewShown.start) + 2, scale.x(viewShown.end)) } : undefined;
+
+	// The playhead only while it is inside the window.
+	const playheadX =
+		playhead !== undefined && (!view || (playhead >= view.start && playhead <= view.end)) ? scale.x(fullScale.timeAt(playhead)) : undefined;
+
+	const pointerState = useRef({ hitIndex, onHover, rangeBox, onRange, onSelect, playheadX, onScrub });
+	pointerState.current = { hitIndex, onHover, rangeBox, onRange, onSelect, playheadX, onScrub };
+
+	const setCursorIfChanged = useCallback((next: PlotCursor) => {
+		setCursor((current) => (current === next ? current : next));
+	}, []);
 
 	const applyHoverAt = useCallback(
 		(x: number, y: number) => {
-			const { hitIndex, onHover } = pointerState.current;
+			const { hitIndex, onHover, rangeBox, onRange, onSelect, playheadX, onScrub } = pointerState.current;
 			const item = hitTestIndex(hitIndex, x, y);
-			const prevItem = hoverStore.get()?.item;
-			hoverStore.set(item ? { item, x, y } : undefined);
-			if (item !== prevItem) paintOverlay();
-			if (item?.key !== prevItem?.key) onHover?.(item?.key);
+			const prev = hoverStore.get();
+			hoverStore.set({ item, x, y });
+			if (item !== prev?.item || !prev || Math.round(x) !== Math.round(prev.x)) paintOverlay();
+			if (item?.key !== prev?.item?.key) onHover?.(item?.key);
+
+			if (playheadX !== undefined && Math.abs(x - playheadX) <= 6 && onScrub) {
+				setCursorIfChanged("ew-resize");
+			} else {
+				const zone = hitRangeZone(x, rangeBox, Boolean(onRange));
+				if (zone === "left" || zone === "right") setCursorIfChanged("ew-resize");
+				else if (zone === "move") setCursorIfChanged("grab");
+				else if (item && onSelect) setCursorIfChanged("pointer");
+				else if (onRange) setCursorIfChanged("crosshair");
+				else setCursorIfChanged(onSelect ? "pointer" : "default");
+			}
 		},
-		[hoverStore, paintOverlay],
+		[hoverStore, paintOverlay, setCursorIfChanged],
 	);
 
 	const scheduleHoverFrame = useCallback(() => {
@@ -1066,30 +1257,83 @@ export function Overview({
 		const rect = plotRef.current!.getBoundingClientRect();
 		return { x: event.clientX - rect.left, y: event.clientY - rect.top };
 	};
-
-	// The playhead only while it is inside the window.
-	const playheadX =
-		playhead !== undefined && (!view || (playhead >= view.start && playhead <= view.end)) ? scale.x(fullScale.timeAt(playhead)) : undefined;
+	const clampX = (x: number) => Math.max(0, Math.min(width, x));
 
 	const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
 		if (event.button !== 0) return;
 		cancelHoverFrame();
 		const { x } = point(event);
 		const scrub = playheadX !== undefined && Math.abs(x - playheadX) <= 6 && onScrub !== undefined;
-		drag.current = { x0: x, moved: false, scrub };
-		(event.currentTarget as HTMLElement).setPointerCapture?.(event.pointerId);
+		if (scrub) {
+			drag.current = { kind: "scrub" };
+			setCursorIfChanged("ew-resize");
+			clearLocalHover();
+			event.currentTarget.setPointerCapture?.(event.pointerId);
+			return;
+		}
+		const zone = hitRangeZone(x, rangeBox, Boolean(onRange));
+		if (zone === "left" && range) {
+			drag.current = { kind: "range-left", x0: x, fixedTime: range.end, moved: false };
+			setCursorIfChanged("ew-resize");
+		} else if (zone === "right" && range) {
+			drag.current = { kind: "range-right", x0: x, fixedTime: range.start, moved: false };
+			setCursorIfChanged("ew-resize");
+		} else if (zone === "move" && range) {
+			drag.current = {
+				kind: "range-move",
+				x0: x,
+				originPos: { start: fullScale.position(range.start), end: fullScale.position(range.end) },
+				moved: false,
+			};
+		} else {
+			drag.current = { kind: "brush", x0: clampX(x), moved: false };
+		}
+		event.currentTarget.setPointerCapture?.(event.pointerId);
 	};
 
 	const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
 		const { x, y } = point(event);
 		const current = drag.current;
 		if (current) {
-			if (Math.abs(x - current.x0) > 3) current.moved = true;
-			if (current.scrub) {
-				onScrub?.(fullScale.position(scale.time(Math.max(0, Math.min(width, x)))));
+			const cx = clampX(x);
+			if (current.kind === "scrub") {
+				onScrub?.(fullScale.position(scale.time(cx)));
 				return;
 			}
-			if (current.moved && onRange) setBrush({ x0: current.x0, x1: Math.max(0, Math.min(width, x)) });
+			if (current.kind === "range-left" || current.kind === "range-right") {
+				if (!current.moved && Math.abs(x - current.x0) >= HANDLE_DRAG_THRESHOLD_PX) {
+					current.moved = true;
+					clearLocalHover();
+				}
+				if (current.moved) {
+					const t = scale.time(cx);
+					setDraftRange({ start: Math.min(t, current.fixedTime), end: Math.max(t, current.fixedTime) });
+				}
+				return;
+			}
+			if (current.kind === "range-move") {
+				if (!current.moved && Math.abs(x - current.x0) >= DRAG_THRESHOLD_PX) {
+					current.moved = true;
+					setCursorIfChanged("grabbing");
+					clearLocalHover();
+				}
+				if (current.moved) {
+					const span = current.originPos.end - current.originPos.start;
+					const deltaPos = fullScale.position(scale.time(cx)) - fullScale.position(scale.time(clampX(current.x0)));
+					const nextStart = Math.max(0, Math.min(axis.activeMs - span, current.originPos.start + deltaPos));
+					setDraftRange({ start: fullScale.timeAt(nextStart), end: fullScale.timeAt(nextStart + span) });
+				}
+				return;
+			}
+			// New brush drag: require DRAG_THRESHOLD_PX (5px) so clicks never turn into tiny accidental brushes.
+			if (!current.moved && Math.abs(x - current.x0) >= DRAG_THRESHOLD_PX) {
+				current.moved = true;
+				if (onRange) {
+					setCursorIfChanged("crosshair");
+					clearLocalHover();
+				}
+			}
+			if (current.moved && onRange) setBrush({ x0: current.x0, x1: cx });
 			return;
 		}
 		if (rafId.current === null) {
@@ -1105,22 +1349,83 @@ export function Overview({
 		drag.current = null;
 		if (!current) return;
 		const { x, y } = point(event);
-		if (current.scrub) return;
-		if (current.moved && onRange) {
-			const a = Math.min(current.x0, x);
-			const b = Math.max(current.x0, x);
-			setBrush(undefined);
-			onRange({ start: scale.time(a), end: scale.time(b) });
+		const cx = clampX(x);
+		const finishHover = () => {
+			if (x >= 0 && x <= width && y >= 0 && y <= height) applyHoverAt(x, y);
+			else {
+				clearLocalHover();
+				setCursorIfChanged("default");
+				pointerState.current.onHover?.(undefined);
+			}
+		};
+		if (current.kind === "scrub") {
+			finishHover();
 			return;
 		}
+		if (current.kind === "range-left" || current.kind === "range-right") {
+			setDraftRange(undefined);
+			if (current.moved && onRange) {
+				const t = scale.time(cx);
+				onRange({ start: Math.min(t, current.fixedTime), end: Math.max(t, current.fixedTime) });
+			}
+			finishHover();
+			return;
+		}
+		if (current.kind === "range-move") {
+			setDraftRange(undefined);
+			if (current.moved && onRange) {
+				const span = current.originPos.end - current.originPos.start;
+				const deltaPos = fullScale.position(scale.time(cx)) - fullScale.position(scale.time(clampX(current.x0)));
+				const nextStart = Math.max(0, Math.min(axis.activeMs - span, current.originPos.start + deltaPos));
+				onRange({ start: fullScale.timeAt(nextStart), end: fullScale.timeAt(nextStart + span) });
+				finishHover();
+				return;
+			}
+			// Click without drag inside the active range still selects the underlying record cleanly.
+			const item = hitTestIndex(hitIndex, x, y);
+			if (item) onSelect?.(item);
+			finishHover();
+			return;
+		}
+		if (current.moved && onRange) {
+			const a = Math.min(current.x0, cx);
+			const b = Math.max(current.x0, cx);
+			setBrush(undefined);
+			onRange({ start: scale.time(a), end: scale.time(b) });
+			finishHover();
+			return;
+		}
+		setBrush(undefined);
 		const item = hitTestIndex(hitIndex, x, y);
 		if (item) onSelect?.(item);
+		finishHover();
+	};
+
+	const onPointerCancel = () => {
+		drag.current = null;
+		setBrush(undefined);
+		setDraftRange(undefined);
+		setCursorIfChanged("default");
+	};
+
+	const resetAll = useCallback(() => {
+		drag.current = null;
+		setBrush(undefined);
+		setDraftRange(undefined);
+		setWindow(undefined);
+		onRange?.(undefined);
+	}, [setWindow, onRange]);
+
+	const onDoubleClick = () => {
+		if (zoomed || range) resetAll();
 	};
 
 	const leave = useCallback(() => {
+		if (drag.current) return;
 		clearLocalHover();
+		setCursorIfChanged("default");
 		pointerState.current.onHover?.(undefined);
-	}, [clearLocalHover]);
+	}, [clearLocalHover, setCursorIfChanged]);
 
 	// The text alternative; computed per trace, not per replay frame.
 	const label = useMemo(() => {
@@ -1136,13 +1441,44 @@ export function Overview({
 	}, [trace, axis]);
 
 	const stepsOnly = trace.children.length > 0 && trace.children.every((child) => child.kind === "herder-step");
-	// Marks for a time span, cut at the window's edges and left out beyond them.
-	const shown = (span: Interval | undefined) =>
-		span && span.end >= scale.axis.segments[0].start && span.start <= scale.axis.segments[scale.axis.segments.length - 1].end ? span : undefined;
-	const rangeShown = shown(range);
-	const rangeBox = rangeShown ? { x0: scale.x(rangeShown.start), x1: scale.x(rangeShown.end) } : undefined;
-	const viewShown = shown(viewport);
-	const viewBox = viewShown ? { x0: scale.x(viewShown.start), x1: Math.max(scale.x(viewShown.start) + 2, scale.x(viewShown.end)) } : undefined;
+
+	// Active live brush / resize / slide overlay state.
+	const liveSelection = useMemo(() => {
+		if (brush) {
+			const x0 = Math.min(brush.x0, brush.x1);
+			const x1 = Math.max(brush.x0, brush.x1);
+			const interval: Interval = { start: scale.time(x0), end: scale.time(x1) };
+			return {
+				box: { x0, x1, leftVisible: true, rightVisible: true },
+				interval,
+				stats: countRecordsInRange(timedRecords, interval),
+			};
+		}
+		if (draftRange) {
+			return {
+				box: {
+					x0: scale.x(draftRange.start),
+					x1: scale.x(draftRange.end),
+					leftVisible: draftRange.start >= visibleStart - 1,
+					rightVisible: draftRange.end <= visibleEnd + 1,
+				},
+				interval: draftRange,
+				stats: countRecordsInRange(timedRecords, draftRange),
+			};
+		}
+		return undefined;
+	}, [brush, draftRange, scale, timedRecords, visibleStart, visibleEnd]);
+
+	const committedRangeStats = useMemo(() => (range ? countRecordsInRange(timedRecords, range) : undefined), [range, timedRecords]);
+
+	const hudInterval = liveSelection?.interval ?? range;
+	const hudStats = liveSelection?.stats ?? committedRangeStats;
+	const viewInterval = useMemo(
+		() => (view ? { start: fullScale.timeAt(view.start), end: fullScale.timeAt(view.end) } : undefined),
+		[view, fullScale],
+	);
+	const zoomFactor = view ? axis.activeMs / Math.max(1, view.end - view.start) : 1;
+	const zoomFactorLabel = zoomFactor >= 10 ? `${Math.round(zoomFactor)}×` : `${zoomFactor.toFixed(1).replace(/\.0$/, "")}×`;
 
 	const zoomToRange = () => {
 		if (!range) return;
@@ -1152,194 +1488,447 @@ export function Overview({
 		setWindow({ start: (a + b) / 2 - length / 2, end: (a + b) / 2 + length / 2 });
 	};
 	const atMinimum = view !== undefined && view.end - view.start <= Math.min(MIN_WINDOW_MS, axis.activeMs) + 0.5;
-	const button = cx(ZOOM_BUTTON, "h-4 w-[15px]");
+	const cursorClass: Record<PlotCursor, string> = {
+		default: "",
+		pointer: "cursor-pointer",
+		crosshair: "cursor-crosshair",
+		"ew-resize": "cursor-ew-resize",
+		grab: "cursor-grab",
+		grabbing: "cursor-grabbing",
+	};
+
+	const badgeCenter = liveSelection ? (liveSelection.box.x0 + liveSelection.box.x1) / 2 : 0;
+	const badgePositionStyle = liveSelection
+		? width > 290
+			? { left: Math.max(138, Math.min(width - 138, badgeCenter)), transform: "translateX(-50%)" }
+			: { left: width / 2, transform: "translateX(-50%)" }
+		: undefined;
+
+	const hintText = onRange ? "Drag to select · Shift+Scroll pan · Dbl-click reset" : "⌘/Ctrl+Scroll zoom · Shift+Scroll pan · Dbl-click reset";
 
 	return (
-		<div className="flex select-none" data-overview="" data-zoomed={zoomed || undefined} role="group" aria-label={label}>
-			<div className="w-[76px] shrink-0">
-				{/* Row labels in a gutter left of the plot, so every height on it says what it holds. */}
-				<div className="relative" style={{ height }} aria-hidden="true" data-overview-rows="">
-					{lanes.map((row) => (
-						<span
-							key={row.lane}
-							className={cx(
-								"absolute left-0 -translate-y-1/2 text-[11px] leading-none whitespace-nowrap",
-								row.lane === "agents" && trace.children.length === 0 ? "text-muted/60" : "text-muted",
+		<div className="select-none" data-overview="" data-zoomed={zoomed || undefined} role="group" aria-label={label}>
+			{/* Sleek Active Range / Zoom HUD pill bar */}
+			<div className="mb-2 flex min-h-6 flex-wrap items-center gap-x-2.5 gap-y-1.5" data-overview-hud="">
+				{hudInterval && hudStats ? (
+					<div className="flex min-w-0 flex-wrap items-center gap-1.5">
+						<div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-accent/40 bg-accent-soft px-2.5 py-[3px] text-[11.5px] leading-tight text-ink">
+							<span aria-hidden="true" className="size-1.5 shrink-0 rounded-full bg-accent" />
+							<span className="tnum shrink-0 font-semibold">{formatRangeWindow(hudInterval, axis.origin)}</span>
+							<span aria-hidden="true" className="text-muted/60">·</span>
+							<span className="tnum shrink-0 font-medium text-ink/85">{formatSpan(hudInterval.end - hudInterval.start)}</span>
+							<span aria-hidden="true" className="text-muted/60">·</span>
+							<span className="tnum truncate text-muted">{formatRangeCounts(hudStats, " / ")}</span>
+							{!isDragging && onRange && (
+								<button
+									type="button"
+									onClick={() => onRange(undefined)}
+									className="ml-0.5 inline-flex size-4 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-accent/20 hover:text-ink"
+									aria-label="Clear selected range"
+									title="Clear selection (Esc)"
+								>
+									<span aria-hidden="true" className="text-[12px] leading-none">×</span>
+								</button>
 							)}
-							style={{ top: row.lane === "agents" ? (agentRowBox(row, 0).y0 + agentRowBox(row, 0).y1) / 2 : (row.y0 + row.y1) / 2 }}
+						</div>
+						{zoomed && (
+							<span className="tnum inline-flex items-center rounded-full border border-line bg-soft/80 px-2 py-[3px] text-[11px] leading-tight font-medium text-muted">
+								Zoom {zoomFactorLabel}
+							</span>
+						)}
+					</div>
+				) : zoomed && viewInterval ? (
+					<div className="inline-flex max-w-full items-center gap-1.5 rounded-full border border-line-strong bg-soft/85 px-2.5 py-[3px] text-[11.5px] leading-tight text-ink">
+						<span className="tnum font-semibold text-accent">{zoomFactorLabel}</span>
+						<span aria-hidden="true" className="text-muted/60">·</span>
+						<span className="tnum font-medium">{formatRangeWindow(viewInterval, axis.origin)}</span>
+						<span aria-hidden="true" className="text-muted/60">·</span>
+						<span className="tnum text-muted">{formatSpan(viewInterval.end - viewInterval.start)}</span>
+					</div>
+				) : (
+					<span className="text-[11px] leading-tight text-subtle">{hintText}</span>
+				)}
+
+				<div className="ml-auto flex shrink-0 items-center gap-2">
+					{(hudInterval || zoomed) && <span className="hidden text-[11px] leading-tight text-subtle xl:inline">{hintText}</span>}
+					<div
+						className="inline-flex items-center gap-0.5 rounded-md border border-line bg-page/90 p-0.5"
+						role="group"
+						aria-label="Timeline zoom"
+						data-overview-zoom=""
+					>
+						<button
+							type="button"
+							className={cx(ZOOM_BUTTON, "h-[22px] w-[22px]")}
+							onClick={() => zoomAt(0.5, scale.width / 2)}
+							disabled={!zoomed}
+							aria-label="Zoom out"
+							title="Zoom out (⌘/Ctrl + scroll)"
 						>
-							{row.lane === "agents" && stepsOnly ? "Herder steps" : row.label}
-						</span>
-					))}
-					{packing.overflow > 0 &&
-						lanes
-							.filter((row) => row.lane === "agents")
-							.map((row) => {
-								const last = agentRowBox(row, (row.rows ?? 1) - 1);
-								return (
-									<span
-										key="agents-overflow"
-										className="absolute left-0 -translate-y-1/2 text-[11px] leading-none whitespace-nowrap text-muted"
-										style={{ top: (last.y0 + last.y1) / 2 }}
-										data-overview-overflow={packing.overflow}
-										title={`${plural(packing.overflow, "child", "children")} share this row with another`}
-									>
-										+{packing.overflow} more
-									</span>
-								);
-							})}
-				</div>
-				{/* Zoom controls beside the clock row: the keyboard's way to zoom, and the mouse's without a modifier. */}
-				<div className="flex items-center gap-[2px]" style={{ height: clockHeight }} role="group" aria-label="Timeline zoom" data-overview-zoom="">
-					<button type="button" className={button} onClick={() => zoomAt(0.5, scale.width / 2)} disabled={!zoomed} aria-label="Zoom out" title="Zoom out (⌘/Ctrl + scroll)">
-						<ZoomIcon kind="out" />
-					</button>
-					<button type="button" className={button} onClick={() => zoomAt(2, scale.width / 2)} disabled={atMinimum || axis.activeMs <= MIN_WINDOW_MS} aria-label="Zoom in" title="Zoom in (⌘/Ctrl + scroll)">
-						<ZoomIcon kind="in" />
-					</button>
-					<button type="button" className={button} onClick={() => setWindow(undefined)} disabled={!zoomed} aria-label="Show the whole session" title="Show the whole session">
-						<ZoomIcon kind="all" />
-					</button>
-					{range && (
-						<button type="button" className={button} onClick={zoomToRange} aria-label="Zoom to the selected range" title="Zoom to the selected range" data-zoom-range="">
-							<ZoomIcon kind="range" />
+							<ZoomIcon kind="out" />
 						</button>
-					)}
+						<button
+							type="button"
+							className={cx(ZOOM_BUTTON, "h-[22px] w-[22px]")}
+							onClick={() => zoomAt(2, scale.width / 2)}
+							disabled={atMinimum || axis.activeMs <= MIN_WINDOW_MS}
+							aria-label="Zoom in"
+							title="Zoom in (⌘/Ctrl + scroll)"
+						>
+							<ZoomIcon kind="in" />
+						</button>
+						{range && (
+							<button
+								type="button"
+								className={cx(ZOOM_BUTTON, "h-[22px] px-1.5 text-[11px] font-medium text-accent hover:bg-accent-soft hover:text-accent")}
+								onClick={zoomToRange}
+								aria-label="Zoom to the selected range"
+								title="Fit selected range in timeline"
+								data-zoom-range=""
+							>
+								<ZoomIcon kind="range" />
+								<span className="max-sm:sr-only">Fit</span>
+							</button>
+						)}
+						{(zoomed || range) && (
+							<button
+								type="button"
+								className={cx(ZOOM_BUTTON, "h-[22px] px-1.5 text-[11px] font-medium")}
+								onClick={resetAll}
+								aria-label="Reset zoom and range"
+								title="Reset zoom & selection (Esc / double-click)"
+							>
+								<ZoomIcon kind="reset" />
+								<span>Reset</span>
+								<kbd className="ml-0.5 hidden rounded border border-line bg-soft px-1 text-[9.5px] font-normal text-muted sm:inline">Esc</kbd>
+							</button>
+						)}
+					</div>
 				</div>
 			</div>
-			<div ref={plotRef} className="relative min-w-0 flex-1">
-				<div
-					ref={areaRef}
-					className={cx("relative", onSelect && "cursor-pointer")}
-					style={{ height }}
-					onPointerDown={onPointerDown}
-					onPointerMove={onPointerMove}
-					onPointerUp={onPointerUp}
-					onPointerLeave={leave}
-					data-overview-plot=""
-				>
-					<canvas ref={baseRef} className="absolute inset-0" aria-hidden="true" />
-					<canvas ref={overlayRef} className="pointer-events-none absolute inset-0" aria-hidden="true" />
-					{viewBox && (
-						<div
-							aria-hidden="true"
-							className="pointer-events-none absolute inset-y-0"
-							style={{ left: viewBox.x0, width: Math.max(3, viewBox.x1 - viewBox.x0) }}
-							data-viewport=""
-						>
-							<div className="absolute inset-0 bg-ink/[0.04]" />
-							<div className="absolute inset-x-0 bottom-0 h-[2px] bg-ink/45" />
-						</div>
-					)}
-					{rangeBox && (
-						<div
-							aria-hidden="true"
-							className="pointer-events-none absolute inset-y-0 border-x border-ink bg-ink/[0.06]"
-							style={{ left: rangeBox.x0, width: Math.max(2, rangeBox.x1 - rangeBox.x0) }}
-							data-range=""
+
+			<div className="flex">
+				<div className="w-[76px] shrink-0">
+					{/* Row labels in a gutter left of the plot, so every height on it says what it holds. */}
+					<div className="relative" style={{ height }} aria-hidden="true" data-overview-rows="">
+						{lanes.map((row) => (
+							<span
+								key={row.lane}
+								className={cx(
+									"absolute left-0 -translate-y-1/2 text-[11px] leading-none whitespace-nowrap",
+									row.lane === "agents" && trace.children.length === 0 ? "text-muted/60" : "text-muted",
+								)}
+								style={{ top: row.lane === "agents" ? (agentRowBox(row, 0).y0 + agentRowBox(row, 0).y1) / 2 : (row.y0 + row.y1) / 2 }}
+							>
+								{row.lane === "agents" && stepsOnly ? "Herder steps" : row.label}
+							</span>
+						))}
+						{packing.overflow > 0 &&
+							lanes
+								.filter((row) => row.lane === "agents")
+								.map((row) => {
+									const last = agentRowBox(row, (row.rows ?? 1) - 1);
+									return (
+										<span
+											key="agents-overflow"
+											className="absolute left-0 -translate-y-1/2 text-[11px] leading-none whitespace-nowrap text-muted"
+											style={{ top: (last.y0 + last.y1) / 2 }}
+											data-overview-overflow={packing.overflow}
+											title={`${plural(packing.overflow, "child", "children")} share this row with another`}
+										>
+											+{packing.overflow} more
+										</span>
+									);
+								})}
+					</div>
+					<div className="flex items-center text-[10px] leading-none text-subtle/80" style={{ height: clockHeight }} aria-hidden="true">
+						Elapsed
+					</div>
+				</div>
+				<div ref={plotRef} className="relative min-w-0 flex-1">
+					<div
+						ref={areaRef}
+						className={cx("relative touch-pan-y", cursorClass[cursor])}
+						style={{ height }}
+						onPointerDown={onPointerDown}
+						onPointerMove={onPointerMove}
+						onPointerUp={onPointerUp}
+						onPointerCancel={onPointerCancel}
+						onPointerLeave={leave}
+						onDoubleClick={onDoubleClick}
+						data-overview-plot=""
+					>
+						<canvas ref={baseRef} className="absolute inset-0" aria-hidden="true" />
+						<canvas ref={overlayRef} className="pointer-events-none absolute inset-0" aria-hidden="true" />
+						{viewBox && (
+							<div
+								aria-hidden="true"
+								className="pointer-events-none absolute inset-y-0"
+								style={{ left: viewBox.x0, width: Math.max(3, viewBox.x1 - viewBox.x0) }}
+								data-viewport=""
+							>
+								<div className="absolute inset-0 bg-ink/[0.035]" />
+								<div className="absolute inset-x-0 bottom-0 h-[2px] bg-ink/45" />
+							</div>
+						)}
+						{!liveSelection && rangeBox && (
+							<RangeSelectionOverlay
+								box={rangeBox}
+								interactive={Boolean(onRange)}
+								dragging={false}
+								dataRange
+							/>
+						)}
+						{liveSelection && (
+							<>
+								<RangeSelectionOverlay
+									box={liveSelection.box}
+									interactive={Boolean(draftRange)}
+									dragging
+								/>
+								<div
+									aria-hidden="true"
+									className="pointer-events-none absolute -top-8 z-30 inline-flex max-w-[calc(100%-8px)] items-center gap-1.5 rounded-full border border-accent/55 bg-raised/95 px-2.5 py-1 text-[11px] leading-none whitespace-nowrap text-ink shadow-float backdrop-blur-xs"
+									style={badgePositionStyle}
+									data-brush-badge=""
+								>
+									<span className="size-1.5 shrink-0 rounded-full bg-accent" />
+									<span className="tnum font-semibold">{formatRangeWindow(liveSelection.interval, axis.origin)}</span>
+									<span className="text-muted/60">·</span>
+									<span className="tnum text-muted">{formatSpan(liveSelection.interval.end - liveSelection.interval.start)}</span>
+									<span className="text-muted/60">·</span>
+									<span className="tnum truncate font-medium text-ink/90">{formatRangeCounts(liveSelection.stats)}</span>
+								</div>
+							</>
+						)}
+						{playheadX !== undefined && (
+							<div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 bg-page/60" style={{ left: playheadX }} />
+						)}
+						{playheadX !== undefined && (
+							<div className="pointer-events-none absolute top-0 bottom-0" style={{ left: playheadX }} data-playhead="">
+								<div className="absolute top-0 bottom-0 -ml-px w-[2px] bg-ink" />
+								<div className="absolute -top-[2px] -ml-[6px] size-[12px] rounded-full border-2 border-page bg-ink" />
+							</div>
+						)}
+						{!isDragging && (
+							<OverviewHoverTooltip
+								store={hoverStore}
+								width={width}
+								height={height}
+								origin={axis.origin}
+								scale={scale}
+								zoomed={zoomed}
+								trace={trace}
+							/>
+						)}
+					</div>
+					{/* Elapsed time under the line, as a timetable's clock row; folded idle gaps say how long they were. */}
+					<div className="relative overflow-hidden" style={{ height: clockHeight }} aria-hidden="true">
+						{ticks.map((tick, i) => (
+							<span key={i} className="tnum absolute top-[3px] text-[10.5px] leading-none whitespace-nowrap text-muted" style={{ left: tick.left }}>
+								{tick.text}
+							</span>
+						))}
+						{gapLabels.map(({ center, gap }) => (
+							<span
+								key={gap.start}
+								className="tnum absolute top-[3px] -translate-x-1/2 rounded-xs bg-raised/90 px-1 text-[10px] leading-none whitespace-nowrap text-muted italic"
+								style={{ left: center }}
+								title={`Idle for ${formatGap(gap.end - gap.start)}, folded`}
+								data-gap=""
+							>
+								{formatGap(gap.end - gap.start)}
+							</span>
+						))}
+					</div>
+					{view && (
+						<Navigator
+							canvasRef={navigatorRef}
+							axis={axis}
+							scale={fullScale}
+							view={view}
+							range={range}
+							onWindow={setWindow}
+							onReset={() => setWindow(undefined)}
 						/>
 					)}
-					{brush && (
-						<div
-							aria-hidden="true"
-							className="pointer-events-none absolute inset-y-0 border-x border-ink/70 bg-ink/[0.06]"
-							style={{ left: Math.min(brush.x0, brush.x1), width: Math.abs(brush.x1 - brush.x0) }}
-						/>
-					)}
-					{playheadX !== undefined && (
-						<div aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 bg-page/60" style={{ left: playheadX }} />
-					)}
-					{playheadX !== undefined && (
-						<div className="pointer-events-none absolute top-0 bottom-0" style={{ left: playheadX }} data-playhead="">
-							<div className="absolute top-0 bottom-0 -ml-px w-[2px] bg-ink" />
-							<div className="absolute -top-[2px] -ml-[6px] size-[12px] rounded-full border-2 border-page bg-ink" />
-						</div>
-					)}
-					<OverviewHoverTooltip store={hoverStore} width={width} origin={axis.origin} trace={trace} />
 				</div>
-				{/* Elapsed time under the line, as a timetable's clock row; folded idle gaps say how long they were. */}
-				<div className="relative overflow-hidden" style={{ height: clockHeight }} aria-hidden="true">
-					{ticks.map((tick, i) => (
-						<span key={i} className="tnum absolute top-[3px] text-[10.5px] leading-none whitespace-nowrap text-muted" style={{ left: tick.left }}>
-							{tick.text}
-						</span>
-					))}
-					{gapLabels.map(({ center, gap }) => (
-						<span
-							key={gap.start}
-							className="tnum absolute top-[3px] -translate-x-1/2 bg-page px-1 text-[10px] leading-none whitespace-nowrap text-muted italic"
-							style={{ left: center }}
-							title={`Idle for ${formatGap(gap.end - gap.start)}, folded`}
-							data-gap=""
-						>
-							{formatGap(gap.end - gap.start)}
-						</span>
-					))}
-				</div>
-				{view && <Navigator canvasRef={navigatorRef} axis={axis} scale={fullScale} view={view} onWindow={setWindow} />}
 			</div>
 		</div>
 	);
 }
 
 /**
- * The whole session in miniature under the clock row while zoomed, with the window outlined on it. Dragging pans by
- * the active time the pointer passes over, so a folded gap is crossed, not jumped into; a click elsewhere centres the
- * window there.
+ * Refined translucent accent selection band with 1.5px edge rails, corner bracket cap ticks, and optional edge/pan
+ * grip cues when an active range can be resized or slid.
+ */
+function RangeSelectionOverlay({
+	box,
+	interactive,
+	dragging,
+	dataRange,
+}: {
+	box: { x0: number; x1: number; leftVisible: boolean; rightVisible: boolean };
+	interactive: boolean;
+	dragging: boolean;
+	dataRange?: boolean;
+}) {
+	const left = Math.min(box.x0, box.x1);
+	const width = Math.max(2, Math.abs(box.x1 - box.x0));
+	return (
+		<div
+			aria-hidden="true"
+			className={cx(
+				"pointer-events-none absolute inset-y-0 transition-colors duration-75",
+				dragging ? "bg-accent/[0.14] dark:bg-accent/[0.19]" : "bg-accent/[0.10] dark:bg-accent/[0.15]",
+			)}
+			style={{ left, width }}
+			data-range={dataRange ? "" : undefined}
+		>
+			{box.leftVisible && (
+				<>
+					<div className="absolute inset-y-0 left-0 w-[1.5px] bg-accent" />
+					<div className="absolute top-0 left-0 h-[2px] w-[6px] bg-accent" />
+					<div className="absolute bottom-0 left-0 h-[2px] w-[6px] bg-accent" />
+					{interactive && (
+						<div className="absolute top-1/2 left-0 h-[18px] w-[5px] -translate-x-[1.75px] -translate-y-1/2 rounded-full bg-accent shadow-xs ring-1 ring-raised" />
+					)}
+				</>
+			)}
+			{box.rightVisible && (
+				<>
+					<div className="absolute inset-y-0 right-0 w-[1.5px] bg-accent" />
+					<div className="absolute top-0 right-0 h-[2px] w-[6px] bg-accent" />
+					<div className="absolute bottom-0 right-0 h-[2px] w-[6px] bg-accent" />
+					{interactive && (
+						<div className="absolute top-1/2 right-0 h-[18px] w-[5px] translate-x-[1.75px] -translate-y-1/2 rounded-full bg-accent shadow-xs ring-1 ring-raised" />
+					)}
+				</>
+			)}
+			{interactive && width >= 28 && (
+				<div className="absolute top-[3px] left-1/2 h-[3.5px] w-6 -translate-x-1/2 rounded-full bg-accent/65" />
+			)}
+		</div>
+	);
+}
+
+/**
+ * The whole session in miniature under the clock row while zoomed, with the window outlined on it. Grabbing the middle
+ * pans by active time (crossing folded gaps cleanly); grabbing the left/right edges resizes the zoom window directly;
+ * clicking outside centres the window there; double-clicking resets zoom.
  */
 function Navigator({
 	canvasRef,
 	axis,
 	scale,
 	view,
+	range,
 	onWindow,
+	onReset,
 }: {
 	canvasRef: React.RefObject<HTMLCanvasElement | null>;
 	axis: Axis;
 	scale: Scale;
 	view: Interval;
+	range?: Interval;
 	onWindow: (window: Interval) => void;
+	onReset: () => void;
 }) {
-	const drag = useRef<{ x0: number; window: Interval } | null>(null);
+	const drag = useRef<{ mode: "move" | "left" | "right"; x0: number; window: Interval } | null>(null);
+	const [navCursor, setNavCursor] = useState<"grab" | "grabbing" | "ew-resize">("grab");
 	const x0 = scale.x(scale.timeAt(view.start));
-	const x1 = Math.max(x0 + 4, scale.x(scale.timeAt(view.end)));
+	const x1 = Math.max(x0 + 8, scale.x(scale.timeAt(view.end)));
+	const rangeX0 = range ? scale.x(range.start) : undefined;
+	const rangeX1 = range && rangeX0 !== undefined ? Math.max(rangeX0 + 2, scale.x(range.end)) : undefined;
+
 	const at = (event: ReactPointerEvent<HTMLElement>) => {
 		const rect = event.currentTarget.getBoundingClientRect();
 		return Math.max(0, Math.min(scale.width, event.clientX - rect.left));
 	};
 	const position = (x: number) => scale.position(scale.time(x));
+	const hitEdge = (x: number): "left" | "right" | "move" | "outside" => {
+		const edgeHit = Math.min(6, Math.max(4, (x1 - x0) * 0.22));
+		if (Math.abs(x - x0) <= edgeHit) return "left";
+		if (Math.abs(x - x1) <= edgeHit) return "right";
+		if (x >= x0 && x <= x1) return "move";
+		return "outside";
+	};
 	const onPointerDown = (event: ReactPointerEvent<HTMLDivElement>) => {
 		if (event.button !== 0) return;
 		const x = at(event);
+		const zone = hitEdge(x);
 		let window = view;
-		if (x < x0 - 2 || x > x1 + 2) {
-			window = centreWindow(axis, view, position(x));
-			onWindow(window);
+		let mode: "move" | "left" | "right" = "move";
+		if (zone === "left" || zone === "right") {
+			mode = zone;
+			setNavCursor("ew-resize");
+		} else {
+			if (zone === "outside") {
+				window = centreWindow(axis, view, position(x));
+				onWindow(window);
+			}
+			setNavCursor("grabbing");
 		}
-		drag.current = { x0: x, window };
+		drag.current = { mode, x0: x, window };
 		event.currentTarget.setPointerCapture?.(event.pointerId);
 	};
 	const onPointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
+		const x = at(event);
 		const current = drag.current;
-		if (!current) return;
-		onWindow(panWindow(axis, current.window, position(at(event)) - position(current.x0)));
+		if (!current) {
+			const zone = hitEdge(x);
+			const next = zone === "left" || zone === "right" ? "ew-resize" : "grab";
+			setNavCursor((cur) => (cur === next ? cur : next));
+			return;
+		}
+		const minSpan = Math.min(MIN_WINDOW_MS, axis.activeMs);
+		if (current.mode === "left") {
+			const nextStart = Math.max(0, Math.min(current.window.end - minSpan, position(x)));
+			onWindow({ start: nextStart, end: current.window.end });
+		} else if (current.mode === "right") {
+			const nextEnd = Math.min(axis.activeMs, Math.max(current.window.start + minSpan, position(x)));
+			onWindow({ start: current.window.start, end: nextEnd });
+		} else {
+			onWindow(panWindow(axis, current.window, position(x) - position(current.x0)));
+		}
 	};
 	const onPointerUp = () => {
 		drag.current = null;
+		setNavCursor("grab");
 	};
 	return (
 		<div
-			className="relative mt-px mb-0.5 cursor-grab active:cursor-grabbing"
+			className={cx(
+				"relative mt-1 mb-0.5 overflow-hidden rounded-[5px] border border-line/85 bg-soft/45 touch-pan-y",
+				navCursor === "ew-resize" ? "cursor-ew-resize" : navCursor === "grabbing" ? "cursor-grabbing" : "cursor-grab",
+			)}
 			style={{ height: NAVIGATOR_HEIGHT }}
 			onPointerDown={onPointerDown}
 			onPointerMove={onPointerMove}
 			onPointerUp={onPointerUp}
 			onPointerCancel={onPointerUp}
+			onDoubleClick={onReset}
 			aria-hidden="true"
 			data-overview-navigator=""
 		>
 			<canvas ref={canvasRef} className="absolute inset-0" />
-			<div className="pointer-events-none absolute inset-y-[-1px] rounded-sm border border-ink bg-ink/[0.06]" style={{ left: x0, width: x1 - x0 }} data-navigator-window="" />
+			{/* Dimmed curtains outside the zoomed viewport window */}
+			{x0 > 0 && <div className="pointer-events-none absolute inset-y-0 left-0 bg-page/55" style={{ width: x0 }} />}
+			{x1 < scale.width && <div className="pointer-events-none absolute inset-y-0 right-0 bg-page/55" style={{ left: x1 }} />}
+			{rangeX0 !== undefined && rangeX1 !== undefined && (
+				<div
+					className="pointer-events-none absolute bottom-0 h-[3px] rounded-full bg-accent/85"
+					style={{ left: rangeX0, width: rangeX1 - rangeX0 }}
+				/>
+			)}
+			<div
+				className="pointer-events-none absolute inset-y-0 rounded-[4px] border-[1.5px] border-accent bg-accent/[0.09]"
+				style={{ left: x0, width: x1 - x0 }}
+				data-navigator-window=""
+			>
+				<div className="absolute top-1/2 left-0 h-2.5 w-[3px] -translate-x-[1px] -translate-y-1/2 rounded-full bg-accent" />
+				<div className="absolute top-1/2 right-0 h-2.5 w-[3px] translate-x-[1px] -translate-y-1/2 rounded-full bg-accent" />
+			</div>
 		</div>
 	);
 }
@@ -1347,17 +1936,38 @@ function Navigator({
 const OverviewHoverTooltip = memo(function OverviewHoverTooltip({
 	store,
 	width,
+	height,
 	origin,
+	scale,
+	zoomed,
 	trace,
 }: {
 	store: HoverStore;
 	width: number;
+	height: number;
 	origin: number;
+	scale: Scale;
+	zoomed: boolean;
 	trace: SessionTrace;
 }) {
 	const hover = useSyncExternalStore(store.subscribe, store.get, store.get);
 	if (!hover) return null;
-	return <OverviewTooltip item={hover.item} x={hover.x} y={hover.y} width={width} origin={origin} trace={trace} />;
+	const clampedX = Math.max(24, Math.min(Math.max(24, width - 24), hover.x));
+	const elapsed = Math.max(0, scale.time(hover.x) - origin);
+	const timeText = formatTick(elapsed, zoomed ? 100 : 1_000);
+	return (
+		<>
+			<div
+				aria-hidden="true"
+				className="tnum pointer-events-none absolute z-20 -translate-x-1/2 rounded-full bg-tip px-1.5 py-[2px] text-[10px] leading-none font-medium whitespace-nowrap text-tip-ink shadow-xs"
+				style={{ left: clampedX, top: height + 1 }}
+				data-hover-time=""
+			>
+				{timeText}
+			</div>
+			{hover.item && <OverviewTooltip item={hover.item} x={hover.x} y={hover.y} width={width} origin={origin} trace={trace} />}
+		</>
+	);
 });
 
 function OverviewTooltip({ item, x, y, width, origin, trace }: { item: OverviewItem; x: number; y: number; width: number; origin: number; trace: SessionTrace }) {

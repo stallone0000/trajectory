@@ -1,0 +1,1 @@
+{"type":"message","id":"4536eab7","parentId":"7f34994d","timestamp":"2026-12-12T17:37:38.481Z","message":{"role":"toolResult","toolCallId":"call_1110416c1fdd48939910b1f959b81eb3","toolName":"bash","content":[{"type":"text","text":"A shared pending report reselects the common envelope across all four cuts\n"}],"isError":false,"timestamp":1797097058481,"durationMs":0}}

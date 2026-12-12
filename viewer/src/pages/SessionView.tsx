@@ -29,7 +29,7 @@ const HIDDEN_STORAGE_KEY = "pika-show-hidden";
 
 /** The session page's two layouts: the full-width trajectory and agent tree, and the transcript's reading column. */
 export const TRAJECTORY_COLUMN = "w-full px-6";
-export const TRANSCRIPT_COLUMN = "mx-auto w-full max-w-[1100px] px-8";
+export const TRANSCRIPT_COLUMN = "mx-auto w-full max-w-[1160px] px-8 max-sm:px-4";
 
 function readStored(key: string): string | null {
 	try {
@@ -82,8 +82,13 @@ function SessionTimeline({
 	framed?: boolean;
 }) {
 	return (
-		<div className={cx(framed ? TRANSCRIPT_COLUMN : TRAJECTORY_COLUMN, "mt-3")} data-transcript-overview="">
-			<div className={cx("min-h-[84px] pt-2 pb-1.5", framed ? "rounded-md border border-line bg-raised px-4" : "-mx-6 border-y border-line px-6")}>
+		<div className={cx(framed ? TRANSCRIPT_COLUMN : TRAJECTORY_COLUMN, "mt-3.5")} data-transcript-overview="">
+			<div
+				className={cx(
+					"min-h-[84px] pt-2 pb-1.5",
+					framed ? "rounded-lg border border-line bg-raised px-4 shadow-card" : "-mx-6 border-y border-line px-6",
+				)}
+			>
 				<ErrorBoundary
 					label="the transcript's timeline"
 					resetKey={trace}
@@ -247,22 +252,27 @@ function SessionPage({ id }: { id: string }) {
 	if (session.error instanceof ApiError && session.error.status === 404) return <NotFoundPage what="session" />;
 
 	const live = session.data ? isLive(session.data.lastAt) : false;
+	const viewCounts = session.data
+		? {
+				trajectory: trace.data?.records.length,
+				transcript: trace.data?.turns.length,
+				agents: session.data.children.length,
+			}
+		: undefined;
 	const header = session.data && (
-		<header className={cx(TRAJECTORY_COLUMN, "pt-3")} data-session-header="">
+		<header className={cx(TRAJECTORY_COLUMN, "pt-3.5")} data-session-header="">
 			<div className="flex items-start gap-4 max-md:flex-col">
 				<div className="min-w-0 flex-1">
-					<div className="flex min-w-0 items-start gap-2.5">
+					<div className="flex min-w-0 flex-wrap items-center gap-x-2.5 gap-y-1.5">
 						<h1
-							className="line-clamp-2 text-[22px] leading-[1.2] font-semibold tracking-[-0.02em] text-balance break-words max-sm:text-[19px]"
+							className="line-clamp-2 text-[22px] leading-[1.2] font-semibold tracking-[-0.02em] text-balance break-words text-ink max-sm:text-[19px]"
 							title={session.data.title || "Untitled session"}
 						>
 							{session.data.title || "Untitled session"}
 						</h1>
-						<span className="mt-[2px]">
-							<VerdictBadge id={session.data.id} large />
-						</span>
+						<VerdictBadge id={session.data.id} large />
 						{(live || online || session.data.hidden) && (
-							<span className="mt-[3px] inline-flex shrink-0 gap-1.5 text-[12px] leading-5" data-title-badges="">
+							<span className="inline-flex shrink-0 items-center gap-1.5 text-[12px] leading-5" data-title-badges="">
 								{live && (
 									<span data-live="">
 										<Pill tone="green">
@@ -280,11 +290,10 @@ function SessionPage({ id }: { id: string }) {
 							</span>
 						)}
 					</div>
-					{isMswea && <MsweaNotice compact id={session.data.id} />}
 				</div>
 				<div className="flex shrink-0 flex-wrap items-center gap-1.5">
 					{shown === "transcript" && (
-						<label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm px-2 text-[13px] text-muted hover:bg-hover hover:text-ink">
+						<label className="inline-flex h-8 cursor-pointer items-center gap-1.5 rounded-sm px-2 text-[13px] text-muted transition-colors duration-150 hover:bg-hover hover:text-ink">
 							<input type="checkbox" checked={showHidden} onChange={(event) => setShowHidden(event.target.checked)} className="accent-accent" />
 							<Icon name="eye" size={13} />
 							Show hidden entries
@@ -298,12 +307,13 @@ function SessionPage({ id }: { id: string }) {
 					)}
 					<SessionManageActions session={session.data} exportUrl={!api.publicView ? api.exportUrl(id) : undefined} />
 					<div className="ml-0.5">
-						<ViewSwitch view={shown} onChange={setView} agents={family} />
+						<ViewSwitch view={shown} onChange={setView} agents={family} counts={viewCounts} />
 					</div>
 				</div>
 			</div>
-			{/* Breadcrumb + metadata chips on one compact row beneath the title, followed by the ~44px telemetry bar. */}
+			{/* Breadcrumb + metadata chips on one compact row beneath the title, optional sleek benchmark strip, then telemetry cards. */}
 			<SessionChips session={session.data} mswea={isMswea} />
+			{isMswea && <MsweaNotice compact id={session.data.id} />}
 			<KpiStrip session={session.data} trace={trace.data} onOpenTree={family ? () => setView("agents") : undefined} />
 		</header>
 	);
@@ -346,7 +356,6 @@ function SessionPage({ id }: { id: string }) {
 							<TrajectorySkeleton />
 						)}
 					</div>
-					{isMswea && <MsweaNotice compact id={session.data.id} />}
 				</div>
 			) : shown === "agents" ? (
 				<div className="pb-32" data-session-page="agents">
@@ -359,7 +368,6 @@ function SessionPage({ id }: { id: string }) {
 							</Suspense>
 						</ErrorBoundary>
 					</div>
-					{isMswea && <MsweaNotice compact id={session.data.id} />}
 				</div>
 			) : (
 				<div className="pb-32" data-session-page="transcript">

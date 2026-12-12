@@ -1,4 +1,4 @@
-import { forwardRef, useMemo, useState, type CSSProperties, type ReactNode } from "react";
+import { forwardRef, useEffect, useMemo, useState, type CSSProperties, type ReactNode } from "react";
 import { PikaLink as Link } from "../components/PikaLink";
 import { CodeBlock, OutputBlock } from "../components/code";
 import { Icon } from "../components/icons";
@@ -85,9 +85,9 @@ function tinted(family: Family | "error"): CSSProperties {
 function Section({ title, children, right }: { title: string; children: ReactNode; right?: ReactNode }) {
 	return (
 		<section className="mt-5 first:mt-0">
-			<h3 className="mb-1.5 flex items-center gap-2 text-[12px] font-medium text-muted">
-				{title}
-				{right && <span className="ml-auto font-normal">{right}</span>}
+			<h3 className="mb-2 flex items-center gap-2 text-[11px] font-semibold tracking-[0.04em] text-subtle uppercase">
+				<span>{title}</span>
+				{right && <span className="ml-auto font-normal tracking-normal normal-case text-muted">{right}</span>}
 			</h3>
 			{children}
 		</section>
@@ -105,27 +105,32 @@ const USAGE: { label: string; key: "cacheRead" | "cacheWrite" | "input" | "outpu
 function UsageTable({ record }: { record: Extract<TraceRecord, { kind: "llm" }> }) {
 	const total = record.input + record.cacheRead + record.cacheWrite + record.output;
 	return (
-		<div data-usage="">
-			<div className="flex h-2 gap-[2px] overflow-hidden rounded-sm bg-soft" aria-hidden="true">
+		<div className="rounded-md border border-line/85 bg-sidebar/35 p-3 shadow-card" data-usage="">
+			<div className="flex h-2 gap-[2px] overflow-hidden rounded-full bg-soft" aria-hidden="true">
 				{USAGE.map(({ label, key, shade }) =>
 					record[key] > 0 ? <span key={label} style={{ flexGrow: record[key], flexBasis: 0, background: familyTint("llm", shade) }} /> : null,
 				)}
 			</div>
-			<ul className="mt-2 flex flex-wrap gap-1.5" aria-label="Tokens and cost">
+			<ul className="mt-2.5 grid grid-cols-2 gap-1.5 sm:grid-cols-3" aria-label="Tokens and cost">
 				{USAGE.map(({ label, key, shade }) => (
-					<li key={label}>
-						<Tag lead={<span className="size-2 rounded-[2px]" style={{ background: familyTint("llm", shade) }} />} data-usage-part={key}>
-							{label}
-							<span className="font-semibold text-ink">{record[key].toLocaleString("en-US")}</span>
-							<span className="text-muted">{total ? `${Math.round((record[key] / total) * 100)}%` : ""}</span>
-						</Tag>
+					<li key={label} className="min-w-0">
+						<div
+							className="tnum flex items-center gap-1.5 rounded-sm border border-line/75 bg-raised/85 px-2 py-1 text-[11.5px]"
+							data-usage-part={key}
+						>
+							<span className="size-2 shrink-0 rounded-[2px]" style={{ background: familyTint("llm", shade) }} />
+							<span className="truncate text-muted">{label}</span>
+							<span className="ml-auto font-semibold text-ink">{record[key].toLocaleString("en-US")}</span>
+							{total > 0 && <span className="text-[10.5px] text-subtle">{Math.round((record[key] / total) * 100)}%</span>}
+						</div>
 					</li>
 				))}
-				<li>
-					<Tag lead={<CostDot cost={record.cost} scale="record" />}>
-						Cost
-						<span className="font-semibold text-ink">{formatFineCost(record.cost) || "$0"}</span>
-					</Tag>
+				<li className="min-w-0">
+					<div className="tnum flex items-center gap-1.5 rounded-sm border border-line/75 bg-raised/85 px-2 py-1 text-[11.5px]">
+						<CostDot cost={record.cost} scale="record" />
+						<span className="truncate text-muted">Cost</span>
+						<span className="ml-auto font-semibold text-ink">{formatFineCost(record.cost) || "$0"}</span>
+					</div>
 				</li>
 			</ul>
 		</div>
@@ -150,7 +155,11 @@ function LlmRendered({ record, entry, onSelectCall }: { record: Extract<TraceRec
 			)}
 			{blocks.map((block, index) =>
 				block.type === "thinking" ? (
-					<Toggle key={index} className="text-[13px] text-muted" label={<span className="italic">{block.redacted ? "Thinking (redacted)" : "Thinking"}</span>}>
+					<Toggle
+						key={index}
+						className="rounded-md border border-line/80 bg-sidebar/40 px-3 py-2 text-[13px] text-muted"
+						label={<span className="font-medium text-k-llm italic">{block.redacted ? "Thinking (redacted)" : "Thinking"}</span>}
+					>
 						{block.thinking ? <Markdown text={block.thinking} className="text-[13px] text-muted" /> : <span className="italic">No visible text</span>}
 					</Toggle>
 				) : block.type === "text" && block.text.trim() ? (
@@ -159,21 +168,21 @@ function LlmRendered({ record, entry, onSelectCall }: { record: Extract<TraceRec
 			)}
 			{calls.length > 0 && (
 				<Section title={plural(calls.length, "tool call")}>
-					<ul className="relative space-y-1" data-inspector-calls="">
+					<ul className="relative space-y-1.5" data-inspector-calls="">
 						{calls.map((call) =>
 							call.type === "toolCall" ? (
 								<li key={call.id} className="relative">
 									<button
 										type="button"
 										onClick={() => onSelectCall?.(call.id)}
-										className="group flex h-7 w-full min-w-0 items-center gap-2 rounded-sm border bg-raised px-2 text-left text-[12.5px] transition-colors duration-150 hover:bg-(--tint)"
+										className="group flex h-8 w-full min-w-0 items-center gap-2 rounded-md border bg-raised px-2.5 text-left text-[12.5px] shadow-card transition-colors duration-150 hover:bg-(--tint)"
 										style={tinted(toolFamily(call.name))}
 										title="Inspect this call"
 									>
 										<KindBullet family={toolFamily(call.name)} glyph={toolGlyph(call.name)} size={15} />
 										<span className="shrink-0 font-medium text-ink">{call.name}</span>
 										<span className="mono min-w-0 truncate text-[12px] text-muted">{findToolRenderer(call.name).summary?.(call) ?? firstStringArg(call.arguments) ?? ""}</span>
-										<Icon name="external" size={12} className="ml-auto shrink-0 text-muted group-hover:text-ink" />
+										<Icon name="external" size={12} className="ml-auto shrink-0 text-muted transition-colors group-hover:text-ink" />
 									</button>
 								</li>
 							) : null,
@@ -233,7 +242,7 @@ function ChildList({ items }: { items: TraceChild[] }) {
 				<li key={child.sessionId}>
 					<Link
 						to={`/s/${encodeURIComponent(child.sessionId)}`}
-						className="group flex h-8 min-w-0 items-center gap-2 rounded-sm border bg-raised px-2.5 text-[13px] transition-colors duration-150 hover:bg-(--tint)"
+						className="group flex h-8 min-w-0 items-center gap-2 rounded-md border bg-raised px-2.5 text-[13px] shadow-card transition-colors duration-150 hover:bg-(--tint)"
 						style={tinted("agent")}
 					>
 						<KindBullet family="agent" size={16} />
@@ -266,11 +275,19 @@ function OutputTab({ result }: { result: ToolResultMessage | undefined }) {
 	return (
 		<div className="space-y-3">
 			{result.isError && <Chip tone="red">error result</Chip>}
-			{parsed !== undefined ? <JsonTree value={parsed} /> : <OutputBlock text={text} />}
+			{parsed !== undefined ? (
+				<div className="rounded-md border border-line/85 bg-raised/70 p-3 shadow-card">
+					<JsonTree value={parsed} />
+				</div>
+			) : (
+				<OutputBlock text={text} />
+			)}
 			<ResultImages result={result} />
 			{result.details !== undefined && result.details !== null && (
 				<Section title="Details">
-					<JsonTree value={result.details} />
+					<div className="rounded-md border border-line/85 bg-raised/70 p-3 shadow-card">
+						<JsonTree value={result.details} />
+					</div>
 				</Section>
 			)}
 		</div>
@@ -364,12 +381,12 @@ function buildHeaderParts({
 		const hit = cacheHit(record);
 		const duration = recordDuration(record);
 		status = running ? (
-			<span className="inline-flex shrink-0 items-center gap-1.5 text-[12.5px] text-muted">
+			<span className="inline-flex shrink-0 items-center gap-1.5 rounded-sm bg-accent-soft px-1.5 py-0.5 text-[12px] font-medium text-accent">
 				<RunningDot /> running
 			</span>
 		) : (
 			duration !== undefined && (
-				<span className="tnum shrink-0 text-[12.5px] font-medium text-muted" title="Duration">
+				<span className="mono tnum shrink-0 rounded-sm bg-soft px-1.5 py-0.5 text-[12px] font-medium text-ink/85" title="Duration">
 					{formatSpan(duration)}
 				</span>
 			)
@@ -430,7 +447,7 @@ function buildHeaderParts({
 		);
 		summary = <div className="text-[13px] text-ink/80">{ticket?.title ?? child.description ?? child.title}</div>;
 		status = (
-			<span className="tnum shrink-0 text-[12.5px] font-medium text-muted" title="Duration">
+			<span className="mono tnum shrink-0 rounded-sm bg-soft px-1.5 py-0.5 text-[12px] font-medium text-ink/85" title="Duration">
 				{formatSpan(spanBetween(child.startedAt, child.lastAt))}
 			</span>
 		);
@@ -461,7 +478,7 @@ function buildHeaderParts({
 		name = start.label;
 		if (reports.length) summary = <ReportList reports={reports} />;
 		status = (
-			<span className="tnum shrink-0 text-[12.5px] font-medium text-muted" title="Duration">
+			<span className="mono tnum shrink-0 rounded-sm bg-soft px-1.5 py-0.5 text-[12px] font-medium text-ink/85" title="Duration">
 				{formatSpan(turn.durationMs)}
 			</span>
 		);
@@ -485,18 +502,18 @@ function buildHeaderParts({
 	}
 	const bar = (
 		<div
-			className="relative flex min-h-10 shrink-0 items-center gap-2 border-b border-line bg-page px-4 py-1"
+			className="surface-glass relative flex min-h-10 shrink-0 items-center gap-2 border-b border-line px-4 py-1"
 			data-inspector-accent={accent}
 		>
 			{accent && <span aria-hidden="true" className="absolute inset-y-0 left-0 w-[3px]" style={{ background: familyColor(accent) }} />}
 			{bullet}
-			<h2 className="flex min-w-0 flex-1 items-center truncate text-[14px] font-semibold text-ink">{name}</h2>
+			<h2 className="flex min-w-0 flex-1 items-center truncate text-[13.5px] font-semibold tracking-[-0.01em] text-ink">{name}</h2>
 			{status}
 			{onClose && (
 				<button
 					type="button"
 					onClick={onClose}
-					className="ml-1 inline-flex h-7 shrink-0 items-center rounded-sm px-2 text-[12.5px] font-medium text-muted hover:bg-hover hover:text-ink min-[1200px]:hidden"
+					className="ml-1 inline-flex h-7 shrink-0 items-center rounded-sm px-2 text-[12.5px] font-medium text-muted transition-colors hover:bg-hover hover:text-ink min-[1200px]:hidden"
 					aria-label="Close the inspector"
 				>
 					Close
@@ -519,17 +536,17 @@ function EmptyInspector({ trace, filterEmpty = false }: { trace?: SessionTrace; 
 	if (filterEmpty) {
 		return (
 			<div className="flex h-full flex-col">
-				<div className="flex min-h-10 shrink-0 items-center border-b border-line bg-page px-4 text-[13px] font-medium text-muted">
+				<div className="surface-glass flex min-h-10 shrink-0 items-center border-b border-line px-4 text-[13px] font-medium text-muted">
 					Inspector
 				</div>
-				<p className="px-5 py-10 text-center text-[13px] text-muted" data-inspector-empty="filtered">
+				<p className="px-5 py-12 text-center text-[13px] text-muted" data-inspector-empty="filtered">
 					No records match the current filter.
 				</p>
 			</div>
 		);
 	}
 	return (
-		<p className="px-5 py-6 text-[13px] text-muted" data-inspector-empty="">
+		<p className="px-5 py-10 text-center text-[13px] text-muted" data-inspector-empty="">
 			{trace && trace.records.length === 0 ? "This session has no model calls yet." : "Select a record to inspect it."}
 		</p>
 	);
@@ -551,6 +568,53 @@ export interface InspectorProps {
 export const Inspector = forwardRef<HTMLDivElement, InspectorProps>(function Inspector({ target, trace, tab, onTab, preview, live, filterEmpty = false, onClose, onSelectCall }, ref) {
 	const [pane, setPane] = useState<HTMLDivElement | null>(null);
 	const api = useApi();
+
+	// Chain wheel scrolling seamlessly to `<main data-scroll-root>` when the docked inspector reaches its top or bottom
+	// edge, while still letting nested scrollable blocks (e.g. code blocks) scroll to their own boundary first.
+	useEffect(() => {
+		if (!pane) return;
+		const onWheel = (event: WheelEvent) => {
+			if (event.ctrlKey || event.defaultPrevented) return;
+			if (Math.abs(event.deltaY) === 0 || Math.abs(event.deltaX) > Math.abs(event.deltaY)) return;
+			if (pane.closest('[data-slide-over="open"]')) return;
+			const dy =
+				event.deltaMode === 1
+					? event.deltaY * 16
+					: event.deltaMode === 2
+						? event.deltaY * pane.clientHeight
+						: event.deltaY;
+			if (dy === 0) return;
+
+			const atTop = pane.scrollTop <= 1;
+			const atBottom = pane.scrollTop + pane.clientHeight >= pane.scrollHeight - 1;
+			if ((dy < 0 && !atTop) || (dy > 0 && !atBottom)) return;
+
+			let node = event.target instanceof Element ? event.target : null;
+			while (node && node !== pane) {
+				if (node instanceof HTMLElement && node.scrollHeight > node.clientHeight + 1) {
+					const overflowY = getComputedStyle(node).overflowY;
+					if (overflowY === "auto" || overflowY === "scroll" || overflowY === "overlay") {
+						if ((dy < 0 && node.scrollTop > 1) || (dy > 0 && node.scrollTop + node.clientHeight < node.scrollHeight - 1)) {
+							return;
+						}
+					}
+				}
+				node = node.parentElement;
+			}
+
+			const root = pane.closest<HTMLElement>("[data-scroll-root]");
+			if (!root || root === pane) return;
+			const rootCanScroll =
+				(dy < 0 && root.scrollTop > 0) ||
+				(dy > 0 && root.scrollTop + root.clientHeight < root.scrollHeight - 1);
+			if (!rootCanScroll) return;
+
+			event.preventDefault();
+			root.scrollTop += dy;
+		};
+		pane.addEventListener("wheel", onWheel, { passive: false });
+		return () => pane.removeEventListener("wheel", onWheel);
+	}, [pane]);
 	const hasRequest = target?.kind === "record" && target.record.kind === "llm" && Boolean(target.record.requestId);
 	const tabs = tabsFor(target).filter((tab) => tab !== "context" || !api.publicView || (STATIC_SITE && hasRequest));
 	const current: InspectorTab = tabs.includes(tab) ? tab : (tabs[0] ?? "rendered");
@@ -630,15 +694,27 @@ export const Inspector = forwardRef<HTMLDivElement, InspectorProps>(function Ins
 			else if (current === "input") {
 				const message = entry.data?.raw.message as AssistantMessage | undefined;
 				content = (
-					<JsonTree value={{ model: bareModelOf(message?.model), api: message?.api, thinkingLevel: message?.thinkingLevel, usage: message?.usage }} />
+					<div className="rounded-md border border-line/85 bg-raised/70 p-3 shadow-card">
+						<JsonTree value={{ model: bareModelOf(message?.model), api: message?.api, thinkingLevel: message?.thinkingLevel, usage: message?.usage }} />
+					</div>
 				);
-			} else content = <JsonTree value={blocksOf(entry.data)} />;
+			} else
+				content = (
+					<div className="rounded-md border border-line/85 bg-raised/70 p-3 shadow-card">
+						<JsonTree value={blocksOf(entry.data)} />
+					</div>
+				);
 		} else if (record.kind === "tool") {
 			if (current === "rendered") {
 				content = (
 					<ToolRendered call={call} result={result} resultEntry={resultEntry.data ?? undefined} spawned={target.children} />
 				);
-			} else if (current === "input") content = call ? <JsonTree value={call.arguments} /> : null;
+			} else if (current === "input")
+				content = call ? (
+					<div className="rounded-md border border-line/85 bg-raised/70 p-3 shadow-card">
+						<JsonTree value={call.arguments} />
+					</div>
+				) : null;
 			else content = resultEntry.isPending && resultSeq !== undefined ? <SkeletonLines lines={4} /> : <OutputTab result={result} />;
 		} else {
 			const raw = entry.data?.raw;
@@ -661,35 +737,42 @@ export const Inspector = forwardRef<HTMLDivElement, InspectorProps>(function Ins
 			{/* Shared 40px top header bar + 28px tab bar aligned with Ledger's FilterBar and ColumnHeader. */}
 			{headerParts?.bar}
 			{tabs.length > 0 && !preview && (
-				<div role="tablist" aria-label="Record details" className="flex h-7 shrink-0 items-center gap-4 border-b border-line bg-sidebar/60 px-4">
-					{tabs.map((name) => (
-						<button
-							key={name}
-							type="button"
-							role="tab"
-							aria-selected={name === current}
-							onClick={() => onTab(name)}
-							className={cx(
-								"relative h-full text-[12px] font-medium transition-colors duration-150",
-								name === current ? "text-ink" : "text-muted hover:text-ink",
-							)}
-							data-tab-button={name}
-						>
-							{TAB_LABELS[name]}
-							{name === current && (
-								<span aria-hidden="true" className="absolute inset-x-0 bottom-[-1px] h-[2px] rounded-t-[1px]" style={{ background: accent ? familyColor(accent) : "var(--color-accent)" }} />
-							)}
-						</button>
-					))}
+				<div role="tablist" aria-label="Record details" className="surface-glass-bar flex h-7 shrink-0 items-center gap-1 border-b border-line px-3">
+					{tabs.map((name) => {
+						const active = name === current;
+						return (
+							<button
+								key={name}
+								type="button"
+								role="tab"
+								aria-selected={active}
+								onClick={() => onTab(name)}
+								className={cx(
+									"relative inline-flex h-[22px] items-center rounded-[4px] px-2 text-[11.5px] font-medium transition-colors duration-150",
+									active ? "bg-raised/90 text-ink shadow-xs" : "text-muted hover:bg-hover/60 hover:text-ink",
+								)}
+								data-tab-button={name}
+							>
+								{TAB_LABELS[name]}
+								{active && (
+									<span
+										aria-hidden="true"
+										className="absolute inset-x-1.5 -bottom-[3px] h-[2px] rounded-t-[1px]"
+										style={{ background: accent ? familyColor(accent) : "var(--color-accent)" }}
+									/>
+								)}
+							</button>
+						);
+					})}
 				</div>
 			)}
 			{target && hasSubMeta && (
-				<div className="shrink-0 space-y-1.5 border-b border-line/75 bg-page px-4 py-2">
+				<div className="shrink-0 space-y-1.5 border-b border-line/80 bg-sidebar/30 px-4 py-2">
 					{headerParts?.meta}
 					{record?.kind === "llm" && <Ladder record={record} />}
 				</div>
 			)}
-			<div ref={setPane} role={tabs.length ? "tabpanel" : undefined} className="min-h-0 flex-1 overflow-y-auto overscroll-contain" data-scroll-pane="">
+			<div ref={setPane} role={tabs.length ? "tabpanel" : undefined} className="min-h-0 flex-1 overflow-y-auto overscroll-y-auto" data-scroll-pane="">
 				{body}
 			</div>
 		</div>

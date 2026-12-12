@@ -55,6 +55,8 @@
 	--color-line-strong: #c3c9d0;
 	--color-menu-line: rgb(22 26 31 / 0.16);
 	--color-menu-hi: rgb(90 70 200 / 0.13);
+	--color-glass: rgb(252 252 253 / 0.88);
+	--color-glass-sidebar: rgb(241 243 245 / 0.86);
 	--color-tip: #23282e;
 	--color-tip-ink: #f1f3f5;
 	--color-chip: #161a1f;
@@ -134,6 +136,9 @@
 	--radius-sm: 4px;
 	--radius-md: 6px;
 	--radius-lg: 8px;
+	--shadow-card: 0 1px 2px rgb(16 20 24 / 0.045), 0 1px 1px rgb(16 20 24 / 0.025);
+	--shadow-pill: 0 1px 2.5px rgb(16 20 24 / 0.09), 0 0.5px 1px rgb(16 20 24 / 0.06);
+	--shadow-sticky: 0 3px 10px -4px rgb(16 20 24 / 0.14), 0 1px 2px rgb(16 20 24 / 0.05);
 	--shadow-float: 0 12px 32px -8px rgb(16 20 24 / 0.22), 0 3px 8px -2px rgb(16 20 24 / 0.1);
 }
 
@@ -151,6 +156,8 @@
 	--color-line-strong: #383f47;
 	--color-menu-line: #383f47;
 	--color-menu-hi: rgb(165 150 255 / 0.2);
+	--color-glass: rgb(17 20 23 / 0.86);
+	--color-glass-sidebar: rgb(23 26 30 / 0.88);
 	--color-tip: #e4e7eb;
 	--color-tip-ink: #111417;
 	--color-chip: #e4e7eb;
@@ -216,6 +223,9 @@
 	--color-model-mistral: #ff5a33;
 	--color-model-zai: #2cc3cf;
 
+	--shadow-card: 0 1px 2px rgb(0 0 0 / 0.3), inset 0 1px 0 rgb(255 255 255 / 0.03);
+	--shadow-pill: 0 1px 3px rgb(0 0 0 / 0.45), inset 0 1px 0 rgb(255 255 255 / 0.06);
+	--shadow-sticky: 0 4px 14px -4px rgb(0 0 0 / 0.55), 0 1px 2px rgb(0 0 0 / 0.32);
 	--shadow-float: 0 14px 36px -8px rgb(0 0 0 / 0.55), 0 3px 10px -2px rgb(0 0 0 / 0.35);
 	color-scheme: dark;
 }
@@ -247,7 +257,31 @@
 
 	* {
 		scrollbar-width: thin;
-		scrollbar-color: color-mix(in srgb, var(--color-ink) 22%, transparent) transparent;
+		scrollbar-color: color-mix(in srgb, var(--color-ink) 18%, transparent) transparent;
+	}
+
+	*::-webkit-scrollbar {
+		width: 7px;
+		height: 7px;
+	}
+
+	*::-webkit-scrollbar-track {
+		background: transparent;
+	}
+
+	*::-webkit-scrollbar-thumb {
+		background-color: color-mix(in srgb, var(--color-ink) 16%, transparent);
+		border-radius: 9999px;
+		border: 1.5px solid transparent;
+		background-clip: content-box;
+	}
+
+	*::-webkit-scrollbar-thumb:hover {
+		background-color: color-mix(in srgb, var(--color-ink) 32%, transparent);
+	}
+
+	*::-webkit-scrollbar-corner {
+		background: transparent;
 	}
 
 	a {
@@ -298,8 +332,9 @@
 	.code-chip {
 		font-family: var(--font-mono);
 		font-size: 85%;
-		padding: 0.1em 0.35em;
+		padding: 0.1em 0.38em;
 		border-radius: var(--radius-sm);
+		border: 1px solid color-mix(in srgb, var(--color-line) 75%, transparent);
 		background: var(--color-code);
 		color: var(--color-chip);
 	}
@@ -384,15 +419,43 @@
 		line-height: 1.55;
 		background: var(--color-soft);
 		border: 1px solid var(--color-line);
-		border-radius: var(--radius-sm);
+		border-radius: var(--radius-md);
+		box-shadow: inset 0 1px 2px rgb(16 20 24 / 0.03);
 		padding: 0.7rem 0.85rem;
 		overflow: auto;
 		white-space: pre;
 		tab-size: 4;
 	}
+	[data-theme="dark"] .code-block {
+		box-shadow: inset 0 1px 2px rgb(0 0 0 / 0.22);
+	}
 	.code-block.wrap {
 		white-space: pre-wrap;
 		overflow-wrap: anywhere;
+	}
+
+	/* Frosted sticky surfaces for toolbars, column headers, and tab strips. */
+	.surface-glass {
+		background: var(--color-glass);
+		backdrop-filter: blur(10px) saturate(1.15);
+	}
+
+	.surface-glass-bar {
+		background: var(--color-glass-sidebar);
+		backdrop-filter: blur(8px) saturate(1.1);
+	}
+
+	/* Subtle focus/selection elevation for interactive step cards and rows. */
+	.step-focus-ring {
+		transition:
+			border-color 150ms ease,
+			box-shadow 150ms ease,
+			background-color 150ms ease;
+	}
+	.step-focus-ring:focus-visible {
+		outline: none;
+		border-color: var(--color-accent);
+		box-shadow: 0 0 0 2.5px var(--color-accent-soft);
 	}
 
 	.tnum {
