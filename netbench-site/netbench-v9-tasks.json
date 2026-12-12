@@ -1,0 +1,225 @@
+{
+ "name": "NetBench v9 Semantic Tree-Merge",
+ "generatedUtc": "2026-12-12T14:00:09+00:00",
+ "targetCount": 32,
+ "categories": [
+  {
+   "id": "routing",
+   "label": "Internet routing and traffic engineering"
+  },
+  {
+   "id": "transport",
+   "label": "Transport protocols and congestion control"
+  },
+  {
+   "id": "dataplane",
+   "label": "Switching, programmable data planes, and network hardware"
+  },
+  {
+   "id": "datacenter",
+   "label": "Data-center and cloud networking"
+  },
+  {
+   "id": "wireless",
+   "label": "Wireless, cellular, and mobile networking"
+  },
+  {
+   "id": "satellite",
+   "label": "Satellite and non-terrestrial networking"
+  },
+  {
+   "id": "optical",
+   "label": "Optical, wired access, and link technologies"
+  },
+  {
+   "id": "measurement",
+   "label": "Network measurement and performance analysis"
+  },
+  {
+   "id": "applications",
+   "label": "Network services and application-layer systems"
+  },
+  {
+   "id": "edge_iot",
+   "label": "Edge, IoT, and embedded networking"
+  }
+ ],
+ "tasks": [
+  {
+   "id": "814-merge-l1-ebpf-prefetch-x-cc-isolation",
+   "category": "dataplane",
+   "title": "Keep the ingress and bottleneck in sync",
+   "statement": "# Keep the ingress and bottleneck in sync\n\nAn XDP front end speculates on mutable flow entries before sending packets\nto a switch with a few physical FIFOs. A queue reassignment changes the\nlookup bank. Buffer reservations and waiting packets also consume issue slots.\nThe receiver's required headroom is only visible through delayed, noisy taps.\n\nWork in `/workspace`. Read `CONTRACT.md` for the complete device and scoring rules.\nExtend the two supplied C++17 modules below their extension markers.\n\n* In `arena/htab.h`, implement flow publication and burst dispatch.\n  Preserve ordered bucket effects while accounting for speculative retries.\n  Choose how long to wait between groups on the shared virtual clock.\n* In `control_plane/algo/algo.cpp`, implement the switch controller and both\n  packet histories. Choose reservations, migrations and telemetry purchases.\n\nThe supplied driver links both modules into one online process.\nEach response commits the frame before the next input becomes available.\nMeet all seven service objectives on each scored episode and keep every audit exact.\n\nBuild with `make -j2`. Run `make smoke` for a tiny framing check.\nRun `./fabric` with the streaming protocol on stdin and stdout.\nSubmit only the two edited files at their original paths.\nThe verifier rebuilds offline with the original driver and support files.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 94,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "137-ebpf-prefetch",
+   "parentB": "179-cc-isolation",
+   "couplingTheme": "Speculative XDP flow-lookup prefetching coupled with bottleneck FIFO queue-isolation control",
+   "finalizedUtc": "2026-12-12T08:42:53+00:00"
+  },
+  {
+   "id": "815-merge-l1-chronos-ran-x-aether",
+   "category": "wireless",
+   "title": "Run a cellular uplink through a replicated slot fabric",
+   "statement": "# Run a cellular uplink through a replicated slot fabric\n\nImplement one causal C++17 controller in `/workspace`.\nSeveral cells share radio resources, finite driver and modem buffers,\nand a sharded forwarding fabric. The participants advance together.\n\nSet pacing, coded grants and channel estimates before radio service.\nAssemble the resulting reports with the current attachment snapshot.\nCommit routes and backup reservations before unannounced interruptions.\nAccount for every radio transfer and forwarding hop through the barrier.\nPast receipts change subsequent grants and the evidence you can observe.\n\nComplete the extensions in both collected sources.\n\n- `frontend/virtual_driver_queue.cc` implements `pace` and `settle`.\n- `middlebox/src/queue.c` implements `schedule` and `forward`.\n\nKeep the supplied source prefixes, queue operations and host intact.\nThe build treats both files as C++. No other edits are collected.\nRead `/workspace/CONTRACT.md` for the interface, physics and joint SLAs.\n\nBuild with `make -j2`. Run `./relay` on the interactive standard streams.\nRun `make smoke` for one short conversation with a local peer.\nThe evaluator rebuilds offline and checks every decision and receipt.\nAll service objectives must hold together on every scored episode.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 95,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "300-chronos",
+   "parentB": "135-aether",
+   "couplingTheme": "Sharded redundant RAN slot middlebox coupled with cellular uplink sender control",
+   "finalizedUtc": "2026-12-12T08:21:12+00:00"
+  },
+  {
+   "id": "816-merge-l1-geminet-x-cascara",
+   "category": "routing",
+   "title": "Run a regional exchange over a changing WAN",
+   "statement": "# Run a regional exchange over a changing WAN\n\nCustomers submit regional offers one slot at a time. A binding peering quote\nlimits what you can buy. The traffic you admit becomes WAN demand, affects\nlater port limits, and determines which receiver measurements you can see.\nSome purchases and burst debits last until the end of the billing cycle.\n\nWork in `/workspace`. Read `/workspace/CONTRACT.md` for the complete interface,\nnetwork model, numerical tolerances, score thresholds and resource limits.\nIt corresponds to `environment/CONTRACT.md` in the package.\n\nImplement both policy sections in the existing runtime.\n* In `edge/heuristic_api.py`, complete the full-demand quote and the receiver\n  estimates used to make the current dispatch.\n* In `wan/frameworks.py`, choose the live dispatch and observation, then\n  produce a certified minimum-congestion split for the actual load.\n\nOnly these two Python files are collected. Keep the surrounding code intact.\nThe supplied driver runs the CUDA pilot and closes the ledger.\nIt receives no future observations. All episodes must pass with one policy.\n\nRun `make` to check syntax and `make smoke` for the small public exchange.\nRun `python -I -B stream.py` for an interactive JSON Lines session.\nThe starter stops at an unimplemented method. The smoke check covers the\ninterface and a few invariants. Qualification uses separate online episodes.\n",
+   "kind": "instruction",
+   "hardware": "gpu",
+   "gpuRequired": true,
+   "reviewScore": 93,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "39-geminet",
+   "parentB": "585-cost-effective-cloud-edge-traffic-engineering-1307f828",
+   "couplingTheme": "Changing-topology WAN traffic engineering (MLU/duals) coupled with tiered billing-cycle cloud-edge egress control",
+   "finalizedUtc": "2026-12-12T07:08:34+00:00"
+  },
+  {
+   "id": "817-merge-l1-c2dn-x-adaptsize",
+   "category": "applications",
+   "title": "Run a coded edge cache under changing path delays",
+   "statement": "# Run a coded edge cache under changing path delays\n\nImplement one causal controller in C++17 under `/workspace`.\nServe HTTP byte ranges from decoded RAM, coded edge nodes and a shared origin.\nChoose chunk reads, probes, fallback launches and decoded stripe admissions.\nFit the current memory tariff and issue delayed tier and scale proposals.\n\nOnly issued reads and probes can generate path samples. Reports can arrive\nlate, saturate or disappear. A miss can commit a full object transfer and\nlock memory across several proposal activations. Meet deadlines during\nbursts while limiting wire traffic, delay prediction errors and the rate\nof decoded RAM evictions.\n\nExtend both of these source files below their policy markers.\n\n- `coded/dispatch.cpp` selects reads, probes and origin launches.\n- `admission/plan.cpp` supplies forecasts, quotes, plans and stripe offers.\n\nThe verifier rebuilds these two files with the supplied runtime. It runs\neach continuation in a fresh process and evaluates every frame online.\nSubmit source only. Keep the provided kernels and build interfaces intact.\n\nRead `/workspace/CONTRACT.md` for the complete rules and acceptance limits.\nFrom `/workspace`, run `make -j4 edge`, then `make smoke` for a tiny exchange.\nThe controller runs as `./edge` over pipes. The workspace is offline.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 95,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "362-c2dn-object-reconstruction",
+   "parentB": "361-adaptsize-object-admission",
+   "couplingTheme": "Erasure-coded multi-generation CDN edge cache coupled with adaptive memory admission calibration",
+   "finalizedUtc": "2026-12-12T07:52:27+00:00"
+  },
+  {
+   "id": "818-merge-l1-turbo-agg-x-psn-path",
+   "category": "datacenter",
+   "title": "Keep distributed attention moving through a congested fabric",
+   "statement": "# Keep distributed attention moving through a congested fabric\n\nBuild a causal controller for concurrent attention requests and multipath RDMA.\nWork in `/workspace`. Read `CONTRACT.md` and the interfaces in `driver/api.h`.\nThe frozen driver generates local attention blocks on the GPU and advances the packet clock.\nEach episode starts with competing switch trees and a fixed migration budget.\nCertify worker placement or prove infeasibility for every tree.\nCommit one tree, register layout, sampling budget, pressure forecast and path prices per round.\nOnly then will the fabric return the realized receipts for that decision.\nUse the same controller throughout an episode, including after route stalls.\nReconstruct the switch and transport states for every round.\nPreserve exact and table-based reduction, leases, cached responses and segment order.\nHandle mapping generations, selective repair, cumulative credit and late feedback.\nUse the scored operating conditions in the contract for the four episode limits.\nHonor all protocol invariants on the full wire domain.\n\nEdit exactly these two C++17 files below their extension markers.\n- `submission/switch/switch-node.cc` implements placement, switch reception and tree control.\n- `submission/rdma/rdma-queue-pair.cc` implements path inference and transport callbacks.\n\nBuild with `make -j2`. Run the tiny exchange with `make smoke`.\nThe interactive entry point is `./fabric`. Try `./fabric < smoke.in` for the wire format.\nThe starter is incomplete. The verifier rebuilds only these two files against a fresh driver.\nLeave the upstream prefixes intact. No other files are collected.\nAll dependencies are local. The driver requires one CUDA device.\n",
+   "kind": "instruction",
+   "hardware": "gpu",
+   "gpuRequired": true,
+   "reviewScore": 97,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "102-turbo-aggregation",
+   "parentB": "153-psn-path",
+   "couplingTheme": "In-network switch-port aggregation placement coupled with multipath RDMA path reassignment",
+   "finalizedUtc": "2026-12-12T07:21:37+00:00"
+  },
+  {
+   "id": "820-merge-l1-oscar-x-frcc",
+   "category": "transport",
+   "title": "Control a pausable fabric through a service migration",
+   "statement": "# Control a pausable fabric through a service migration\n\nImplement one deterministic online sender and probe monitor in the supplied C++17 stack.\nA maintenance alert covers several service domains. Only some actually move.\nThe probe budget is shared across all frames. Each probe competes for wire time\nand its observed delay can be limited by the return path.\n\nCommit probes before their intervention histories arrive. Then forecast service,\nadmit tenant traffic and choose how each train uses its two routes.\nAn overloaded trunk can pause multiple upstream queues. Realized path imbalance\naffects destination service in the next frame. Only completed packets generate\nreceiver feedback. Carry unfinished work, probe windows, ownership and credits\nacross frame boundaries.\n\nWork in `/workspace`. Read `/workspace/CONTRACT.md` for the stream, physical\nmodel, receipts, scoring formulas and six simultaneous limits.\nThe driver and native primitives in `core/` are fixed.\n\nSubmit exactly two edited files.\n\n- `/workspace/dcb/rocev2-oscar.cc`\n- `/workspace/frcc/tcp_frcc.cc`\n\nBuild with `make -B fabric` and run `./fabric` for one stdin/stdout episode.\nUse `make smoke` for a small protocol check. It does not measure service quality.\nThe evaluator rebuilds your two files with the original offline toolchain and driver.\nUse only the installed C++ standard library. Leave executables and data out of the submission.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 96,
+   "hardeningRound": 1,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "28-oscar",
+   "parentB": "233-frcc",
+   "couplingTheme": "O(1)-convergence pausable-fabric congestion control coupled with counterfactual probe history monitor",
+   "finalizedUtc": "2026-12-12T13:30:02+00:00"
+  },
+  {
+   "id": "822-merge-l1-skybandit-x-horizon",
+   "category": "satellite",
+   "title": "Constellation watch",
+   "statement": "# Constellation watch\n\nOperate a fleet of LEO terminals while building their obstruction maps.\nEach reservation samples the beam you actually use. Those samples are your\nonly live performance measurements, and some will arrive late or disappear.\nForecast both metrics for all beams, protect service and conserve acquisitions.\nTrack changing gateway loads across delayed, noisy observations.\nCommit executable, risk-budgeted policies for announced orbital contacts.\nReconcile validation labels at episode end without changing earlier decisions.\n\nWork in `/workspace`. Read `CONTRACT.md` for the wire protocol, legal actions,\nresource limits, feedback model and all qualification thresholds.\n\nComplete both installed Python source files below their EXTENSION markers.\n* `/workspace/opensky/bandit.py` owns the terminal decisions and map estimates.\n* `/workspace/pipeline/filter_anomalies.py` owns the ledger, reservations,\n  dense quality gate, live forecasts and final probe audit.\n\nThe supplied driver calls both modules in one persistent, causal session.\nOnly these two source files are collected. Keep the other files unchanged.\nUse Python 3.11 and its standard library offline. No extra build is needed.\n\nCheck imports with `python3 -I -B driver.py </dev/null`.\nRun a small exchange with `python3 -I -B driver.py < smoke.jsonl`.\nRun `python3 -I -B smoke.py` for basic protocol checks.\nThe starter is incomplete. Smoke does not measure service quality.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 100,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "57-skybandit",
+   "parentB": "354-horizon-satellite-holdout",
+   "couplingTheme": "Causal adaptive sky-exploration telemetry planner coupled with online LEO performance probe scheduler",
+   "finalizedUtc": "2026-12-12T11:54:36+00:00"
+  },
+  {
+   "id": "823-merge-l1-fenix-x-prvtel",
+   "category": "measurement",
+   "title": "Mirror telemetry through live cutovers",
+   "statement": "# Mirror telemetry through live cutovers\n\nOperate the measured switch in /workspace. Read CONTRACT.md for the\ncomplete interface and qualification thresholds. The station serves two\nkinds of installation. Some have individual rack taps. Others share\ncounters whose input links drain or change groups during a cutover.\nYour estimates must be useful when traffic moves to the new fabric.\nEach paid reading needs a serviced feature window. Retaining it uses\nexport capacity on arrival.\n\nImplement Port.dispatch in switch/controller.py and Recorder in\nDataSynthesizer/DataGenerator.py. Complete the native description, posterior\ngeneration and telemetry statistics APIs in DataSynthesizer. Submit both\npackage directories, including your Python helpers. Preserve the frozen\nsource prefixes, driver, inference engines, hash compiler and assets.\n\nCommit each frame before seeing the next. Return a certified fair reservation,\nestimates and the results for every release. Bids and taps are your decisions.\nEach episode must satisfy all applicable limits. The driver runs offline\nwith one GPU and the installed CPU classifiers.\n\nRun these checks in /workspace\n    python -m compileall -q switch DataSynthesizer\n    python -B run.py < smoke.json\n    python -B smoke.py\nThe small checks cover interface examples only.\n",
+   "kind": "instruction",
+   "hardware": "gpu",
+   "gpuRequired": true,
+   "reviewScore": 98,
+   "hardeningRound": 1,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "07-fenix",
+   "parentB": "41-prvtel",
+   "couplingTheme": "Certified feature-window export planner coupled with privacy-bounded posterior telemetry retention",
+   "finalizedUtc": "2026-12-12T12:16:22+00:00"
+  },
+  {
+   "id": "824-merge-l1-scamp-trie-x-flowturbo",
+   "category": "dataplane",
+   "title": "Live IPv6 tunnel offload",
+   "statement": "# Live IPv6 tunnel offload\n\nComplete the C++17 switch in `/workspace`. Keep a detached route image\nconsistent with live IPv6 forwarding and schedule ternary packet rules\nunder shared storage, programming and telemetry limits.\n\nSupport independent batches, multi-epoch trains and paired circuits.\nA circuit needs both ends in hardware. Incomplete placement can waste\nwork and permanently lose acceleration. Banks sharing a live route\nprefix also share measurements, even as routes and rules change.\n\nChoose publication and taps before their readings arrive. Then forecast\nbirth counts and commit a legal sequence of atomic leaf writes. Later\ncounters, pressure and unspent credits depend on your earlier decisions.\nThe next epoch is withheld until commit.\n\nEdit only the sections after `// BEGIN EXTENSION` in both sources.\n\n- `/workspace/trie/scamptrie_dynamic.cpp`\n- `/workspace/lib/FlowTurboScheduler/RuleSelector/MegaSplit.cpp`\n\nKeep the supplied prefixes intact. Only these two files are collected.\nThe fixed driver links both modules into one process per episode.\nRead `/workspace/CONTRACT.md` for the ABI, image format, three protocols,\ncontinuity requirements, service metrics and resource budgets.\n\nBuild with `cd /workspace && make -j4`. Run `make smoke` for two short\ninterface checks. Service qualification uses unseen interactive episodes.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 97,
+   "hardeningRound": 2,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "03-scamp-trie",
+   "parentB": "133-flowturbo",
+   "couplingTheme": "Live 128-bit IPv6 trie prefix engine coupled with hit-driven hardware rule offloading",
+   "finalizedUtc": "2026-12-12T13:46:33+00:00"
+  },
+  {
+   "id": "825-merge-l1-law-wifi-x-roam-queue",
+   "category": "wireless",
+   "title": "Keep a roaming video downlink within its playout budget",
+   "statement": "# Keep a roaming video downlink within its playout budget\n\nComplete the live controller in `/workspace`. Each station has a video stream\nand two possible radios. A decision commits airtime before the next\nobservation. Late feedback can refer to a radio the station has already left.\n\nRecover link margins from the sounder and completion data. Track sender\nreports, authorized queue trims, reassociation, retries and frame dependencies.\nSchedule legal A-MPDUs, limit obsolete traffic and audit each slot.\nReassociation and authorized trims draw on one finite budget.\nMeet all five episode and suite targets on the same causal run.\n\nSubmit these three C++17 sources in place.\n\n- `net/mac80211/rc80211_minstrel_ht.cpp` implements the edge callback.\n- `driver/sdr.cpp` implements the transmit callback.\n- `station.hpp` holds shared state and supporting code.\n\nKeep both source prefixes through their extension markers intact.\nThe supplied bridge owns the input, completion path, and output.\nThe verifier rebuilds from clean sources and drives one slot at a time.\n\nBuild with `make -j3` and run `./controller < examples/tiny.in`.\nUse `make smoke` for a two-slot ingress check.\nRead `/workspace/CONTRACT.md` for the exact protocol, limits and scoring.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 96,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "224-law-towards-consistent-low-latency",
+   "parentB": "189-real-time-video-gets-a-fast-la",
+   "couplingTheme": "Deadline-aware Wi-Fi AP transmit scheduler coupled with roaming-aware edge queue trimming",
+   "finalizedUtc": "2026-12-12T12:07:25+00:00"
+  },
+  {
+   "id": "826-merge-l1-ncflow-x-shoofly",
+   "category": "routing",
+   "title": "Operate a carrier WAN through rolling optical cutovers",
+   "statement": "# Operate a carrier WAN through rolling optical cutovers\n\nBuild one causal controller for a partitioned WAN. Each epoch brings\nadvance reservations, new traffic and delayed optical readings.\nA bypass can carry traffic past a congested router, but takes wavelengths\nfrom the native links and consumes a finite installation budget.\n\nReconcile endpoint offers with the physical routes, maintain protected\nservice through outages and cutovers, and meet the service, cost and\nestimation limits on every qualifying episode.\n\nRead `/workspace/CONTRACT.md` for the entire operating and scoring contract.\nEdit the sections below the editable markers in these two files.\n\n- `/workspace/ncflow/ncflow_edge_per_iter.py` owns reservations and routing.\n- `/workspace/shoofly/helper.py` owns optical inference and provisioning.\n\nBoth files are collected as source. The fixed driver loads both modules.\nKeep all other files and the source above each marker unchanged.\n\nFrom `/workspace`, build with `./build.sh` and run `python3 -B smoke.py`.\nFor interactive operation use `python3 -B run.py`. It reads a configuration\nand one frame at a time on standard input and flushes a decision per frame.\nThe smoke check covers one small example. It does not assess the SLAs.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 94,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "577-contracting-wide-area-network-topologies-to-b8ff530a",
+   "parentB": "735-cost-effective-capacity-provisioning-in-wide-e4e15d07",
+   "couplingTheme": "Contracted-WAN corridor reservations coupled with rolling fiber-bypass capacity provisioning",
+   "finalizedUtc": "2026-12-12T10:29:37+00:00"
+  }
+ ]
+}

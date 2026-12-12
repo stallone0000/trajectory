@@ -13,7 +13,7 @@ import { Markdown } from "../components/Markdown";
 import { Icon } from "../components/icons";
 import { cx, EmptyState, Page, PageTitle, Pill } from "../components/ui";
 import { readBasePath, withBase } from "../lib/base";
-import { FinalTaskCatalog, FinalTaskDetail } from "./FinalNetbenchTasks";
+import { FinalTaskCatalog, FinalTaskDetail, V9TaskCatalog } from "./FinalNetbenchTasks";
 
 interface TaskFile {
 	path: string;
@@ -94,7 +94,10 @@ function Tags({ task }: { task: NetbenchTask }) {
 
 export function NetbenchTasksPage() {
 	const [params] = useSearchParams();
-	return params.get("collection") === "archive" ? <EarlierTasksPage /> : <FinalTaskCatalog />;
+	const collection = params.get("collection");
+	if (collection === "archive") return <EarlierTasksPage />;
+	if (collection === "v9") return <V9TaskCatalog />;
+	return <FinalTaskCatalog />;
 }
 
 function EarlierTasksPage() {
@@ -275,7 +278,7 @@ export function NetbenchTaskPage() {
 	const [params] = useSearchParams();
 	const archive = <EarlierTaskDetail />;
 	return params.get("collection") === "archive" ? archive : <FinalTaskDetail id={id} archive={archive}
-		render={(task, category) => <TaskDetails key={task.id} task={task} category={category} />} />;
+		render={(task, category, collection) => <TaskDetails key={task.id} task={task} category={category} collection={collection} />} />;
 }
 
 function EarlierTaskDetail() {
@@ -287,14 +290,20 @@ function EarlierTaskDetail() {
 	return <TaskDetails key={task.id} task={task} />;
 }
 
-function TaskDetails({ task, category }: { task: NetbenchTask; category?: string }) {
+function TaskDetails({ task, category, collection }: { task: NetbenchTask; category?: string; collection?: "final" | "v9" }) {
 	const [params, setParams] = useSearchParams();
 	const tab = TABS.some((item) => item.id === params.get("tab")) ? params.get("tab") as Tab : "readme";
+	const backTo = collection === "v9"
+		? (category ? `/tasks?collection=v9&category=${category}` : "/tasks?collection=v9")
+		: (category ? `/tasks?category=${category}` : "/tasks?collection=archive");
+	const backLabel = collection === "v9"
+		? `NetBench v9 · ${task.category}`
+		: (category ? task.category : "Earlier task catalog");
 	return (
 		<Page className="pb-16">
 			<div className="text-[13px] text-muted">
-				<Link to={category ? `/tasks?category=${category}` : "/tasks?collection=archive"} className="hover:underline">
-					{category ? task.category : "Earlier task catalog"}
+				<Link to={backTo} className="hover:underline">
+					{backLabel}
 				</Link> / {task.slug}
 			</div>
 			<PageTitle>netbench / {task.slug}{isLegacy(task) ? " (legacy v1)" : ""}</PageTitle>

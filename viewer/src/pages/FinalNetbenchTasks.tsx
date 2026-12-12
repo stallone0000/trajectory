@@ -20,6 +20,26 @@ interface Catalog {
 	tasks: FinalTask[];
 }
 
+interface V9Task extends FinalTask {
+	hardware: "cpu" | "gpu";
+	gpuRequired?: boolean;
+	reviewScore?: number | null;
+	hardeningRound?: number;
+	gateLabel?: string;
+	parentA?: string;
+	parentB?: string;
+	couplingTheme?: string;
+	finalizedUtc?: string;
+}
+
+interface V9Catalog {
+	name: string;
+	generatedUtc?: string;
+	targetCount?: number;
+	categories: { id: string; label: string }[];
+	tasks: V9Task[];
+}
+
 function useCatalog() {
 	return useQuery({
 		queryKey: ["netbench-final-tasks"],
@@ -31,8 +51,21 @@ function useCatalog() {
 	});
 }
 
+function useV9Catalog() {
+	return useQuery({
+		queryKey: ["netbench-v9-tasks"],
+		queryFn: async ({ signal }): Promise<V9Catalog> => {
+			const response = await fetch(withBase(readBasePath(), "data/netbench-v9-tasks.json"), { signal });
+			if (!response.ok) return { name: "NetBench v9 Semantic Tree-Merge", categories: [], tasks: [] };
+			return response.json();
+		},
+	});
+}
+
 export function FinalTaskCatalog() {
 	const catalog = useCatalog();
+	const v9Catalog = useV9Catalog();
+	const v9Count = v9Catalog.data?.tasks.length ?? 0;
 	const [params, setParams] = useSearchParams();
 	const [search, setSearch] = useState("");
 	const term = search.trim().toLowerCase();
@@ -64,7 +97,13 @@ export function FinalTaskCatalog() {
 						<PageTitle>NetBench tasks</PageTitle>
 						{data && <p className="mt-2 text-[14px] text-muted">{data.tasks.length} CPU tasks across {categories.length} categories</p>}
 					</div>
-					<div className="flex flex-wrap gap-x-4 gap-y-2 text-[13px]">
+					<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+						{v9Count > 0 && (
+							<Link to="/tasks?collection=v9"
+								className="rounded-md border border-ink bg-ink px-3 py-1 font-medium text-page hover:opacity-90">
+								v9 Tree-Merge ({v9Count})
+							</Link>
+						)}
 						<Link to="/benchmark?set=120" className="font-medium underline underline-offset-4">Benchmark results</Link>
 						<Link to="/tasks?collection=archive" className="text-muted underline underline-offset-4 hover:text-ink">Earlier task catalog</Link>
 					</div>
@@ -129,32 +168,181 @@ export function FinalTaskCatalog() {
 	);
 }
 
+export function V9TaskCatalog() {
+	const catalog = useV9Catalog();
+	const [params, setParams] = useSearchParams();
+	const [search, setSearch] = useState("");
+	const term = search.trim().toLowerCase();
+	const data = catalog.data;
+	const categories = data?.categories ?? [];
+	const allTasks = data?.tasks ?? [];
+	const selected = categories.find((category) => category.id === params.get("category"));
+	const groups = categories.map((category) => ({
+		...category,
+		tasks: allTasks.filter((task) => task.category === category.id),
+	}));
+	const visibleGroups = groups
+		.filter((group) => !selected || group.id === selected.id)
+		.map((group) => ({
+			...group,
+			tasks: group.tasks.filter((task) =>
+				`${task.id} ${task.title} ${task.couplingTheme ?? ""} ${task.hardware} ${group.label}`
+					.toLowerCase()
+					.includes(term),
+			),
+		}))
+		.filter((group) => group.tasks.length > 0);
+	const shown = visibleGroups.reduce((total, group) => total + group.tasks.length, 0);
+	const gpuCount = allTasks.filter((task) => task.gpuRequired || task.hardware === "gpu").length;
+	const cpuCount = allTasks.length - gpuCount;
+	const coveredCategories = groups.filter((group) => group.tasks.length > 0).length;
+
+	function selectCategory(id: string) {
+		const next = new URLSearchParams(params);
+		next.set("collection", "v9");
+		if (id) next.set("category", id);
+		else next.delete("category");
+		setParams(next, { replace: true });
+	}
+
+	return (
+		<Page className="pb-16">
+			<header className="rounded-xl border border-line bg-linear-to-br from-[#eef4ff] to-page px-6 py-7 dark:from-[#162238] sm:px-8 sm:py-9">
+				<div className="flex flex-wrap items-start justify-between gap-4">
+					<div>
+						<div className="text-[12.5px] font-medium uppercase tracking-[0.04em] text-muted">
+							NetBench · Semantic Tree-Merge
+						</div>
+						<PageTitle>NetBench v9 tasks</PageTitle>
+						{data && (
+							<p className="mt-2 text-[14px] text-muted">
+								{allTasks.length} finalized dual-parent tasks ({cpuCount} CPU · {gpuCount} GPU) across {coveredCategories} of {categories.length} subdomains · gpt-6.2-sol medium 0/1
+							</p>
+						)}
+					</div>
+					<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+						<Link to="/tasks" className="font-medium underline underline-offset-4">Final 120 tasks</Link>
+						<Link to="/benchmark?set=120" className="text-muted underline underline-offset-4 hover:text-ink">Benchmark results</Link>
+						<Link to="/tasks?collection=archive" className="text-muted underline underline-offset-4 hover:text-ink">Earlier task catalog</Link>
+					</div>
+				</div>
+			</header>
+			{catalog.isPending ? <p className="mt-6 text-muted" role="status">Loading v9 tasks…</p> : !data ? (
+				<EmptyState title="Could not load v9 tasks">
+					<button type="button" className="underline" onClick={() => void catalog.refetch()}>Try again</button>
+				</EmptyState>
+			) : (
+				<>
+					<div className="mt-7 flex flex-wrap items-center justify-between gap-3">
+						<label className="relative flex w-full max-w-[360px] items-center">
+							<Icon name="search" size={15} aria-hidden="true" className="pointer-events-none absolute left-3 text-muted" />
+							<input type="search" aria-label="Search v9 tasks" placeholder="Search by task, theme, GPU/CPU or category"
+								value={search} onChange={(event) => setSearch(event.target.value)}
+								className="h-10 w-full rounded-md border border-line bg-page pl-9 pr-3 text-[13px] outline-none focus:border-ink" />
+						</label>
+						<div className="flex flex-wrap items-center gap-3">
+							<button type="button" aria-pressed={!selected} onClick={() => selectCategory("")}
+								className={cx("rounded-md border px-3 py-2 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+									selected ? "border-line bg-page hover:bg-hover" : "border-ink bg-ink text-page")}>
+								All subdomains
+							</button>
+							<span className="text-[13px] tabular-nums text-muted" aria-live="polite">{shown} of {allTasks.length} tasks</span>
+						</div>
+					</div>
+					<nav aria-label="v9 Task subdomains" className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-5">
+						{groups.map((group) => {
+							const active = group.id === selected?.id;
+							return (
+								<button key={group.id} type="button" aria-pressed={active} onClick={() => selectCategory(group.id)}
+									className={cx("flex min-h-12 items-center justify-between gap-2 rounded-md border px-3 py-2.5 text-left text-[13px] leading-snug focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+										active ? "border-ink bg-ink text-page" : "border-line bg-page hover:bg-hover",
+										!active && group.tasks.length === 0 && "opacity-60")}>
+									<span>{group.label}</span>
+									<span className={cx("shrink-0 tabular-nums", !active && "text-muted")}>{group.tasks.length}</span>
+								</button>
+							);
+						})}
+					</nav>
+					{shown === 0 && <EmptyState title="No v9 tasks match your filters" />}
+					{visibleGroups.map((group) => (
+						<section key={group.id} aria-labelledby={`v9-category-${group.id}`} className="mt-9">
+							<div className="mb-3 flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-line pb-2">
+								<h2 id={`v9-category-${group.id}`} className="text-[17px] font-semibold tracking-[-0.01em]">{group.label}</h2>
+								<span className="text-[12px] tabular-nums text-muted">{group.tasks.length} {group.tasks.length === 1 ? "task" : "tasks"}</span>
+							</div>
+							<div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+								{group.tasks.map((task) => {
+									const isGpu = task.gpuRequired || task.hardware === "gpu";
+									return (
+										<Link key={task.id} to={`/tasks/${task.id}?collection=v9`}
+											className="group flex min-h-32 flex-col justify-between gap-2.5 rounded-lg border border-line bg-page p-4 transition-colors hover:border-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink">
+											<div className="space-y-1.5">
+												<div className="flex flex-wrap items-center gap-1.5 text-[11px] font-medium">
+													<span className={cx("rounded px-1.5 py-0.5 uppercase tracking-[0.03em]",
+														isGpu ? "bg-[#fff3bf] text-[#664100] dark:bg-[#3d2e00] dark:text-[#ffd43b]"
+															: "bg-surface text-muted")}>
+														{isGpu ? "GPU" : "CPU"}
+													</span>
+													{task.reviewScore != null && (
+														<span className="rounded bg-surface px-1.5 py-0.5 tabular-nums text-muted">
+															Score {task.reviewScore}/100
+														</span>
+													)}
+													<span className="rounded bg-[#edf8f4] px-1.5 py-0.5 tabular-nums text-[#0b5e40] dark:bg-[#14332a] dark:text-[#63e6be]">
+														R{task.hardeningRound ?? 0} · 0/1
+													</span>
+												</div>
+												<div className="font-medium leading-snug text-ink group-hover:underline group-hover:underline-offset-4">
+													{task.title}
+												</div>
+												{task.couplingTheme && (
+													<p className="line-clamp-2 text-[12px] leading-relaxed text-muted">{task.couplingTheme}</p>
+												)}
+											</div>
+											<span className="break-words font-mono text-[11.5px] text-muted">{task.id}</span>
+										</Link>
+									);
+								})}
+							</div>
+						</section>
+					))}
+				</>
+			)}
+		</Page>
+	);
+}
+
 export function FinalTaskDetail({ id, archive, render }: {
 	id: string | undefined;
 	archive: ReactNode;
-	render: (task: NetbenchTask, category: string) => ReactNode;
+	render: (task: NetbenchTask, category: string, collection?: "final" | "v9") => ReactNode;
 }) {
 	const catalog = useCatalog();
-	const task = catalog.data?.tasks.find((entry) => entry.id === id);
+	const v9Catalog = useV9Catalog();
+	const finalTask = catalog.data?.tasks.find((entry) => entry.id === id);
+	const v9Task = !finalTask ? v9Catalog.data?.tasks.find((entry) => entry.id === id) : undefined;
+	const matched = finalTask ?? v9Task;
+	const collection: "final" | "v9" = finalTask ? "final" : "v9";
 	const detail = useQuery({
-		queryKey: ["netbench-final-task", task?.id],
-		enabled: !!task,
+		queryKey: ["netbench-task-detail", collection, matched?.id],
+		enabled: !!matched,
 		queryFn: async ({ signal }): Promise<NetbenchTask> => {
-			if (!task) throw new Error("Task is missing from the final set");
-			const path = `data/netbench-final/${encodeURIComponent(task.id)}.json`;
+			if (!matched) throw new Error("Task is missing from the task catalogs");
+			const dir = collection === "v9" ? "data/netbench-v9" : "data/netbench-final";
+			const path = `${dir}/${encodeURIComponent(matched.id)}.json`;
 			const response = await fetch(withBase(readBasePath(), path), { signal });
 			if (!response.ok) throw new Error("Could not load task information");
 			return response.json();
 		},
 	});
-	if (catalog.isPending) return <Page><p role="status" className="text-muted">Loading task…</p></Page>;
-	if (!catalog.data) return <Page><EmptyState title="Could not load task">
-		<button type="button" className="underline" onClick={() => void catalog.refetch()}>Try again</button>
+	if (catalog.isPending || (!finalTask && v9Catalog.isPending)) return <Page><p role="status" className="text-muted">Loading task…</p></Page>;
+	if (!catalog.data && !v9Catalog.data) return <Page><EmptyState title="Could not load task">
+		<button type="button" className="underline" onClick={() => { void catalog.refetch(); void v9Catalog.refetch(); }}>Try again</button>
 	</EmptyState></Page>;
-	if (!task) return archive;
+	if (!matched) return archive;
 	if (detail.isPending) return <Page><p role="status" className="text-muted">Loading task information…</p></Page>;
 	if (!detail.data) return <Page><EmptyState title="Could not load task information">
 		<button type="button" className="underline" onClick={() => void detail.refetch()}>Try again</button>
 	</EmptyState></Page>;
-	return render(detail.data, task.category);
+	return render(detail.data, matched.category, collection);
 }
