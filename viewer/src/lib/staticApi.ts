@@ -96,6 +96,45 @@ export function createStaticFetch(base: string): typeof fetch {
 		return json({ items: all.filter((e) => e.seq >= from && e.seq <= to).slice(0, limit) });
 	}
 
+	let searchDataPromise: Promise<SearchSession[]> | null = null;
+	async function loadSearchSessions(): Promise<SearchSession[]> {
+		if (!searchDataPromise) {
+			searchDataPromise = (async () => {
+				const manifest = await load<{ chunks?: string[] }>("search-manifest.json");
+				if (manifest?.chunks?.length) {
+					const parts = await Promise.all(
+						manifest.chunks.map((c) => load<{ sessions?: SearchSession[] }>(c)),
+					);
+					return parts.flatMap((p) => p?.sessions ?? []);
+				}
+				return (await load<{ sessions?: SearchSession[] }>("search.json"))?.sessions ?? [];
+			})();
+		}
+		return searchDataPromise;
+	}
+
+	async function request(id: string): Promise<Response> {
+		const req = await load<Record<string, unknown>>(`requests/${id}.json`);
+		if (!req) return notFound();
+		const blobSid = typeof req._blobsSession === "string" ? req._blobsSession : null;
+		if (blobSid && req.payload && typeof req.payload === "object") {
+			const blobs = (await load<Record<string, unknown>>(`s/${blobSid}/req-blobs.json`)) ?? {};
+			const payload = { ...(req.payload as Record<string, unknown>) };
+			const resolveRef = (v: unknown): unknown => {
+				if (v && typeof v === "object" && "$ref" in (v as Record<string, unknown>)) {
+					const key = String((v as Record<string, unknown>).$ref);
+					return key in blobs ? blobs[key] : v;
+				}
+				return v;
+			};
+			if (payload.systemPrompt) payload.systemPrompt = resolveRef(payload.systemPrompt);
+			if (Array.isArray(payload.messages)) payload.messages = payload.messages.map(resolveRef);
+			const { _blobsSession: _, ...clean } = req;
+			return json({ ...clean, payload });
+		}
+		return json(req);
+	}
+
 	async function search(params: URLSearchParams): Promise<Response> {
 		const q = (params.get("q") ?? "").trim().toLowerCase();
 		const terms = q.split(/\s+/).filter(Boolean);
@@ -103,8 +142,8 @@ export function createStaticFetch(base: string): typeof fetch {
 		const device = params.get("device");
 		const group = params.get("group") === "entry" ? "entry" : "session";
 		const sort = params.get("sort") === "relevance" ? "relevance" : "newest";
-		const data = (await load<{ sessions: SearchSession[] }>("search.json"))?.sessions ?? [];
 		if (!terms.length) return json({ items: [], nextCursor: null });
+		const data = await loadSearchSessions();
 
 		let allowedDevices: Set<string> | undefined;
 		if (device) {
@@ -268,7 +307,7 @@ export function createStaticFetch(base: string): typeof fetch {
 			case "search":
 				return search(params);
 			case "requests":
-				return id ? file(`requests/${id}.json`) : notFound();
+				return id ? request(id) : notFound();
 			default:
 				return notFound();
 		}

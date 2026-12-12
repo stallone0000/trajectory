@@ -591,5 +591,180 @@ class RedactionAndSidecarTests(unittest.TestCase):
             self.assertEqual(rows[0]["effort"], "medium")
 
 
+class SseTimingFullPikaTests(unittest.TestCase):
+    def test_sse_timing_provider_retries_tool_spans_and_usage_backfill(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            job_dir = root / "harbor-jobs" / "job-1"
+            job_dir.mkdir(parents=True)
+            trial = make_terminus_atif_trial(job_dir)
+
+            # Route trial via loopback SSE proxy URL and omit cached/reasoning metrics in ATIF to verify SSE backfill
+            res_p = trial / "result.json"
+            res_obj = json.loads(res_p.read_text(encoding="utf-8"))
+            task_id = m.strip_task_prefix(res_obj["task_name"])
+            res_obj["config"]["agent"]["base_url"] = f"http://127.0.0.1:18189/trial/deepseek-v4.1-flash-1017__{task_id}"
+            res_obj["config"]["agent"]["model_api_key_name"] = "DASHSCOPE_API_KEY"
+            res_p.write_text(json.dumps(res_obj), encoding="utf-8")
+
+            traj_p = trial / "agent" / "trajectory.json"
+            traj_obj = json.loads(traj_p.read_text(encoding="utf-8"))
+            for st in traj_obj["steps"]:
+                if st.get("source") == "agent" and isinstance(st.get("metrics"), dict):
+                    st["metrics"].pop("cached_tokens", None)
+                    if isinstance(st["metrics"].get("extra"), dict):
+                        st["metrics"]["extra"].pop("reasoning_output_tokens", None)
+            traj_p.write_text(json.dumps(traj_obj), encoding="utf-8")
+
+            # Write genuine SSE timing sidecar (plus one stale record from an older rerun to verify window filtering):
+            # 0) Stale rerun record 1h earlier (must be ignored!)
+            # 1) HTTP 502 retry before step 0
+            # 2) Step 0 OK (thinking TTFT, batched 2 tools) -> 2400ms tool span until step 1
+            # 3) Step 1 OK (text TTFT, invalid JSON feedback) -> 600ms until step 2
+            # 4) Step 2 OK (thinking TTFT, final tool)
+            # 5) Trailing HTTP 429 after step 2
+            t0 = m.parse_iso_ms("2026-12-09T11:22:59.000Z")
+            assert t0 is not None
+            timing_dir = root / "timing"
+            timing_dir.mkdir(parents=True)
+            timing_records = [
+                {
+                    "trial_tag": f"deepseek-v4.1-flash-1017__{task_id}",
+                    "provider": "bailian",
+                    "model": "deepseek-v4.1-flash-1017",
+                    "sentAt": t0 - 3_600_000,
+                    "responseAt": t0 - 3_599_800,
+                    "firstTokenAt": t0 - 3_599_700,
+                    "firstToken": "thinking",
+                    "endAt": t0 - 3_599_000,
+                    "status": 200,
+                },
+                {
+                    "trial_tag": f"deepseek-v4.1-flash-1017__{task_id}",
+                    "provider": "bailian",
+                    "model": "deepseek-v4.1-flash-1017",
+                    "sentAt": t0 + 100,
+                    "responseAt": t0 + 350,
+                    "endAt": t0 + 360,
+                    "status": 502,
+                    "error": "Bad Gateway upstream reset",
+                },
+                {
+                    "trial_tag": f"deepseek-v4.1-flash-1017__{task_id}",
+                    "provider": "bailian",
+                    "model": "deepseek-v4.1-flash-1017",
+                    "sentAt": t0 + 1000,
+                    "responseAt": t0 + 1400,
+                    "firstTokenAt": t0 + 1600,
+                    "firstToken": "thinking",
+                    "endAt": t0 + 3000,
+                    "status": 200,
+                    "usage": {
+                        "prompt_tokens": 2000,
+                        "completion_tokens": 500,
+                        "prompt_tokens_details": {"cached_tokens": 1500},
+                        "completion_tokens_details": {"reasoning_tokens": 320},
+                        "total_tokens": 2500,
+                    },
+                },
+                {
+                    "trial_tag": f"deepseek-v4.1-flash-1017__{task_id}",
+                    "provider": "bailian",
+                    "model": "deepseek-v4.1-flash-1017",
+                    "sentAt": t0 + 5400,
+                    "responseAt": t0 + 5600,
+                    "firstTokenAt": t0 + 5750,
+                    "firstToken": "text",
+                    "endAt": t0 + 6200,
+                    "status": 200,
+                    "usage": {"prompt_tokens": 3000, "completion_tokens": 100},
+                },
+                {
+                    "trial_tag": f"deepseek-v4.1-flash-1017__{task_id}",
+                    "provider": "bailian",
+                    "model": "deepseek-v4.1-flash-1017",
+                    "sentAt": t0 + 6800,
+                    "responseAt": t0 + 7050,
+                    "firstTokenAt": t0 + 7150,
+                    "firstToken": "thinking",
+                    "endAt": t0 + 8000,
+                    "status": 200,
+                    "usage": {
+                        "prompt_tokens": 4000,
+                        "completion_tokens": 300,
+                        "prompt_cache_hit_tokens": 3600,
+                        "completion_tokens_details": {"reasoning_tokens": 180},
+                    },
+                },
+                {
+                    "trial_tag": f"deepseek-v4.1-flash-1017__{task_id}",
+                    "provider": "bailian",
+                    "model": "deepseek-v4.1-flash-1017",
+                    "sentAt": t0 + 9500,
+                    "responseAt": t0 + 9600,
+                    "endAt": t0 + 9620,
+                    "status": 429,
+                    "error": "rate_limit_exceeded",
+                },
+            ]
+            (timing_dir / f"deepseek-v4.1-flash-1017__{task_id}.timing.jsonl").write_text(
+                "\n".join(json.dumps(r) for r in timing_records) + "\n",
+                encoding="utf-8",
+            )
+
+            out_dir = root / "export"
+            m.export_batch([trial], out_dir=out_dir, benchmark="netbench-v9")
+            jsonl_file = next((out_dir / "sessions").glob("*.jsonl"))
+            req_file = next((out_dir / "sessions").glob("*.requests.json"))
+            lines = [json.loads(x) for x in jsonl_file.read_text(encoding="utf-8").splitlines() if x.strip()]
+            sidecar = json.loads(req_file.read_text(encoding="utf-8"))
+
+            # 1) Provider stays "bailian" (never mislabeled "local")
+            asst = msgs_by_role(lines, "assistant")
+            self.assertEqual(len(asst), 5)  # 1 pre-error + 3 ok + 1 trailing error
+            self.assertTrue(all(a["provider"] == "bailian" for a in asst))
+
+            # 2) Failed HTTP 502 and trailing 429 preserved with stopReason="error"
+            self.assertEqual(asst[0]["stopReason"], "error")
+            self.assertIn("HTTP 502", asst[0]["errorMessage"])
+            self.assertEqual(asst[0]["durationMs"], 260)
+            self.assertEqual(asst[-1]["stopReason"], "error")
+            self.assertIn("HTTP 429", asst[-1]["errorMessage"])
+
+            # 3) SSE usage backfill for cached_tokens & reasoning_tokens
+            self.assertEqual(asst[1]["usage"]["cacheRead"], 1500)
+            self.assertEqual(asst[1]["usage"]["reasoning"], 320)
+            self.assertEqual(asst[3]["usage"]["cacheRead"], 3600)
+            self.assertEqual(asst[3]["usage"]["reasoning"], 180)
+
+            # 4) Real wall-clock tool execution spans: step 0 ends at t0+3000, step 1 starts at t0+5400 -> 2400ms total
+            trs = [e for e in lines if e.get("type") == "message" and (e.get("message") or {}).get("role") == "toolResult"]
+            self.assertEqual(len(trs), 3)
+            # First batched step has 2 tools spaced sequentially across (t0+3000, t0+5400]: 1200ms and 2400ms
+            self.assertEqual(trs[0]["message"]["durationMs"], 1200)
+            self.assertEqual(trs[1]["message"]["durationMs"], 2400)
+            self.assertEqual(m.parse_iso_ms(trs[1]["timestamp"]), t0 + 5400)
+            # Final step ends at t0+8000, trailing 429 at t0+9500 -> 1500ms tool span
+            self.assertEqual(trs[2]["message"]["durationMs"], 1500)
+
+            # 5) Context Drawer requests have genuine provider timing & failed retry does NOT pollute next request history
+            reqs = sidecar["requests"]
+            self.assertEqual(len(reqs), 5)
+            self.assertEqual(reqs[0]["timing"]["sentAt"], t0 + 100)
+            self.assertEqual(reqs[0]["timing"]["responseAt"], t0 + 350)
+            self.assertNotIn("firstTokenAt", reqs[0]["timing"])
+            # Request 1 (first OK after failed 502) sees identical messages list as failed Request 0!
+            self.assertEqual(reqs[1]["skeleton"]["messages"], reqs[0]["skeleton"]["messages"])
+            self.assertEqual(reqs[1]["timing"], {
+                "sentAt": t0 + 1000,
+                "responseAt": t0 + 1400,
+                "firstTokenAt": t0 + 1600,
+                "firstToken": "thinking",
+            })
+            self.assertEqual(reqs[2]["timing"]["firstToken"], "text")
+            self.assertEqual(reqs[3]["timing"]["firstToken"], "thinking")
+            self.assertEqual(reqs[4]["timing"]["sentAt"], t0 + 9500)
+
+
 if __name__ == "__main__":
     unittest.main()

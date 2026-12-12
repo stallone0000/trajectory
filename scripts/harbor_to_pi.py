@@ -454,18 +454,34 @@ class TrialMeta:
     summarization_count: int = 0
     prompt_fallback: str | None = None
     label: str = ""
+    base_url: str = ""
 
 
-def infer_provider(model_name: str | None, base_url: str | None, agent_name: str | None) -> str:
+def infer_provider(
+    model_name: str | None,
+    base_url: str | None,
+    agent_name: str | None,
+    api_key_name: str | None = None,
+) -> str:
     url = (base_url or "").lower()
-    if "dashscope.aliyuncs.com" in url or "bailian" in url:
+    key = (api_key_name or "").upper()
+    if "dashscope.aliyuncs.com" in url or "bailian" in url or key == "DASHSCOPE_API_KEY":
         return "bailian"
-    if "127.0.0.1" in url or "localhost" in url:
-        return "local"
     if "360" in url:
         return "360"
-    if "paratera" in url:
+    if "paratera" in url or key == "PARATERA_API_KEY":
         return "paratera"
+    # Loopback SSE timing proxy (`/trial/<tag>`): infer real upstream provider from key/model before falling back to "local"
+    if ("127.0.0.1" in url or "localhost" in url) and "/trial/" in url:
+        if key == "ANTHROPIC_API_KEY":
+            return "anthropic"
+        if key == "OPENAI_API_KEY":
+            return "openai"
+        if model_name and "/" in model_name:
+            return model_name.split("/", 1)[0]
+        return "local"
+    if "127.0.0.1" in url or "localhost" in url:
+        return "local"
     if model_name and "/" in model_name:
         return model_name.split("/", 1)[0]
     if agent_name:
@@ -640,7 +656,8 @@ def load_trial_meta(
         agent_name = "codex"
 
     harness = f"harbor-{agent_name}" if agent_name else "harbor"
-    provider = provider_override or infer_provider(model_raw, base_url, agent_name)
+    api_key_name = str(cfg_agent.get("model_api_key_name") or kwargs.get("model_api_key_name") or "")
+    provider = provider_override or infer_provider(model_raw, base_url, agent_name, api_key_name=api_key_name)
     bare_model = (model_raw.split("/")[-1] if model_raw else "unknown-model").strip()
 
     effort = str(kwargs.get("reasoning_effort") or "").strip()
@@ -806,6 +823,7 @@ def load_trial_meta(
         summarization_count=summ_cnt,
         prompt_fallback=prompt_fallback,
         label=label,
+        base_url=str(base_url or ""),
     )
 
 
@@ -1580,13 +1598,22 @@ def translate_atif(
     fallback_end_ms: int,
     price: dict[str, float] | None = None,
     include_verifier_summary: bool = True,
+    sse_timings: list[dict[str, Any]] | None = None,
 ) -> list[dict[str, Any]]:
     steps = traj.get("steps")
     if not isinstance(steps, list) or not steps:
         raise ValueError("ATIF trajectory has no steps")
 
+    ok_timings = [r for r in (sse_timings or []) if r.get("status") == 200 and isinstance(r.get("sentAt"), int)]
+    err_timings = [r for r in (sse_timings or []) if r.get("status") != 200 and isinstance(r.get("sentAt"), int)]
+    err_cursor = 0
+
     stamps = [parse_iso_ms(s.get("timestamp")) for s in steps]
     known = [t for t in stamps if t is not None]
+    if ok_timings:
+        known.append(int(ok_timings[0]["sentAt"]))
+    if err_timings:
+        known.append(int(err_timings[0]["sentAt"]))
     timed = bool(known)
     if timed:
         first_ts = min(known)
@@ -1759,12 +1786,38 @@ def translate_atif(
                 # Check if raw observations carry wall time
                 pass
 
+            # Emit any failed/retried upstream HTTP attempts logged by the SSE timing proxy before this call
+            ok_t = ok_timings[agent_idx] if agent_idx < len(ok_timings) else None
+            if ok_t is not None:
+                while err_cursor < len(err_timings) and int(err_timings[err_cursor]["sentAt"]) < int(ok_t["sentAt"]):
+                    er = err_timings[err_cursor]
+                    err_cursor += 1
+                    es = max(clock, int(er["sentAt"]))
+                    ee = max(es, int(er.get("endAt") or es))
+                    err_msg = {
+                        "role": "assistant",
+                        "content": [],
+                        "api": "openai-completions",
+                        "provider": meta.provider,
+                        "model": str(er.get("model") or meta.model).split("/")[-1],
+                        "stopReason": "error",
+                        "errorMessage": f"HTTP {er.get('status')}: {str(er.get('error') or 'upstream error')[:400]}",
+                        "timestamp": es,
+                        "durationMs": max(0, ee - es),
+                    }
+                    w.add({"type": "message", "message": err_msg}, ee)
+                    clock = max(clock, ee)
+
             # Monotonic LLM start/end vs tool completion timestamps
             llm_start = clock
-            if use_req_times and agent_idx < len(meta.api_request_times_msec):
+            if ok_t is not None and isinstance(ok_t.get("sentAt"), int) and isinstance(ok_t.get("endAt"), int):
+                llm_start = max(clock, int(ok_t["sentAt"]))
+                llm_end = max(llm_start, int(ok_t["endAt"]))
+                llm_dur: int | None = max(0, llm_end - llm_start)
+            elif use_req_times and agent_idx < len(meta.api_request_times_msec):
                 req_ms = max(0, int(round(meta.api_request_times_msec[agent_idx])))
                 llm_end = min(t, llm_start + req_ms) if timed else llm_start + req_ms
-                llm_dur: int | None = max(0, llm_end - llm_start)
+                llm_dur = max(0, llm_end - llm_start)
             elif timed and has_tool_calls and max_wall_ms > 0:
                 llm_end = max(llm_start, t - max_wall_ms)
                 llm_dur = max(0, llm_end - llm_start)
@@ -1778,17 +1831,29 @@ def translate_atif(
             step_model = str(step.get("model_name") or meta.model).split("/")[-1]
             met = step.get("metrics") if isinstance(step.get("metrics"), dict) else {}
             met_extra = met.get("extra") if isinstance(met.get("extra"), dict) else {}
-            ptok = int(met.get("prompt_tokens") or 0)
+            sse_usage = (ok_t.get("usage") if isinstance(ok_t, dict) else None) or {}
+            ptok = int(met.get("prompt_tokens") or sse_usage.get("prompt_tokens") or 0)
             if ptok > 0:
                 prev_prompt_tokens = ptok
 
+            ctok_cached = int(
+                met.get("cached_tokens")
+                or (sse_usage.get("prompt_tokens_details") or {}).get("cached_tokens")
+                or sse_usage.get("prompt_cache_hit_tokens")
+                or 0
+            )
+            rtok = int(
+                met_extra.get("reasoning_output_tokens")
+                or (sse_usage.get("completion_tokens_details") or {}).get("reasoning_tokens")
+                or 0
+            )
             usage = build_usage(
                 prompt_tokens=ptok,
-                completion_tokens=int(met.get("completion_tokens") or 0),
-                cached_tokens=int(met.get("cached_tokens") or 0),
+                completion_tokens=int(met.get("completion_tokens") or sse_usage.get("completion_tokens") or 0),
+                cached_tokens=ctok_cached,
                 cache_write_tokens=int(met_extra.get("cache_write_input_tokens") or 0),
-                reasoning_tokens=int(met_extra.get("reasoning_output_tokens") or 0),
-                total_tokens=met_extra.get("total_tokens"),
+                reasoning_tokens=rtok,
+                total_tokens=met_extra.get("total_tokens") or sse_usage.get("total_tokens"),
                 cost_usd=met.get("cost_usd"),
                 price=price,
             )
@@ -1814,14 +1879,36 @@ def translate_atif(
 
             w.add({"type": "message", "message": asst_msg}, llm_end)
 
+            # Use real wall-clock gap to the next SSE request when available so tool bars have genuine durations
+            next_req_sent: int | None = None
+            if ok_t is not None:
+                cands_next: list[int] = []
+                if agent_idx + 1 < len(ok_timings):
+                    cands_next.append(int(ok_timings[agent_idx + 1]["sentAt"]))
+                if err_cursor < len(err_timings):
+                    cands_next.append(int(err_timings[err_cursor]["sentAt"]))
+                if cands_next:
+                    next_req_sent = min(cands_next)
             tool_end = max(t, llm_end)
+            if next_req_sent is not None and next_req_sent > llm_end:
+                tool_end = next_req_sent
             if paired_results:
-                # Emit parallel tool results in completion order so entry timestamps stay strictly monotonic.
+                # Emit tool results in completion order so entry timestamps stay strictly monotonic.
                 ordered_results: list[tuple[int, int, str, str, str, bool, int | None]] = []
+                n_tools = len(paired_results)
+                span_ms = max(0, tool_end - llm_end)
                 for idx_r, (cid, tname, body, is_err, wall_ms) in enumerate(paired_results):
-                    tool_dur = wall_ms if wall_ms is not None else (max(0, tool_end - llm_end) if timed else None)
-                    tr_end = min(tool_end, llm_end + tool_dur) if (timed and tool_dur is not None) else tool_end
-                    tr_end = max(llm_end, tr_end)
+                    if wall_ms is not None and wall_ms > 0:
+                        tool_dur: int | None = wall_ms
+                        tr_end = min(tool_end, llm_end + tool_dur) if timed else tool_end
+                    elif timed and span_ms > 0:
+                        # Space sequential commands in a batched step cleanly across (llm_end, tool_end]
+                        tr_end = llm_end + max(1, round(span_ms * (idx_r + 1) / n_tools))
+                        tool_dur = max(1, tr_end - llm_end)
+                    else:
+                        tool_dur = wall_ms if wall_ms is not None else (span_ms if timed else None)
+                        tr_end = min(tool_end, llm_end + tool_dur) if (timed and tool_dur is not None) else tool_end
+                    tr_end = max(llm_end, min(tool_end, tr_end))
                     ordered_results.append((tr_end, idx_r, cid, tname, body, is_err, tool_dur))
                 ordered_results.sort(key=lambda x: (x[0], x[1]))
                 last_tr_ts = llm_end
@@ -1861,6 +1948,26 @@ def translate_atif(
             t,
         )
         clock = t
+
+    # Drain any trailing failed HTTP attempts logged after the last successful step (e.g., terminal 429/502)
+    while err_cursor < len(err_timings):
+        er = err_timings[err_cursor]
+        err_cursor += 1
+        es = max(clock, int(er["sentAt"]))
+        ee = max(es, int(er.get("endAt") or es))
+        err_msg = {
+            "role": "assistant",
+            "content": [],
+            "api": "openai-completions",
+            "provider": meta.provider,
+            "model": str(er.get("model") or meta.model).split("/")[-1],
+            "stopReason": "error",
+            "errorMessage": f"HTTP {er.get('status')}: {str(er.get('error') or 'upstream error')[:400]}",
+            "timestamp": es,
+            "durationMs": max(0, ee - es),
+        }
+        w.add({"type": "message", "message": err_msg}, ee)
+        clock = max(clock, ee)
 
     exit_end = max(clock, meta.agent_finished_ms or clock)
     emit_post_run_entries(
@@ -2199,7 +2306,56 @@ def translate_codex_jsonl(
 # Context Drawer sidecar (`<stem>.requests.json`) with content-addressed blobs
 # ---------------------------------------------------------------------------
 
-def build_requests_sidecar(lines: list[dict[str, Any]], meta: TrialMeta) -> dict[str, Any]:
+def discover_sse_timing_records(trial_path: Path, meta: TrialMeta) -> list[dict[str, Any]]:
+    """Auto-discover genuine SSE timing records (`sse_timing_proxy.py` / `bailian_sse_timing_proxy.py`)."""
+    cands: list[Path] = []
+    tdir = trial_path if trial_path.is_dir() else trial_path.parent
+    cands.append(tdir / "timing.jsonl")
+    tags: list[str] = []
+    m_tag = re.search(r"/trial/([^/?#]+)", meta.base_url or "")
+    if m_tag:
+        tags.append(re.sub(r"[^A-Za-z0-9._-]+", "_", m_tag.group(1))[:160])
+    default_tag = re.sub(r"[^A-Za-z0-9._-]+", "_", f"{meta.model}__{meta.task}")[:160]
+    if default_tag not in tags:
+        tags.append(default_tag)
+    for parent in (tdir, *tdir.parents):
+        troot = parent / "timing"
+        if troot.is_dir():
+            for tg in tags:
+                cands.append(troot / f"{tg}.timing.jsonl")
+            break
+
+    records: list[dict[str, Any]] = []
+    for p in cands:
+        if not p.is_file():
+            continue
+        for ln in p.read_text(encoding="utf-8", errors="ignore").splitlines():
+            ln = ln.strip()
+            if not ln:
+                continue
+            try:
+                rec = json.loads(ln)
+            except json.JSONDecodeError:
+                continue
+            if not isinstance(rec.get("sentAt"), int):
+                continue
+            # Filter to this trial's execution window when multiple reruns share a tag file
+            if meta.agent_started_ms and rec["sentAt"] < meta.agent_started_ms - 10_000:
+                continue
+            if meta.agent_finished_ms and rec["sentAt"] > meta.agent_finished_ms + 10_000:
+                continue
+            records.append(rec)
+        if records:
+            break
+    records.sort(key=lambda r: int(r["sentAt"]))
+    return records
+
+
+def build_requests_sidecar(
+    lines: list[dict[str, Any]],
+    meta: TrialMeta,
+    timing_records: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Build SHA-256 content-addressed `blobs` + `requests` for pika's Context Drawer.
 
     Must be called on ALREADY-REDACTED `lines` so zero secrets can enter blobs or hashes.
@@ -2218,6 +2374,7 @@ def build_requests_sidecar(lines: list[dict[str, Any]], meta: TrialMeta) -> dict
     history_refs: list[dict[str, str]] = []
     tool_names_seen: list[str] = []
     req_seq = 0
+    used_timing_idx: set[int] = set()
 
     for entry in lines[1:]:
         if entry.get("type") != "message":
@@ -2280,16 +2437,52 @@ def build_requests_sidecar(lines: list[dict[str, Any]], meta: TrialMeta) -> dict
                 "blocks": sorted(set(req_blocks)),
             }
             if isinstance(sent_ms, int):
-                req_obj["timing"] = {"sentAt": sent_ms}
+                timing_obj: dict[str, Any] = {"sentAt": sent_ms}
+                trec = None
+                if timing_records:
+                    # Match unused timing record by exact sentAt first, then nearest within +-2000ms, else positional fallback
+                    for ti, r in enumerate(timing_records):
+                        if ti not in used_timing_idx and r.get("sentAt") == sent_ms:
+                            trec = r
+                            used_timing_idx.add(ti)
+                            break
+                    if trec is None:
+                        best_ti: int | None = None
+                        best_diff = 2001
+                        for ti, r in enumerate(timing_records):
+                            if ti in used_timing_idx or not isinstance(r.get("sentAt"), int):
+                                continue
+                            diff = abs(int(r["sentAt"]) - sent_ms)
+                            if diff < best_diff:
+                                best_diff = diff
+                                best_ti = ti
+                        if best_ti is not None:
+                            trec = timing_records[best_ti]
+                            used_timing_idx.add(best_ti)
+                    if trec is None and req_seq - 1 < len(timing_records) and (req_seq - 1) not in used_timing_idx:
+                        trec = timing_records[req_seq - 1]
+                        used_timing_idx.add(req_seq - 1)
+                if trec is not None:
+                    if isinstance(trec.get("sentAt"), int):
+                        timing_obj["sentAt"] = trec["sentAt"]
+                    if isinstance(trec.get("responseAt"), int):
+                        timing_obj["responseAt"] = trec["responseAt"]
+                    if isinstance(trec.get("firstTokenAt"), int):
+                        timing_obj["firstTokenAt"] = trec["firstTokenAt"]
+                        ft_kind = trec.get("firstToken")
+                        if ft_kind in ("thinking", "text", "toolCall"):
+                            timing_obj["firstToken"] = ft_kind
+                req_obj["timing"] = timing_obj
             requests.append(req_obj)
 
-            # Append this assistant reply into history for subsequent requests
-            compact_asst = {
-                "role": "assistant",
-                "content": msg.get("content") or [],
-            }
-            ah = put_blob(json.dumps(compact_asst, ensure_ascii=False, separators=(",", ":")))
-            history_refs.append({"$pika": ah})
+            # Append successful assistant replies into history for subsequent requests (failed retries were never committed)
+            if msg.get("stopReason") != "error":
+                compact_asst = {
+                    "role": "assistant",
+                    "content": msg.get("content") or [],
+                }
+                ah = put_blob(json.dumps(compact_asst, ensure_ascii=False, separators=(",", ":")))
+                history_refs.append({"$pika": ah})
             continue
 
         if role in ("user", "toolResult"):
@@ -2381,6 +2574,11 @@ def convert_trial(
     fallback_end_ms = int(os.stat(meta.source_path).st_mtime * 1000)
     price = load_price(prices_path, meta.model)
 
+    sse_timings = discover_sse_timing_records(path, meta)
+    if not provider and sse_timings:
+        proxy_prov = next((str(r.get("provider") or "").strip() for r in sse_timings if r.get("provider")), "")
+        if proxy_prov and meta.provider in ("local", "openai", "harbor", ""):
+            meta.provider = proxy_prov
     if meta.source_format == "atif":
         traj = json.loads(raw.decode("utf-8", errors="replace"))
         lines = translate_atif(
@@ -2391,6 +2589,7 @@ def convert_trial(
             fallback_end_ms=fallback_end_ms,
             price=price,
             include_verifier_summary=include_verifier_summary,
+            sse_timings=sse_timings,
         )
     elif meta.source_format == "codex_jsonl":
         lines = translate_codex_jsonl(
@@ -2502,7 +2701,8 @@ def export_batch(
         rel_req = ""
 
         if emit_requests:
-            sidecar = build_requests_sidecar(lines, meta)
+            sse_timings = discover_sse_timing_records(trial_path, meta)
+            sidecar = build_requests_sidecar(lines, meta, timing_records=sse_timings)
             if sidecar["requests"]:
                 req_dest = sessions_dir / f"{stem}.requests.json"
                 req_dest.write_text(
@@ -2711,7 +2911,8 @@ def main() -> None:
         args.output.parent.mkdir(parents=True, exist_ok=True)
         args.output.write_text(text, encoding="utf-8")
         if not args.no_requests:
-            sidecar = build_requests_sidecar(lines, meta)
+            sse_timings = discover_sse_timing_records(trials[0], meta)
+            sidecar = build_requests_sidecar(lines, meta, timing_records=sse_timings)
             if sidecar["requests"]:
                 args.output.with_suffix(".requests.json").write_text(
                     json.dumps(sidecar, ensure_ascii=False, separators=(",", ":")) + "\n",

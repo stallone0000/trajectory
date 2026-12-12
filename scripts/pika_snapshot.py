@@ -18,6 +18,7 @@ Everything the public API returns is already credential-scrubbed by pika; secret
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -110,7 +111,7 @@ def search_docs(entries: list) -> list:
         else:
             continue
         if text.strip():
-            docs.append({"seq": e['seq'], "entryId": e.get("id"), "kind": kind, "at": e.get("timestamp"), "text": text[:4000]})  # 2026-11-14: was 20000; search.json neared GitHub 100 MB file limit
+            docs.append({"seq": e['seq'], "entryId": e.get("id"), "kind": kind, "at": e.get("timestamp"), "text": text[:2500]})  # keep browser search RAM & git chunks lean
     return docs
 
 
@@ -187,17 +188,58 @@ def main() -> None:
         put(d + "updates.json", api.get(pub + f"sessions/{sid}/updates", since=10**9))
         search.append({"sessionId": sid, "sessionTitle": s.get("title"), "project": s.get("project"),
                        "lastAt": s.get("lastAt"), "docs": search_docs(entries)})
-    put("search.json", {"sessions": search})
 
+    # Shard search index into <=12 MiB chunks so GitHub's 50 MB warning / 100 MB hard limit is never hit
+    MAX_SEARCH_CHUNK_BYTES = 12 * 1024 * 1024
+    chunk_names: list[str] = []
+    cur_chunk: list = []
+    cur_bytes = 0
+    for sdoc in search:
+        s_len = len(json.dumps(sdoc, ensure_ascii=False, separators=(",", ":")).encode("utf-8"))
+        if cur_chunk and cur_bytes + s_len > MAX_SEARCH_CHUNK_BYTES:
+            cname = f"search/p{len(chunk_names):02d}.json"
+            put(cname, {"sessions": cur_chunk})
+            chunk_names.append(cname)
+            cur_chunk, cur_bytes = [], 0
+        cur_chunk.append(sdoc)
+        cur_bytes += s_len
+    if cur_chunk or not chunk_names:
+        cname = f"search/p{len(chunk_names):02d}.json"
+        put(cname, {"sessions": cur_chunk})
+        chunk_names.append(cname)
+    put("search-manifest.json", {"chunks": chunk_names})
+
+    # Export Context Drawer requests with lossless per-session content-addressed blob deduplication
+    # (prevents O(N^2) prefix duplication across 100+ turn trajectories -> ~30-70x smaller static repo)
     req_exported, req_bytes = 0, 0
+    session_blobs: dict[str, dict[str, object]] = {}
     if not args.no_requests and request_ids:
         for rid in sorted(request_ids):
             try:
                 robj = api.get(f"api/v1/requests/{urllib.parse.quote(rid, safe='')}")
+                if isinstance(robj, dict) and isinstance(robj.get("payload"), dict) and robj.get("sessionId"):
+                    bsid = str(robj["sessionId"])
+                    bmap = session_blobs.setdefault(bsid, {})
+
+                    def intern(val: object) -> dict[str, str]:
+                        raw_v = json.dumps(val, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
+                        hk = hashlib.sha256(raw_v).hexdigest()[:16]
+                        bmap.setdefault(hk, val)
+                        return {"$ref": hk}
+
+                    payload = dict(robj["payload"])
+                    if isinstance(payload.get("systemPrompt"), str) and len(payload["systemPrompt"]) > 256:
+                        payload["systemPrompt"] = intern(payload["systemPrompt"])
+                    if isinstance(payload.get("messages"), list):
+                        payload["messages"] = [intern(m) for m in payload["messages"]]
+                    robj = {**robj, "_blobsSession": bsid, "payload": payload}
                 put(f"requests/{rid}.json", robj)
                 req_exported += 1
             except urllib.error.HTTPError:
                 continue
+        for bsid, bmap in session_blobs.items():
+            if bmap:
+                put(f"s/{bsid}/req-blobs.json", bmap)
 
     for days in DAYS:
         for ex in EXCLUDE:
@@ -219,9 +261,9 @@ def main() -> None:
         p.write_text(text, encoding="utf-8")
         sz = len(text.encode())
         total += sz
-        if rel.startswith("requests/"):
+        if rel.startswith("requests/") or rel.endswith("/req-blobs.json"):
             req_bytes += sz
-    print(f"wrote {len(files)} files, {total / 1024:.0f} KiB ({req_exported} requests / {req_bytes / 1024:.0f} KiB), {len(sessions)} sessions -> {out}")
+    print(f"wrote {len(files)} files, {total / 1024:.0f} KiB ({req_exported} requests / {req_bytes / 1024:.0f} KiB, {len(chunk_names)} search chunks), {len(sessions)} sessions -> {out}")
 
 
 if __name__ == "__main__":

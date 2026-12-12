@@ -33,26 +33,59 @@ def find_sol62m_trial(tid: str, rnd: int) -> pathlib.Path | None:
 
 
 def find_bailian_trials(finalized_ids: set[str]) -> list[tuple[str, pathlib.Path]]:
-    """Find any completed Bailian Harbor trials under dgx-eval-v9-20261212/harbor-jobs."""
+    """Find the latest completed Bailian Harbor trial per (model, task, sample) under dgx-eval-v9-20261212/harbor-jobs.
+
+    Supports both legacy flat layout `<model>/<task>/<trial_dir>` (sample=s1) and
+    avg@3 multi-sample layout `<model>/<task>/s<k>/<trial_dir>`.
+    """
     out = []
     hroot = EVAL_ROOT / "harbor-jobs"
     if not hroot.is_dir():
         return out
+
+    def inspect_trial(sub: pathlib.Path) -> tuple[str, float, pathlib.Path] | None:
+        rj = sub / "result.json"
+        tj = sub / "agent" / "trajectory.json"
+        if not (rj.is_file() and tj.is_file()):
+            return None
+        try:
+            d = json.loads(rj.read_text(encoding="utf-8"))
+            fin_at = str(d.get("finished_at") or "")
+            if not fin_at:
+                return None
+            # Only publish valid completed evaluations (exclude INFRA_ERROR like InternalServerError/ConnectionError)
+            exc = d.get("exception_info") if isinstance(d.get("exception_info"), dict) else None
+            exc_type = str(exc.get("exception_type") or "") if exc else ""
+            if exc_type and exc_type != "AgentTimeoutError":
+                return None
+            vr = d.get("verifier_result") if isinstance(d.get("verifier_result"), dict) else {}
+            rewards = vr.get("rewards") if isinstance(vr.get("rewards"), dict) else {}
+            if rewards.get("reward") is None:
+                return None
+            return (fin_at, rj.stat().st_mtime, sub)
+        except Exception:
+            return None
+        return None
+
     for model_dir in sorted(p for p in hroot.iterdir() if p.is_dir()):
         for task_dir in sorted(p for p in model_dir.iterdir() if p.is_dir()):
             if task_dir.name not in finalized_ids:
                 continue
+            best_by_sample: dict[str, tuple[str, float, pathlib.Path]] = {}
             for sub in sorted(p for p in task_dir.iterdir() if p.is_dir()):
-                rj = sub / "result.json"
-                tj = sub / "agent" / "trajectory.json"
-                if rj.is_file() and tj.is_file():
-                    try:
-                        d = json.loads(rj.read_text(encoding="utf-8"))
-                        # Only include finished trials (finished_at set and verifier ran or agent finished)
-                        if d.get("finished_at") and (d.get("verifier_result") or d.get("exception_info")):
-                            out.append((model_dir.name, sub))
-                    except Exception:
-                        continue
+                # Check if sub is an avg@3 sample container dir (`s1`, `s2`, `s3`)
+                if sub.name.startswith("s") and sub.name[1:].isdigit():
+                    sample_key = sub.name
+                    for trial_sub in sorted(p for p in sub.iterdir() if p.is_dir()):
+                        cand = inspect_trial(trial_sub)
+                        if cand and (sample_key not in best_by_sample or cand[:2] > best_by_sample[sample_key][:2]):
+                            best_by_sample[sample_key] = cand
+                else:
+                    cand = inspect_trial(sub)
+                    if cand and ("s1" not in best_by_sample or cand[:2] > best_by_sample["s1"][:2]):
+                        best_by_sample["s1"] = cand
+            for sk in sorted(best_by_sample, key=lambda s: int(s[1:]) if s[1:].isdigit() else 99):
+                out.append((model_dir.name, best_by_sample[sk][2]))
     return out
 
 

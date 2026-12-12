@@ -2154,6 +2154,20 @@
    "cost": 0.828336,
    "durationMs": 960604
   },
+  "01a26ad5-d089-7bc5-8877-8151a5ea1292": {
+   "project": "netbench-v9",
+   "task": "819-merge-l1-harvest-x-distromatch",
+   "model": "gpt-6.2-sol",
+   "harness": "harbor-codex",
+   "verdict": "fail",
+   "detail": "hidden tests 12/30",
+   "steps": 53,
+   "failedRequests": 0,
+   "toolCalls": 52,
+   "tokens": 4094178,
+   "cost": 1.193137,
+   "durationMs": 1408006
+  },
   "01a26a5c-6307-769d-a084-c44fbd40ed60": {
    "project": "netbench-v9",
    "task": "820-merge-l1-oscar-x-frcc",
@@ -2266,6 +2280,20 @@
    "cost": 0.645344,
    "durationMs": 975704
   },
+  "01a26ae1-c990-7daf-a5d8-1d09f26d1ace": {
+   "project": "netbench-v9",
+   "task": "828-merge-l1-forestcoll-x-ssdo",
+   "model": "gpt-6.2-sol",
+   "harness": "harbor-codex",
+   "verdict": "fail",
+   "detail": "hidden tests 22/30",
+   "steps": 45,
+   "failedRequests": 0,
+   "toolCalls": 44,
+   "tokens": 2844670,
+   "cost": 0.973313,
+   "durationMs": 1928614
+  },
   "01a26a95-941c-7ebc-9211-c699daae306f": {
    "project": "netbench-v9",
    "task": "829-merge-l1-arrow-x-flexwan",
@@ -2279,6 +2307,20 @@
    "tokens": 2328069,
    "cost": 0.818112,
    "durationMs": 1907344
+  },
+  "01a26ac9-45a0-7af2-ae82-b724dc4328e2": {
+   "project": "netbench-v9",
+   "task": "830-merge-l1-augur-x-xlink-mpquic",
+   "model": "gpt-6.2-sol",
+   "harness": "harbor-codex",
+   "verdict": "fail",
+   "detail": "hidden tests 12/26",
+   "steps": 64,
+   "failedRequests": 0,
+   "toolCalls": 68,
+   "tokens": 4422069,
+   "cost": 1.181092,
+   "durationMs": 1518888
   },
   "01a26a86-553e-7c78-bdd6-01cd4bc04a6c": {
    "project": "netbench-v9",
@@ -2307,6 +2349,62 @@
    "tokens": 1098155,
    "cost": 0.485473,
    "durationMs": 550038
+  },
+  "01a26af0-fffe-7341-aad1-a9a625f8a3cc": {
+   "project": "netbench-v9",
+   "task": "834-merge-l1-queue-mem-x-packetexpress",
+   "model": "gpt-6.2-sol",
+   "harness": "harbor-codex",
+   "verdict": "fail",
+   "detail": "hidden tests 38/47",
+   "steps": 22,
+   "failedRequests": 0,
+   "toolCalls": 21,
+   "tokens": 1026685,
+   "cost": 0.538468,
+   "durationMs": 754400
+  },
+  "01a26af2-1aa8-7b79-957d-bba02969ff1a": {
+   "project": "netbench-v9",
+   "task": "836-merge-l1-lars-ixp-x-isdx",
+   "model": "gpt-6.2-sol",
+   "harness": "harbor-codex",
+   "verdict": "fail",
+   "detail": "hidden tests 27/54",
+   "steps": 24,
+   "failedRequests": 0,
+   "toolCalls": 36,
+   "tokens": 1097558,
+   "cost": 0.540078,
+   "durationMs": 702002
+  },
+  "01a26b33-17e0-74c9-aeab-b7ae15802049": {
+   "project": "netbench-v9",
+   "task": "840-merge-l1-mae-rtc-x-tambur-fec",
+   "model": "gpt-6.2-sol",
+   "harness": "harbor-codex",
+   "verdict": "fail",
+   "detail": "hidden tests 27/30",
+   "steps": 65,
+   "failedRequests": 0,
+   "toolCalls": 64,
+   "tokens": 4445646,
+   "cost": 1.256972,
+   "durationMs": 1498138
+  },
+  "01a26afd-6210-7f05-a8e1-448b64f1ea42": {
+   "project": "netbench-v9",
+   "task": "817-merge-l1-c2dn-x-adaptsize",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 1/30",
+   "steps": 115,
+   "failedRequests": 0,
+   "toolCalls": 163,
+   "tokens": 9243296,
+   "cost": 0.691987,
+   "durationMs": 2654560
   }
  },
  "tasks": {
@@ -2345,6 +2443,12 @@
   "827-merge-l1-artic-x-dashlet": "Closed-loop adaptive video encoder coupled with swipe-aware short-video prefetcher",
   "831-merge-l1-iot-brain-x-madeye": "Observation-conditioned camera contingent scheduler coupled with live PTZ tile-capture & coded radio burst control",
   "829-merge-l1-arrow-x-flexwan": "Restoration-aware optical+packet traffic engineering coupled with flex-grid optical carrier/transponder allocation",
-  "832-merge-l1-leo-handoff-x-satitch": "Shared-telemetry LEO terminal handoff policy coupled with inter-constellation space-ground gateway association"
+  "832-merge-l1-leo-handoff-x-satitch": "Shared-telemetry LEO terminal handoff policy coupled with inter-constellation space-ground gateway association",
+  "819-merge-l1-harvest-x-distromatch": "Fault-aware observation-tree optical collective controller coupled with distributed epoch demand-view matching",
+  "828-merge-l1-forestcoll-x-ssdo": "Throughput-optimal spanning-forest collective scheduler coupled with sparse compute/link deployment planner",
+  "830-merge-l1-augur-x-xlink-mpquic": "Deadline-sensitive multipath retransmission scheduler coupled with QoE-driven multi-path QUIC media transport",
+  "834-merge-l1-queue-mem-x-packetexpress": "Split-packet header/payload switch coupled with boundary-preserving UDP aggregation gateway",
+  "836-merge-l1-lars-ixp-x-isdx": "Latency-aware IXP route server coupled with bank/card-constrained SDN IXP forwarding fabric",
+  "840-merge-l1-mae-rtc-x-tambur-fec": "Adaptive RTC video encoder joint admission coupled with deadline-bound streaming-code erasure recovery"
  }
 }

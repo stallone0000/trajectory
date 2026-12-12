@@ -1,0 +1,1 @@
+{"type":"message","id":"ad3da12f","parentId":"7b9b2c40","timestamp":"2026-12-12T15:56:05.563Z","message":{"role":"toolResult","toolCallId":"call_3441d5c43b794e65948378582a285d44","toolName":"bash","content":[{"type":"text","text":"Partition and receiver differential checks passed\n"}],"isError":false,"timestamp":1797090965563,"durationMs":469}}

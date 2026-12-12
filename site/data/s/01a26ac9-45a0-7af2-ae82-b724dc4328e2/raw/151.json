@@ -1,0 +1,1 @@
+{"type":"message","id":"5b3c488d","parentId":"492b17e3","timestamp":"2026-12-12T15:26:54.605Z","message":{"role":"toolResult","toolCallId":"call_3884aca3c7c64e9a9923c760e6f16ba8","toolName":"bash","content":[{"type":"text","text":"PASS 3 routes under shared-site contention and deterministic replay\n"}],"isError":false,"timestamp":1797089214605,"durationMs":1001}}

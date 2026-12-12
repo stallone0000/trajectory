@@ -1,0 +1,1 @@
+{"type":"message","id":"286d4aca","parentId":"340609b8","timestamp":"2026-12-12T15:57:10.659Z","message":{"role":"toolResult","toolCallId":"call_4c9dda427e3e40db850224496cc1bd78","toolName":"bash","content":[{"type":"text","text":"Parking, return order, and shared-slot overwrite checks passed\n"}],"isError":false,"timestamp":1797091030659,"durationMs":1542}}

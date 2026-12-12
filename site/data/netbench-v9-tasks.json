@@ -1,6 +1,6 @@
 {
  "name": "NetBench v9 Semantic Tree-Merge",
- "generatedUtc": "2026-12-12T15:04:12+00:00",
+ "generatedUtc": "2026-12-12T17:36:40+00:00",
  "targetCount": 32,
  "categories": [
   {
@@ -124,6 +124,22 @@
    "parentB": "153-psn-path",
    "couplingTheme": "In-network switch-port aggregation placement coupled with multipath RDMA path reassignment",
    "finalizedUtc": "2026-12-12T07:21:37+00:00"
+  },
+  {
+   "id": "819-merge-l1-harvest-x-distromatch",
+   "category": "optical",
+   "title": "Control a shared photonic fabric under partial observation",
+   "statement": "# Control a shared photonic fabric under partial observation\n\nEach epoch starts with a GPU collective and ends with a rack transfer window.\nSome collectives disclose a tree of possible stages. Submit one shared policy\nthat minimizes worst elapsed ticks, then worst wear, then worst events,\nor establish that the tree is infeasible. The actual leaf stays hidden until the next frame.\nYour commitment sets the rack interval and the switches that can run at full rate.\nRetunes consume lifetime wear and event budgets. Some switches serve only certain tenants.\nRack owners may disagree. Attempted work can lock the next retune.\nA failed transfer can also darken banks throughout the next tree.\n\nSome transfers run in trains. Before the burst, a successful rack circuit\ncan carry one coherent probe. Its signed return arrives at the next release,\nwhen you must commit the dispersion settings. The probe supply is finite.\nA calibration error can roll back the entire rack transaction. Later releases\ncan freeze the wiring while demand shifts between tenants. Ordinary retunes\nalso incur stranded wear in proportion to unmet express demand.\nMeet every delivery, reliability and resource target on each path.\n\nEdit only these two C++ files in `/workspace`.\n\n- `synthesis/DPSchedulerPath.cc` handles the collective and commits the wiring.\n- `switch/algorithm/k_match.h` reconciles the shards, sets line codes, clears the switches and controls training.\n\nPreserve the supplied topology and matching kernels and the fixed driver interface.\nUse the live GPU pilot receiver. The driver runs one path at a time.\nYour controller must respond before it can see the next observation.\nAll paths sharing a history must have the same actions through that history.\n\nRead `/workspace/CONTRACT.md` for the wire format, legal actions, certificates,\nfeedback rules, resource limits and quantitative targets.\nBuild from `/workspace` with `make -j2` and run `./optical` on the duplex stream.\nRun `make smoke` with a GPU attached for two small interface checks.\nThe starter builds but leaves the control decisions unfinished.\nThe evaluation rebuilds offline and checks every path independently.\n",
+   "kind": "instruction",
+   "hardware": "gpu",
+   "gpuRequired": true,
+   "reviewScore": 98,
+   "hardeningRound": 1,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "185-harvest",
+   "parentB": "357-distromatch-optical-epochs",
+   "couplingTheme": "Fault-aware observation-tree optical collective controller coupled with distributed epoch demand-view matching",
+   "finalizedUtc": "2026-12-12T15:48:58+00:00"
   },
   {
    "id": "820-merge-l1-oscar-x-frcc",
@@ -254,6 +270,22 @@
    "finalizedUtc": "2026-12-12T14:15:39+00:00"
   },
   {
+   "id": "828-merge-l1-forestcoll-x-ssdo",
+   "category": "datacenter",
+   "title": "Operate a shared accelerator fabric",
+   "statement": "# Operate a shared accelerator fabric\n\nSchedule recurring allgathers and divisible network and compute traffic on\none live fabric. A reservation holds link capacity, while actual tree copies\nand deployed traffic also compete at shared ports and switch queues.\nA switch can guarantee service several ticks ahead. Each live forest keeps\nits original physical routes while queue backlogs carry over. A failed\nlaunch rolls back its lease and split, leaving heat, backlog and spent\nbudgets behind.\n\nRead `/workspace/CONTRACT.md` for the protocol, limits and service objectives.\nImplement both extensions below their marked lines. Only these files are collected.\n\n- `/workspace/submission/pipeline_allgather.py`\n- `/workspace/submission/linear_src/linear_routing.py`\n\nPreserve the upstream cores and driver. Maintain the lease calendar, provide\nweighted forests or denial witnesses, and certify one common deployment for\nall scenarios. Control the switch and choose measurements online. Forecast\nboth resource penalties and queue slowdown before each deployment.\nThe driver supplies graph and path incidence, JSON framing and GPU counters.\n\nWork offline in `/workspace`. Build with `sh build.sh`, run\n`python -I -B driver.py` with JSON lines and use `python -I -B smoke.py` for\na small schema check. Every scored episode must meet every service objective\nand all frame requirements.\n",
+   "kind": "instruction",
+   "hardware": "gpu",
+   "gpuRequired": true,
+   "reviewScore": 98,
+   "hardeningRound": 2,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "20-forestcoll",
+   "parentB": "50-ssdo",
+   "couplingTheme": "Throughput-optimal spanning-forest collective scheduler coupled with sparse compute/link deployment planner",
+   "finalizedUtc": "2026-12-12T16:10:09+00:00"
+  },
+  {
    "id": "829-merge-l1-arrow-x-flexwan",
    "category": "optical",
    "title": "Keep the backbone in service",
@@ -268,6 +300,22 @@
    "parentB": "7234-flexwan-software-hardware-co-design-for-525506bc",
    "couplingTheme": "Restoration-aware optical+packet traffic engineering coupled with flex-grid optical carrier/transponder allocation",
    "finalizedUtc": "2026-12-12T14:46:55+00:00"
+  },
+  {
+   "id": "830-merge-l1-augur-x-xlink-mpquic",
+   "category": "transport",
+   "title": "Keep the decoder running through handovers",
+   "statement": "# Keep the decoder running through handovers\n\nBuild a causal multipath QUIC sender for a mobile video service. Route\nstaggered originals, schedule whole-picture retries, and audit an alternate\npacket journal each tick. A limited data plan pays for both radio traffic\nand measurements.\n\nDuring a handover you must commit relay reservations for three possible\nroutes before the receiver's route is known. The initial legs are shared.\nIn any reception scenario, a simultaneous loss of both radio bearers can\nstrand the receiver for the rest of the crossing. Playback, radio spending,\nqueue estimates and protection on all routes count toward qualification.\n\nRead [CONTRACT.md](/workspace/CONTRACT.md) for the protocol, resource limits\nand five service requirements. The driver and clock are in /workspace/fixed.\n\nSubmit only the two files under /workspace/submission. Implement the\nextensions in mpshell/link_queue.cc and\nxquic/src/transport/reinjection_control/xqc_reinj_deadline.c. Preserve the\nsupplied source through each extension marker.\n\nFrom /workspace, build and exercise the sender offline.\n\n```sh\n./build.sh\n./relay < smoke.in\npython3 smoke.py\n```\n\nThe verifier rebuilds the sources in a separate container and interacts\nwith the executable one tick at a time. The smoke checks the interface only.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 99,
+   "hardeningRound": 1,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "509-augur-practical-mobile-multipath-transport-service-1e544183",
+   "parentB": "717-xlink-qoe-driven-multi-path-quic-386c7c64",
+   "couplingTheme": "Deadline-sensitive multipath retransmission scheduler coupled with QoE-driven multi-path QUIC media transport",
+   "finalizedUtc": "2026-12-12T15:36:39+00:00"
   },
   {
    "id": "831-merge-l1-iot-brain-x-madeye",
@@ -300,6 +348,54 @@
    "parentB": "424-seamless-inter-constellation",
    "couplingTheme": "Shared-telemetry LEO terminal handoff policy coupled with inter-constellation space-ground gateway association",
    "finalizedUtc": "2026-12-12T14:41:19+00:00"
+  },
+  {
+   "id": "834-merge-l1-queue-mem-x-packetexpress",
+   "category": "dataplane",
+   "title": "Run a UDP gateway across a split-packet switch",
+   "statement": "# Run a UDP gateway across a split-packet switch\n\nOperate one online gateway and its switch in `/workspace`.\nThe gateway bundles IPv4 UDP packets. The switch sends headers to a network\nfunction and pauses payloads until their processed headers return.\nThe size of each bundle affects the next window's available switch capacity.\n\nMeasure the service pressure through admitted traffic and reserve capacity\nbefore the live windows of each lease. Readings can arrive late or saturate.\nKeep original datagram boundaries intact across register reuse, partial\nreceives, path changes and FIFO recovery. Meet all four service targets.\n\nRead `/workspace/CONTRACT.md` for the interfaces, event order and scoring.\nImplement both C++17 modules in place and submit these two source files.\n\n- `/workspace/switch/ingress_controls/payload_split.cc`\n- `/workspace/gateway/librte_px/px.cc`\n\nBuild with `cd /workspace && make -j3`.\nRun `python3 smoke/run.py` there for a small delivery check.\nThe executable `./relay` exchanges windows over stdin and stdout.\nThe supplied driver handles that exchange and links both modules.\nOnly the two source files are collected. Leave the driver, build system,\nhardware adapters, packet routines and smoke fixture intact.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 98,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "231-queue-mem",
+   "parentB": "150-packetexpress",
+   "couplingTheme": "Split-packet header/payload switch coupled with boundary-preserving UDP aggregation gateway",
+   "finalizedUtc": "2026-12-12T16:07:05+00:00"
+  },
+  {
+   "id": "836-merge-l1-lars-ixp-x-isdx",
+   "category": "routing",
+   "title": "Peering leases on a programmable exchange",
+   "statement": "# Peering leases on a programmable exchange\n\nComplete the exchange under `/workspace`. Each installation changes which\npaths you can measure before you bind the next traffic lease. A stale export\ncan strand traffic and keep switch resources occupied across later cutovers.\n\nEdit both runtime modules in place. Only these two files are collected.\n\n* `src/sweep/module_icmp_echoscan_sweeproutes.cpp` maintains the live\n  multipath measurement index behind the supplied capture decoder.\n* `src/pctrl/ss_rule_scheme.py` implements the route server, deployment\n  controller and versioned packet fabric using the supplied policy machinery.\n\nRead `/workspace/CONTRACT.md` for the complete interfaces, resource model,\nlegality checks and service objectives. All inputs are offline records.\nNo external packages, network access or privileged operations are needed.\n\nBuild, exercise the stream and run the small public check from `/workspace`.\n\n```sh\nbash build.sh\npython3 runtime.py < public/smoke.jsonl\npython3 public/check.py\n```\n\nThe verifier rebuilds from source and supplies each next event interactively.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 96,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "148-lars",
+   "parentB": "753-an-industrial-scale-software-defined-internet-e97b9c92",
+   "couplingTheme": "Latency-aware IXP route server coupled with bank/card-constrained SDN IXP forwarding fabric",
+   "finalizedUtc": "2026-12-12T16:08:13+00:00"
+  },
+  {
+   "id": "840-merge-l1-mae-rtc-x-tambur-fec",
+   "category": "transport",
+   "title": "Keep a live video conference playable through burst loss",
+   "statement": "# Keep a live video conference playable through burst loss\n\nWork in `/workspace`. Several video feeds share one encoder, one paced link\nand one receiver work queue. You control a single live session one batch\nat a time. Your decisions affect the observations and capacity available\nto later batches.\n\nImplement both C++17 extensions below the marked lines in these files.\n\n* `/workspace/rtc/h264_encoder_impl.cc` handles feedback, virtual buffers,\n  packet service, probing, pace selection and joint frame admission.\n* `/workspace/fec/streaming_code_packetization.cc` handles the receiver,\n  interference estimates and binding reservations for future parity.\n\nRead `/workspace/CONTRACT.md` (packaged as `environment/CONTRACT.md`) for\nthe interfaces, timing, admissibility rules, playback semantics and SLAs.\nThe fixed driver calls both hooks and emits a single journal per tick.\nThe verifier rebuilds from the two submitted source files and clean stock\nfiles. Keep the prefixes intact. No other files are submitted.\n\nBuild with `make -j3`. Run `./studio < smoke.in` or use `make smoke` for a\none-tick admission check. The starter intentionally fails this check.\nFull sessions require exact accounting and simultaneous service targets.\nThere is no network connection or access to upcoming traffic.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 97,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "216-mae-more-adaptive-video-encoder-for",
+   "parentB": "501-tambur-efficient-loss-recovery-for-videoconferencing-05ee0fa",
+   "couplingTheme": "Adaptive RTC video encoder joint admission coupled with deadline-bound streaming-code erasure recovery",
+   "finalizedUtc": "2026-12-12T17:30:15+00:00"
   }
  ]
 }

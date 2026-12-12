@@ -1,0 +1,1 @@
+{"type":"message","id":"2fd52716","parentId":"1f703bbc","timestamp":"2026-12-12T17:25:22.891Z","message":{"role":"toolResult","toolCallId":"call_7fd52615fa0c411b98f4395e218450f4","toolName":"wait","content":[{"type":"text","text":"Script running with cell ID 47\nWall time 1.0 seconds\nOutput:\n"}],"isError":false,"timestamp":1797096322891,"durationMs":1000}}

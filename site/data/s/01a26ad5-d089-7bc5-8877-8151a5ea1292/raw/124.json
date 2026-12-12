@@ -1,0 +1,1 @@
+{"type":"message","id":"fb699500","parentId":"da0a73b9","timestamp":"2026-12-12T15:40:09.321Z","message":{"role":"toolResult","toolCallId":"call_457b2842730f49e8a8d0ba44d4aeded0","toolName":"bash","content":[{"type":"text","text":"g++ -O2 -std=c++17 -Wall -Wextra -Wpedantic -MMD -MP   -c -o wire.o wire.cc\n"}],"isError":false,"timestamp":1797090009321,"durationMs":1001}}

@@ -1,0 +1,1 @@
+{"type":"message","id":"9760e8ad","parentId":"e31bae7b","timestamp":"2026-12-12T15:37:59.910Z","message":{"role":"toolResult","toolCallId":"call_535008ce5d414a38ab111bedcca60119","toolName":"write_stdin","content":[{"type":"text","text":"large protected chain 5.379 s 235968\n"}],"isError":false,"timestamp":1797089879910,"durationMs":0}}
