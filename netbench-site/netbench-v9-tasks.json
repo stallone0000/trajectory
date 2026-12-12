@@ -1,6 +1,6 @@
 {
  "name": "NetBench v9 Semantic Tree-Merge",
- "generatedUtc": "2026-12-12T21:29:17+00:00",
+ "generatedUtc": "2026-12-12T23:35:40+00:00",
  "targetCount": 32,
  "categories": [
   {
@@ -492,6 +492,22 @@
    "parentB": "295-opus",
    "couplingTheme": "Staged optical fabric cutover & two-hop traffic-split planner coupled with shared photonic rail controller",
    "finalizedUtc": "2026-12-12T20:51:09+00:00"
+  },
+  {
+   "id": "849-merge-l1-neuro-edge-x-rocket-video",
+   "category": "edge_iot",
+   "title": "Keep a fleet of video inference services online",
+   "statement": "# Keep a fleet of video inference services online\n\nBuild a causal controller for an edge video service in `/workspace`.\nEach lease starts with a short sensing window. The selected taps determine\nwhich scene measurements arrive and how many migration credits remain.\nCommit one deployment for the lease and dispatch video profiles in pairs\nof service slots. Traffic, contention and decoder recovery persist across decisions.\n\nRead `/workspace/CONTRACT.md` for the interface, accounting and service targets.\nSubmit exactly these two source files, preserving their supplied prefixes.\n\n- Append the placement and dispatch controller to `train/predictors.py`.\n- Extend the detector and profile selector in\n  `src/VAP/LineDetector/FallingEdgeCrossingDetector.cs`.\n\nThe supplied driver links the two extensions and runs the GPU latency head.\nIt streams one observation at a time. Each response is irrevocable.\nThe verifier rebuilds with the original driver and support files.\n\nRun `make -B build` from the workspace.\nRun `python3 -B run.py` for the live JSON-lines interface.\nRun `python3 -B smoke.py` for a tiny interactive schema check.\nWork offline. Meet all service targets in every scored session.\n",
+   "kind": "instruction",
+   "hardware": "gpu",
+   "gpuRequired": true,
+   "reviewScore": 96,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "352-neuro-edge-placement",
+   "parentB": "692-live-video-analytics-at-scale-with-8c0a2181",
+   "couplingTheme": "Dynamic edge inference service placement coupled with multi-stream adaptive video analytics profile scheduler",
+   "finalizedUtc": "2026-12-12T22:00:02+00:00"
   }
  ]
 }

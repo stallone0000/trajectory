@@ -1,0 +1,1 @@
+{"type":"message","id":"493530fc","parentId":"dc85764c","timestamp":"2026-12-12T21:55:25.753Z","message":{"role":"toolResult","toolCallId":"call_14_2","toolName":"bash","content":[{"type":"text","text":"(executed in batched terminal turn; see final command output)"}],"isError":false,"timestamp":1797112525753,"durationMs":369}}

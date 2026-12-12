@@ -1,0 +1,1 @@
+{"type":"message","id":"9bd6fb8d","parentId":"ef30b520","timestamp":"2026-12-12T21:42:24.642Z","message":{"role":"custom","customType":"harbor.feedback","content":"Previous response had parsing errors:\nERROR: Missing required fields: analysis, plan, commands\n\nPlease fix these issues and provide a proper JSON response.","display":true,"timestamp":1797111744642}}
