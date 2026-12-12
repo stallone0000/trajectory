@@ -1,0 +1,1 @@
+{"type":"message","id":"6e692962","parentId":"f2b1db2f","timestamp":"2026-12-12T20:57:50.469Z","message":{"role":"toolResult","toolCallId":"call_5463c16d56a44b2ca4ad767b08ece556","toolName":"bash","content":[{"type":"text","text":"same-tap scan routes, two-symbol capture, and gated likelihood checks passed\n"}],"isError":false,"timestamp":1797109070469,"durationMs":243}}

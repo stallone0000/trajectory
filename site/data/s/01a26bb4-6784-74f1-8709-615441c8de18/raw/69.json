@@ -1,0 +1,1 @@
+{"type":"message","id":"639d9203","parentId":"5bd1ca46","timestamp":"2026-12-12T19:34:37.242Z","message":{"role":"toolResult","toolCallId":"call_768a8e39bc4842e5b7c75254c648fcfa","toolName":"bash","content":[{"type":"text","text":"All 16 pressure profiles passed the two-block cutover and assured-delivery check.\n"}],"isError":false,"timestamp":1797104077242,"durationMs":1002}}

@@ -1,0 +1,1 @@
+{"type":"message","id":"a1cc261f","parentId":"12a160a6","timestamp":"2026-12-12T19:27:22.414Z","message":{"role":"toolResult","toolCallId":"call_b2777c10fcd7417483d4a55651bc5ebd","toolName":"write_stdin","content":[{"type":"text","text":"smoke passed\n"}],"isError":false,"timestamp":1797103642414,"durationMs":0}}

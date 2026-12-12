@@ -1,0 +1,1 @@
+{"type":"message","id":"7c6565be","parentId":"3ea470b8","timestamp":"2026-12-12T19:27:20.633Z","message":{"role":"toolResult","toolCallId":"call_e5be5a0d71574ff5827a139ba954ccfc","toolName":"bash","content":[{"type":"text","text":"-rwxr-xr-x 1 root root 5471205 Dec 12 19:27 edge\n"}],"isError":false,"timestamp":1797103640633,"durationMs":0}}

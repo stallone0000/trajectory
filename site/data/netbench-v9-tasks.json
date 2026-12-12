@@ -1,6 +1,6 @@
 {
  "name": "NetBench v9 Semantic Tree-Merge",
- "generatedUtc": "2026-12-12T19:30:50+00:00",
+ "generatedUtc": "2026-12-12T21:29:17+00:00",
  "targetCount": 32,
  "categories": [
   {
@@ -414,6 +414,22 @@
    "finalizedUtc": "2026-12-12T16:08:13+00:00"
   },
   {
+   "id": "837-merge-l1-madeyoureset-x-planetserve",
+   "category": "applications",
+   "title": "Operate a streaming inference gateway during fabric cutovers",
+   "statement": "# Operate a streaming inference gateway during fabric cutovers\n\nWork offline in `/workspace`. Read `/workspace/CONTRACT.md` first.\n\nA reset frees a client stream while its replica may keep running. Several\ntenants can own the same generation. Peer cache summaries arrive in\nfragments and can outlive their leases. In switched service, each pressure\nmeasurement also controls one stage of the return path. The stage depends\non real dispatched work and its owners at handoff. A relay can strand\npages across later cutovers.\n\nExtend both supplied modules in place.\n\n* `stimulus/client.go` owns stream state, generation ownership, cancellation\n  and the ordered dispatch commitment.\n* `HashRadixTree/HashRadixTree.py` owns replica and cache state, routing,\n  pressure forecasts and measurement decisions.\n\nOnly these two source files are collected. Keep the supplied interfaces.\nThe fixed driver, memory-only frame writers, CUDA projector and vendored\ndependencies are available in the workspace. Use the installed Go\ntoolchain, Python standard library and one GPU.\n\nBuild with `./build.sh`. Run with `python -I -B run.py`. Check one public\nprefix with `python -I -B run.py < smoke.jsonl | python -I -B smoke.py`.\nThe starter builds but fails this check.\n\nThe gateway must obey the protocol at every tick. Every scored episode\nmust meet its delivery, tenant, cost and pressure targets together.\nSwitched service also has a rolling continuity requirement. Only the\ncurrent tick is available before each commitment.\n",
+   "kind": "instruction",
+   "hardware": "gpu",
+   "gpuRequired": true,
+   "reviewScore": 97,
+   "hardeningRound": 1,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "62-madeyoureset",
+   "parentB": "51-planetserve",
+   "couplingTheme": "HTTP/2 stream-reset reverse-proxy work accounting coupled with distributed LLM prefix-cache serving router",
+   "finalizedUtc": "2026-12-12T19:42:59+00:00"
+  },
+  {
    "id": "840-merge-l1-mae-rtc-x-tambur-fec",
    "category": "transport",
    "title": "Keep a live video conference playable through burst loss",
@@ -444,6 +460,38 @@
    "parentB": "7238-l2d2-low-latency-distributed-downlink-for-7da3714c",
    "couplingTheme": "Uninterrupted LEO control-plane handover planner coupled with distributed ground-antenna downlink scheduler",
    "finalizedUtc": "2026-12-12T17:43:54+00:00"
+  },
+  {
+   "id": "845-merge-l1-radiosight-x-cruising-spectrum",
+   "category": "wireless",
+   "title": "Keep a mobile downlink in service through sector changes",
+   "statement": "# Keep a mobile downlink in service through sector changes\n\nA base station serves moving headsets through a changing field of reflectors.\nIts propagation forecasts omit a drifting directional loss. Training costs\ncredits, changes the receive filter and can retune the data chain. Reports\narrive late. A tap can feed several switched subarrays with different\nlater measurements. The payload ACK samples one synchronization packet.\n\nAt a sector boundary the final filter and the last two transmitted beam\nindices of each agile stream double as a handoff. The destination is still\nuncertain when the burst is committed. Relative beam gains on both agile\nbands matter at every cutover. Lost capacity persists for several\nwindows and can also compromise the first measurements in the new sector.\n\nImplement both extensions under `/workspace`.\n\n* Implement `track` in `radio/spectrum.py` for the live channel and loss map.\n* Implement `steer` in `radio/beams.py` for training and multi-user downlink commitments.\n\nPreserve both supplied prefixes through their extension markers. Only\nthese two files are collected. The station, SDK and GPU propagation engine\nare fixed. Work offline with the installed Python, NumPy and SciPy.\n\nRead `/workspace/CONTRACT.md` for the exchange, link model, resource\nrules and service targets. From `/workspace`, run `make` and `make smoke`.\nReplay the tiny unscored exchange with\n`python3 -B -m radio.station < example.jsonl`. Qualification tests one\ncausal policy on private episodes, one request at a time.\n",
+   "kind": "instruction",
+   "hardware": "gpu",
+   "gpuRequired": true,
+   "reviewScore": 97,
+   "hardeningRound": 1,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "55-radiosight",
+   "parentB": "450-cruising-the-spectrum",
+   "couplingTheme": "RF field & beam geometry estimator coupled with hidden-channel spectrum mobility under scarce retune cap",
+   "finalizedUtc": "2026-12-12T21:04:33+00:00"
+  },
+  {
+   "id": "847-merge-l1-atro-x-opus",
+   "category": "optical",
+   "title": "Operate a staged optical fabric during live rail handoffs",
+   "statement": "# Operate a staged optical fabric during live rail handoffs\n\nA fleet of data centers shares a photonic programming service.\nCommission reusable jobs, audit incoming standby plans and operate the fleet one dispatch at a time.\nEach job couples integer circuit retention, installation and routing to a train of striped transfers.\nA rail change can darken a fabric path during cutover.\nFabric work in turn delays the shared programmers and spends scarce dispatch credits.\n\nDuring operation you can change banks and request measurements.\nReadings arrive late and can saturate. Payload requests arrive after the last bank decision.\nEstimate the current channel response and deliver traffic while meeting all service targets.\nA missed handoff reduces later commissioning capacity.\n\nWork in `/workspace`. Read `/workspace/CONTRACT.md` for the full interface, physics and grading rules.\nExtend both modules in place and submit only these files.\n\n- `/workspace/fabric/No_Bypass.py`\n- `/workspace/rails/topo_gen_pp_split.py`\n\nBuild with `make -j2` and run the interactive controller with `python3 drive.py`.\nUse `make smoke` for a small protocol check on the GPU.\nThe supplied driver owns the stream, topology expansion and optical projection.\nThe verifier restores all other files and rebuilds in a fresh offline environment.\n",
+   "kind": "instruction",
+   "hardware": "gpu",
+   "gpuRequired": true,
+   "reviewScore": 95,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "237-atro",
+   "parentB": "295-opus",
+   "couplingTheme": "Staged optical fabric cutover & two-hop traffic-split planner coupled with shared photonic rail controller",
+   "finalizedUtc": "2026-12-12T20:51:09+00:00"
   }
  ]
 }
