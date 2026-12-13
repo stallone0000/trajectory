@@ -2631,6 +2631,20 @@
    "cost": 0.751059,
    "durationMs": 3426587
   },
+  "01a26f03-a5eb-74a8-beee-849fa97dfb63": {
+   "project": "netbench-v9",
+   "task": "816-merge-l1-geminet-x-cascara",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 10/27",
+   "steps": 102,
+   "failedRequests": 0,
+   "toolCalls": 182,
+   "tokens": 9155096,
+   "cost": 0.941014,
+   "durationMs": 4237659
+  },
   "01a26afd-6210-7f05-a8e1-448b64f1ea42": {
    "project": "netbench-v9",
    "task": "817-merge-l1-c2dn-x-adaptsize",
@@ -2701,6 +2715,20 @@
    "cost": 1.407108,
    "durationMs": 5359857
   },
+  "01a26f45-834f-7a6c-97a7-a3d64b6677da": {
+   "project": "netbench-v9",
+   "task": "818-merge-l1-turbo-agg-x-psn-path",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 13/42",
+   "steps": 157,
+   "failedRequests": 1,
+   "toolCalls": 234,
+   "tokens": 13984167,
+   "cost": 1.160412,
+   "durationMs": 4789770
+  },
   "01a26bc5-40fc-7150-beee-ea043b460859": {
    "project": "netbench-v9",
    "task": "819-merge-l1-harvest-x-distromatch",
@@ -2714,6 +2742,34 @@
    "tokens": 8828966,
    "cost": 0.70294,
    "durationMs": 2804826
+  },
+  "01a26ec1-f006-7b89-a30a-c5f621e77dbd": {
+   "project": "netbench-v9",
+   "task": "819-merge-l1-harvest-x-distromatch",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 9/30",
+   "steps": 140,
+   "failedRequests": 0,
+   "toolCalls": 212,
+   "tokens": 12356977,
+   "cost": 1.053197,
+   "durationMs": 4044398
+  },
+  "01a26eed-08d0-7668-9dc0-50942e9f312f": {
+   "project": "netbench-v9",
+   "task": "819-merge-l1-harvest-x-distromatch",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 0/30",
+   "steps": 120,
+   "failedRequests": 0,
+   "toolCalls": 229,
+   "tokens": 9689339,
+   "cost": 1.048192,
+   "durationMs": 4615462
   },
   "01a26b42-0e1c-72fa-a833-e67b4b207236": {
    "project": "netbench-v9",
@@ -3723,6 +3779,48 @@
    "cost": 1.035117,
    "durationMs": 4420857
   },
+  "01a26ee4-3489-7113-80ee-12350744be89": {
+   "project": "netbench-v9",
+   "task": "852-merge-l1-planb-x-flowzip",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 26/59",
+   "steps": 130,
+   "failedRequests": 0,
+   "toolCalls": 189,
+   "tokens": 10719111,
+   "cost": 0.755344,
+   "durationMs": 2660535
+  },
+  "01a26ee4-3e36-79cc-93ff-cfe6dcf721f4": {
+   "project": "netbench-v9",
+   "task": "852-merge-l1-planb-x-flowzip",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 24/59",
+   "steps": 125,
+   "failedRequests": 1,
+   "toolCalls": 158,
+   "tokens": 10257581,
+   "cost": 0.637175,
+   "durationMs": 1948516
+  },
+  "01a26ee4-4887-7976-863c-f2ac1545583b": {
+   "project": "netbench-v9",
+   "task": "852-merge-l1-planb-x-flowzip",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 25/59",
+   "steps": 133,
+   "failedRequests": 1,
+   "toolCalls": 193,
+   "tokens": 12276440,
+   "cost": 0.736029,
+   "durationMs": 2275468
+  },
   "01a26b42-4a93-7fc5-8768-d4e226dabdba": {
    "project": "netbench-v9",
    "task": "814-merge-l1-ebpf-prefetch-x-cc-isolation",
@@ -3821,6 +3919,34 @@
    "cost": 0.456159,
    "durationMs": 7217926
   },
+  "01a26f94-fd5e-7223-bba3-1c823108b505": {
+   "project": "netbench-v9",
+   "task": "816-merge-l1-geminet-x-cascara",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 0/27",
+   "steps": 54,
+   "failedRequests": 2,
+   "toolCalls": 71,
+   "tokens": 2624361,
+   "cost": 0.36274,
+   "durationMs": 7281031
+  },
+  "01a26f53-b540-7e50-85f6-34e8ffb5c0d6": {
+   "project": "netbench-v9",
+   "task": "816-merge-l1-geminet-x-cascara",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 0/27",
+   "steps": 48,
+   "failedRequests": 0,
+   "toolCalls": 54,
+   "tokens": 2700427,
+   "cost": 0.393877,
+   "durationMs": 7200872
+  },
   "01a26b42-5e2a-79a2-bd22-bb17cbece356": {
    "project": "netbench-v9",
    "task": "817-merge-l1-c2dn-x-adaptsize",
@@ -3877,6 +4003,34 @@
    "cost": 0.48347,
    "durationMs": 7212965
   },
+  "01a26ef8-6197-7601-a38c-6f9ce8866760": {
+   "project": "netbench-v9",
+   "task": "818-merge-l1-turbo-agg-x-psn-path",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 0/42",
+   "steps": 95,
+   "failedRequests": 1,
+   "toolCalls": 109,
+   "tokens": 7740551,
+   "cost": 0.569018,
+   "durationMs": 7301302
+  },
+  "01a26f53-aaec-73cd-9566-126541f520f2": {
+   "project": "netbench-v9",
+   "task": "818-merge-l1-turbo-agg-x-psn-path",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 0/42",
+   "steps": 64,
+   "failedRequests": 1,
+   "toolCalls": 72,
+   "tokens": 3833037,
+   "cost": 0.459958,
+   "durationMs": 7215504
+  },
   "01a26dda-c365-796d-9578-e9a1cf79a0e4": {
    "project": "netbench-v9",
    "task": "819-merge-l1-harvest-x-distromatch",
@@ -3890,6 +4044,34 @@
    "tokens": 14063614,
    "cost": 0.707823,
    "durationMs": 7210420
+  },
+  "01a26ef7-b980-723c-8fb1-5532ab0386d1": {
+   "project": "netbench-v9",
+   "task": "819-merge-l1-harvest-x-distromatch",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 0/30",
+   "steps": 78,
+   "failedRequests": 1,
+   "toolCalls": 93,
+   "tokens": 3703991,
+   "cost": 0.52353,
+   "durationMs": 7312236
+  },
+  "01a26f53-a090-7f5a-8182-a55969aeb07a": {
+   "project": "netbench-v9",
+   "task": "819-merge-l1-harvest-x-distromatch",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 0/30",
+   "steps": 103,
+   "failedRequests": 1,
+   "toolCalls": 110,
+   "tokens": 8528166,
+   "cost": 0.452441,
+   "durationMs": 7241363
   },
   "01a26b42-67ec-79e5-92fc-f095f742949e": {
    "project": "netbench-v9",
@@ -4031,6 +4213,34 @@
    "cost": 0.558,
    "durationMs": 7235817
   },
+  "01a26ef7-772f-7bcc-ac80-7b0f6c56cd4f": {
+   "project": "netbench-v9",
+   "task": "823-merge-l1-fenix-x-prvtel",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 0/90",
+   "steps": 100,
+   "failedRequests": 0,
+   "toolCalls": 174,
+   "tokens": 8348227,
+   "cost": 0.529678,
+   "durationMs": 7200872
+  },
+  "01a26f1a-d44d-7bbd-8ec2-e0e32c75e5ca": {
+   "project": "netbench-v9",
+   "task": "823-merge-l1-fenix-x-prvtel",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 15/90",
+   "steps": 130,
+   "failedRequests": 0,
+   "toolCalls": 232,
+   "tokens": 11693518,
+   "cost": 0.449027,
+   "durationMs": 7200864
+  },
   "01a26bb1-101c-7d84-9cce-327caf6dab72": {
    "project": "netbench-v9",
    "task": "824-merge-l1-scamp-trie-x-flowturbo",
@@ -4143,6 +4353,34 @@
    "cost": 0.599269,
    "durationMs": 7211294
   },
+  "01a26eb6-ace1-75b5-a5a9-f50b6760ce6b": {
+   "project": "netbench-v9",
+   "task": "826-merge-l1-ncflow-x-shoofly",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 0/24",
+   "steps": 154,
+   "failedRequests": 2,
+   "toolCalls": 168,
+   "tokens": 17115172,
+   "cost": 0.708051,
+   "durationMs": 7201912
+  },
+  "01a26eb7-e8f3-7090-aba5-7925aececc6c": {
+   "project": "netbench-v9",
+   "task": "827-merge-l1-artic-x-dashlet",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 5/30",
+   "steps": 118,
+   "failedRequests": 1,
+   "toolCalls": 142,
+   "tokens": 9315269,
+   "cost": 0.562877,
+   "durationMs": 7201506
+  },
   "01a26e89-a078-7e63-9129-ac318edb6132": {
    "project": "netbench-v9",
    "task": "827-merge-l1-artic-x-dashlet",
@@ -4156,6 +4394,34 @@
    "tokens": 9413294,
    "cost": 0.579563,
    "durationMs": 7228562
+  },
+  "01a26eac-51e3-76c7-9033-26f14f324b58": {
+   "project": "netbench-v9",
+   "task": "827-merge-l1-artic-x-dashlet",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 1/30",
+   "steps": 89,
+   "failedRequests": 1,
+   "toolCalls": 102,
+   "tokens": 7065635,
+   "cost": 0.530268,
+   "durationMs": 7230364
+  },
+  "01a26f26-8ec6-7beb-b601-1a1888f4c463": {
+   "project": "netbench-v9",
+   "task": "828-merge-l1-forestcoll-x-ssdo",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 0/30",
+   "steps": 98,
+   "failedRequests": 1,
+   "toolCalls": 107,
+   "tokens": 8192973,
+   "cost": 0.529286,
+   "durationMs": 7243251
   },
   "01a26e88-f979-71ec-a9e7-72296ee381eb": {
    "project": "netbench-v9",
@@ -4212,6 +4478,20 @@
    "tokens": 3845664,
    "cost": 0.536598,
    "durationMs": 7200882
+  },
+  "01a26eb6-dee4-7950-83e3-3184e771fc2f": {
+   "project": "netbench-v9",
+   "task": "829-merge-l1-arrow-x-flexwan",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 0/30",
+   "steps": 72,
+   "failedRequests": 2,
+   "toolCalls": 83,
+   "tokens": 4214058,
+   "cost": 0.535866,
+   "durationMs": 7230087
   },
   "01a26c1f-89c5-7400-b8c7-cca07299b695": {
    "project": "netbench-v9",
@@ -4801,6 +5081,48 @@
    "cost": 0.419868,
    "durationMs": 7200876
   },
+  "01a26ee4-0c53-7da4-b9ca-295a232c8436": {
+   "project": "netbench-v9",
+   "task": "852-merge-l1-planb-x-flowzip",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 24/59",
+   "steps": 196,
+   "failedRequests": 0,
+   "toolCalls": 278,
+   "tokens": 24520181,
+   "cost": 0.642793,
+   "durationMs": 7200845
+  },
+  "01a26ee4-1650-7dd9-bede-a5405ffcb453": {
+   "project": "netbench-v9",
+   "task": "852-merge-l1-planb-x-flowzip",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 24/59",
+   "steps": 172,
+   "failedRequests": 1,
+   "toolCalls": 188,
+   "tokens": 15250266,
+   "cost": 0.434222,
+   "durationMs": 7222091
+  },
+  "01a26ee4-223f-7067-b9a6-f2fa6ca9b975": {
+   "project": "netbench-v9",
+   "task": "852-merge-l1-planb-x-flowzip",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 22/59",
+   "steps": 185,
+   "failedRequests": 0,
+   "toolCalls": 203,
+   "tokens": 16962841,
+   "cost": 0.662983,
+   "durationMs": 7200875
+  },
   "01a26a12-f4a4-721a-ac20-8389df5ef7e4": {
    "project": "netbench-v9-breakthroughs",
    "task": "819-merge-l1-harvest-x-distromatch",
@@ -5361,19 +5683,61 @@
    "cost": 0.370849,
    "durationMs": 475215
   },
-  "01a26e81-763b-7ae4-a33a-c8eddce62576": {
+  "01a26e81-763b-7b3c-9688-d4551ad2456a": {
    "project": "netbench-v9-breakthroughs",
    "task": "851-merge-l1-epic-x-checkmate",
    "model": "gpt-6.2-sol",
    "harness": "harbor-codex",
    "verdict": "pass",
-   "detail": "r0 breakthrough (in-progress/RUNNING_PENDING_A_REPAIR) · hidden tests 24/24",
+   "detail": "r0 breakthrough (R2-BLOCKED/easy-pool) · hidden tests 24/24",
    "steps": 14,
    "failedRequests": 0,
    "toolCalls": 15,
    "tokens": 656057,
    "cost": 0.378282,
    "durationMs": 475829
+  },
+  "01a26f7e-fde5-7ca0-93ac-dd2835cdb56f": {
+   "project": "netbench-v9-breakthroughs",
+   "task": "851-merge-l1-epic-x-checkmate",
+   "model": "gpt-6.2-sol",
+   "harness": "harbor-codex",
+   "verdict": "pass",
+   "detail": "r1 breakthrough (R2-BLOCKED/easy-pool) · hidden tests 28/28",
+   "steps": 65,
+   "failedRequests": 0,
+   "toolCalls": 64,
+   "tokens": 4841970,
+   "cost": 1.089106,
+   "durationMs": 1110155
+  },
+  "01a27008-f789-7b47-9c16-73b110ed3815": {
+   "project": "netbench-v9-breakthroughs",
+   "task": "851-merge-l1-epic-x-checkmate",
+   "model": "gpt-6.2-sol",
+   "harness": "harbor-codex",
+   "verdict": "pass",
+   "detail": "r2 breakthrough (R2-BLOCKED/easy-pool) · hidden tests 24/24",
+   "steps": 49,
+   "failedRequests": 0,
+   "toolCalls": 48,
+   "tokens": 3768452,
+   "cost": 1.103693,
+   "durationMs": 1277339
+  },
+  "01a26fd5-35d8-79e0-9200-0ac21d5e8533": {
+   "project": "netbench-v9-breakthroughs",
+   "task": "861-merge-l1-spade-x-iris",
+   "model": "gpt-6.2-sol",
+   "harness": "harbor-codex",
+   "verdict": "pass",
+   "detail": "r0 breakthrough (in-progress/RUNNING_PENDING_B) · hidden tests 75/75",
+   "steps": 35,
+   "failedRequests": 0,
+   "toolCalls": 34,
+   "tokens": 2116919,
+   "cost": 0.81819,
+   "durationMs": 917131
   }
  },
  "tasks": {
@@ -5435,6 +5799,7 @@
   "848-merge-l1-synecdoche-x-blink": "dataplane (04-synecdoche x 702-blink-fast-connectivity-recovery-entirely-in-2a0f0bb1)",
   "850-merge-l1-harmgen-x-cceval": "Adaptive congestion-control interaction experiment scheduler coupled with oversampled-flow bias-corrected trial auditor",
   "851-merge-l1-epic-x-checkmate": "datacenter (16-epic x 213-checkmate)",
-  "852-merge-l1-planb-x-flowzip": "Cache-budgeted IPv6 FIB image compiler coupled with selective header-compression engine"
+  "852-merge-l1-planb-x-flowzip": "Cache-budgeted IPv6 FIB image compiler coupled with selective header-compression engine",
+  "861-merge-l1-spade-x-iris": "measurement (66-service-discovery x 176-iris-traffic)"
  }
 }
