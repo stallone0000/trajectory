@@ -1604,14 +1604,65 @@ def translate_atif(
     if not isinstance(steps, list) or not steps:
         raise ValueError("ATIF trajectory has no steps")
 
-    ok_timings = [r for r in (sse_timings or []) if r.get("status") == 200 and isinstance(r.get("sentAt"), int)]
+    raw_ok_timings = [r for r in (sse_timings or []) if r.get("status") == 200 and isinstance(r.get("sentAt"), int)]
     err_timings = [r for r in (sse_timings or []) if r.get("status") != 200 and isinstance(r.get("sentAt"), int)]
     err_cursor = 0
 
+    agent_steps_only = [s for s in steps if s.get("source") == "agent"]
+    if raw_ok_timings and len(raw_ok_timings) != len(agent_steps_only):
+        # When overlapping reruns share a single timing.jsonl file, align each agent step by
+        # exact (prompt_tokens, completion_tokens) usage and monotonic endAt/timestamp proximity.
+        aligned: list[dict[str, Any] | None] = []
+        used_idx: set[int] = set()
+        last_sent = -1
+        for s in agent_steps_only:
+            m = s.get("metrics") or {}
+            pt, ct = m.get("prompt_tokens"), m.get("completion_tokens")
+            sts = parse_iso_ms(s.get("timestamp"))
+            pick_i: int | None = None
+            best_score: tuple[int, int] | None = None
+            if pt is not None and ct is not None:
+                for idx, r in enumerate(raw_ok_timings):
+                    if idx in used_idx:
+                        continue
+                    u = r.get("usage") or {}
+                    if u.get("prompt_tokens") == pt and u.get("completion_tokens") == ct:
+                        sent = int(r["sentAt"])
+                        mono_pen = 0 if sent >= last_sent else 1
+                        end_ref = int(r.get("endAt") or sent)
+                        diff = abs(end_ref - sts) if sts is not None else idx
+                        sc = (mono_pen, diff)
+                        if best_score is None or sc < best_score:
+                            best_score = sc
+                            pick_i = idx
+            if pick_i is None and sts is not None:
+                best_diff = 5_000
+                for idx, r in enumerate(raw_ok_timings):
+                    if idx in used_idx:
+                        continue
+                    sent = int(r["sentAt"])
+                    if sent < last_sent:
+                        continue
+                    end_ref = int(r.get("endAt") or sent)
+                    diff = abs(end_ref - sts)
+                    if diff < best_diff:
+                        best_diff = diff
+                        pick_i = idx
+            if pick_i is not None:
+                used_idx.add(pick_i)
+                last_sent = max(last_sent, int(raw_ok_timings[pick_i]["sentAt"]))
+                aligned.append(raw_ok_timings[pick_i])
+            else:
+                aligned.append(None)
+        ok_timings: list[dict[str, Any] | None] = aligned
+    else:
+        ok_timings = list(raw_ok_timings)
+
     stamps = [parse_iso_ms(s.get("timestamp")) for s in steps]
     known = [t for t in stamps if t is not None]
-    if ok_timings:
-        known.append(int(ok_timings[0]["sentAt"]))
+    first_ok_sent = next((int(r["sentAt"]) for r in ok_timings if r is not None), None)
+    if first_ok_sent is not None:
+        known.append(first_ok_sent)
     if err_timings:
         known.append(int(err_timings[0]["sentAt"]))
     timed = bool(known)

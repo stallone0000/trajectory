@@ -1,6 +1,6 @@
 {
  "name": "NetBench v9 Semantic Tree-Merge",
- "generatedUtc": "2026-12-13T04:54:00+00:00",
+ "generatedUtc": "2026-12-13T06:43:34+00:00",
  "targetCount": 32,
  "categories": [
   {
@@ -508,6 +508,22 @@
    "parentB": "692-live-video-analytics-at-scale-with-8c0a2181",
    "couplingTheme": "Dynamic edge inference service placement coupled with multi-stream adaptive video analytics profile scheduler",
    "finalizedUtc": "2026-12-12T22:00:02+00:00"
+  },
+  {
+   "id": "850-merge-l1-harmgen-x-cceval",
+   "category": "measurement",
+   "title": "Commission a congestion-control lab during live traffic shifts",
+   "statement": "# Commission a congestion-control lab during live traffic shifts\n\nFind harmful interactions between congestion controllers as traffic moves\nthrough a sequence of testbeds. Each diagnostic pairs an experiment bred\nfrom historical receiver evidence with a background load. Only dispatched\nloads release flow journals. The testbed oversamples large transfers,\nrevises records and sometimes loses telemetry.\n\nAn armed probe also runs a traffic sweep. Its deadline tail and the paired\ndelay can suffer the same clock excursion. Delay counters can wrap. The\nconfirmations you book steer the next burst through a bank of queues.\nTheir profile warmups and the equipment still cooling constrain later\nmeasurements. Keep every tenant productive while limiting diagnostic time\nand error in both queue response estimates.\n\nRead `/workspace/CONTRACT.md` for the operating envelope, protocol and\nscoring. Complete five files in `/workspace/harm_exp/`.\n\n- `tc_single_run.py` reconstructs delivery and measures paired receiver traces.\n- `genetic_algorithm.py` controls experiments and books confirmations.\n- `journal.cpp` restores revised flow records and accounts for the sampling law.\n- `tails.cpp` measures calibrated completion tails.\n- `audit.cpp` reports paired confidence, trial forecasts and decisions.\n\nUse the supplied search operators and native auditor in the same process.\nBuild with `make -B` and run `python3 drive.py`. Use `make smoke` for a\nsmall exchange. The offline verifier restores only the five sources above\nand rebuilds them with the fixed driver and traffic generators.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 97,
+   "hardeningRound": 2,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "161-cc-interactions",
+   "parentB": "229-cceval",
+   "couplingTheme": "Adaptive congestion-control interaction experiment scheduler coupled with oversampled-flow bias-corrected trial auditor",
+   "finalizedUtc": "2026-12-13T06:42:47+00:00"
   }
  ]
 }
