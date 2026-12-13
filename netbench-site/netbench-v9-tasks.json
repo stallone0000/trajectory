@@ -1,6 +1,6 @@
 {
  "name": "NetBench v9 Semantic Tree-Merge",
- "generatedUtc": "2026-12-13T08:42:16+00:00",
+ "generatedUtc": "2026-12-13T10:36:37+00:00",
  "targetCount": 32,
  "categories": [
   {
@@ -524,6 +524,22 @@
    "parentB": "229-cceval",
    "couplingTheme": "Adaptive congestion-control interaction experiment scheduler coupled with oversampled-flow bias-corrected trial auditor",
    "finalizedUtc": "2026-12-13T06:42:47+00:00"
+  },
+  {
+   "id": "852-merge-l1-planb-x-flowzip",
+   "category": "dataplane",
+   "title": "Couple a cache-budgeted 128-bit IPv6 FIDX FIB compiler with a selective MPLS header-compression controller under shared SRAM, RCU retention, route churn, and aliased telemetry.",
+   "statement": "Build and couple the cache-budgeted IPv6 FIB image compiler and the selective header-compression dataplane controller in `/workspace`.\n\nRead `CONTRACT.md` for the complete binary image format, wire framing, closed-loop dynamics, C ABI schemas, hard legality invariants, and quantitative Pareto SLA thresholds.\n\nYou must extend the two supplied C++17 dataplane engines compiled together into `/workspace/build/libdataplane.so`:\n1. `fib_engine/fib_compiler.hpp` and `fib_engine/fib_compiler.cpp`: extend the scalar interval/B+-tree core to full 128-bit IPv6 prefix LPM (`/0`..`/128`), ordered route transactions with covered-route retention, canonical coalesced runs and diffs, burst-aware variable-width (2..9-way, modes 0/1/2) FIDX v2 binary image compilation under cache-page budgets, and raw-byte FIDX lookup traversal.\n2. `zip_engine/zip_controller.hpp` and `zip_engine/zip_controller.cpp`: extend the header-codec and switch label-table core to exact checked `K/D/Z/Q/T` selective MPLS header compression, hop-by-hop TTL/label-swap wire framing, egress reconstruction, safe table lifecycle replay, and the closed-loop multi-epoch session controller coupled directly to `fib_engine`.\n\nBoth engines share a unified SRAM page pool (including RCU-retained superseded FIB images and active/staged/draining/quarantined compression contexts), a cumulative control-plane update credit budget, and a switch lookup pipeline whose overload carries multi-epoch backlog debt. Passive FIB run counters alias flows sharing the same forwarding run; active flow and prefix telemetry probes consume credits.\n\nDeliverables collected from `/workspace`:\n- `/workspace/fib_engine/fib_compiler.hpp`\n- `/workspace/fib_engine/fib_compiler.cpp`\n- `/workspace/zip_engine/zip_controller.hpp`\n- `/workspace/zip_engine/zip_controller.cpp`\n\nBuild and run the public smoke checks offline with:\n```bash\nmake\npython3 harness/sim.py smoke/smoke_basic.json smoke/smoke_branch.json\n```\n\nAll required rules, formulas, and passing thresholds are published in `CONTRACT.md`. Use portable standard C++17 only; no internet access or ISA-specific SIMD extensions are available.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 96,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "02-planb",
+   "parentB": "19-flowzip",
+   "couplingTheme": "Cache-budgeted IPv6 FIB image compiler coupled with selective header-compression engine",
+   "finalizedUtc": "2026-12-13T10:12:38+00:00"
   }
  ]
 }
