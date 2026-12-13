@@ -1,1 +1,0 @@
-{"type":"message","id":"c9c01f3d","parentId":"878a0806","timestamp":"2026-12-12T15:48:32.448Z","message":{"role":"toolResult","toolCallId":"call_347764c165134676a682c0d11690d5d9","toolName":"bash","content":[{"type":"text","text":"/workspace\n/bin/bash: line 1: rg: command not found\n\n\nCommand exited with code 127"}],"isError":true,"timestamp":1797090512448,"durationMs":0}}

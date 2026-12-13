@@ -1,1 +1,0 @@
-{"type":"message","id":"0d1bf0ba","parentId":"07f0c80f","timestamp":"2026-12-12T15:50:40.481Z","message":{"role":"toolResult","toolCallId":"call_29937ae2d06c4ffca3c7729c8df2c490","toolName":"bash","content":[{"type":"text","text":"Schema smoke passed. Quality and proofs were not evaluated.\n"}],"isError":false,"timestamp":1797090640481,"durationMs":1045}}

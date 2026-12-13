@@ -1,1 +1,0 @@
-{"type":"message","id":"a1c7adf4","parentId":"c8786b75","timestamp":"2026-12-12T08:35:45.126Z","message":{"role":"toolResult","toolCallId":"call_861d76becce742f4803752507d1895f7","toolName":"bash","content":[{"type":"text","text":"\nreal\t0m0.638s\nuser\t0m0.631s\nsys\t0m0.007s\n"}],"isError":false,"timestamp":1797064545126,"durationMs":489}}

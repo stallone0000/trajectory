@@ -10,7 +10,7 @@ import { Callout, cx, ErrorState, SkeletonLines, Toggle } from "../components/ui
 import { traceTicket, turnReports } from "../lib/tickets";
 import { ContextView } from "../context/ContextDrawer";
 import { useApi } from "../lib/api";
-import { STATIC_SITE } from "../lib/staticApi";
+import { openStaticRawEntry, STATIC_SITE } from "../lib/staticApi";
 import { formatCount, formatDateTime, plural } from "../lib/format";
 import { bareModelOf } from "../lib/model";
 import type { AssistantMessage, ContentBlock, Entry, SessionTrace, ToolResultMessage, TraceChild, TraceRecord, TraceTurn } from "../lib/types";
@@ -304,7 +304,20 @@ function RawTab({ sessionId, entries }: { sessionId: string; entries: (Entry | n
 						key={entry.seq}
 						title={i === 0 ? `Entry #${entry.seq}` : `Result entry #${entry.seq}`}
 						right={
-							<a className="text-[12px] text-ink underline decoration-ink/30 underline-offset-[3px] hover:decoration-ink" href={api.rawEntryUrl(sessionId, entry.seq)} target="_blank" rel="noreferrer">
+							<a
+								className="text-[12px] text-ink underline decoration-ink/30 underline-offset-[3px] hover:decoration-ink"
+								href={api.rawEntryUrl(sessionId, entry.seq)}
+								target="_blank"
+								rel="noreferrer"
+								onClick={
+									STATIC_SITE
+										? (e) => {
+												e.preventDefault();
+												openStaticRawEntry(entry.raw);
+											}
+										: undefined
+								}
+							>
 								{entry.truncated ? "View the verbatim entry" : "Open raw"}
 							</a>
 						}

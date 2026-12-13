@@ -2798,6 +2798,20 @@
    "cost": 0.873571,
    "durationMs": 4741550
   },
+  "01a26cb4-a653-75f9-b3b9-127a5415dd70": {
+   "project": "netbench-v9",
+   "task": "829-merge-l1-arrow-x-flexwan",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 0/30",
+   "steps": 145,
+   "failedRequests": 0,
+   "toolCalls": 265,
+   "tokens": 12272604,
+   "cost": 1.237735,
+   "durationMs": 5804978
+  },
   "01a26bee-9ce3-71a8-aac2-855605dfd13b": {
    "project": "netbench-v9",
    "task": "830-merge-l1-augur-x-xlink-mpquic",
@@ -2923,6 +2937,20 @@
    "tokens": 8822012,
    "cost": 1.031772,
    "durationMs": 4784172
+  },
+  "01a26cc4-8bbc-7911-b4db-d904df33acf3": {
+   "project": "netbench-v9",
+   "task": "836-merge-l1-lars-ixp-x-isdx",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 8/54",
+   "steps": 134,
+   "failedRequests": 0,
+   "toolCalls": 187,
+   "tokens": 10676935,
+   "cost": 1.016081,
+   "durationMs": 4232632
   },
   "01a26bf1-0050-78e9-b385-506f1fa67f28": {
    "project": "netbench-v9",

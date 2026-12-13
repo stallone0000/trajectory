@@ -1,1 +1,0 @@
-{"type":"message","id":"c2b84230","parentId":"3ecff513","timestamp":"2026-12-12T07:45:45.072Z","message":{"role":"toolResult","toolCallId":"call_a761383f6ef54d5cb9704757c9dc6a3c_2","toolName":"bash","content":[{"type":"text","text":"All 150 common-prefix replies match byte for byte.\n"}],"isError":false,"timestamp":1797061545072,"durationMs":452}}

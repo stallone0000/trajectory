@@ -1,1 +1,0 @@
-{"type":"message","id":"fbfac978","parentId":"57738fe5","timestamp":"2026-12-12T21:45:40.078Z","message":{"role":"toolResult","toolCallId":"call_8744be1a11b245e8ae2856fc7dc18b9f","toolName":"write_stdin","content":[{"type":"text","text":""}],"isError":false,"timestamp":1797111940078,"durationMs":5002}}

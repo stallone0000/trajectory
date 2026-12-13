@@ -1,1 +1,0 @@
-{"type":"message","id":"20019a3a","parentId":"a3b09d0d","timestamp":"2026-12-12T15:56:12.553Z","message":{"role":"toolResult","toolCallId":"call_eb17125eb0974b09a72e8958df228217_2","toolName":"write_stdin","content":[{"type":"text","text":"Sweep stream reference comparisons passed\n"}],"isError":false,"timestamp":1797090972553,"durationMs":0}}

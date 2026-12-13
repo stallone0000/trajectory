@@ -1,1 +1,0 @@
-{"type":"message","id":"c3e89747","parentId":"bbbc201d","timestamp":"2026-12-13T00:45:12.594Z","message":{"role":"toolResult","toolCallId":"call_88_1","toolName":"bash","content":[{"type":"text","text":"New Terminal Output:\n\npython3 examples/smoke.py\n\n"}],"isError":false,"timestamp":1797122712594,"durationMs":15184}}

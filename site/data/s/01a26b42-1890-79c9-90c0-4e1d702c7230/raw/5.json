@@ -1,1 +1,0 @@
-{"type":"custom","id":"093d6e13","parentId":"dba4c006","timestamp":"2026-12-12T17:17:03.504Z","customType":"harbor.environment","data":{"cwd":"/workspace","type":"docker","verifierMode":"separate","parser":"json","agentVersion":"2.0.0"}}

@@ -5,6 +5,7 @@ import { Markdown } from "../components/Markdown";
 import { ReportList } from "../components/Ticket";
 import { Callout, cx, Pill, Toggle } from "../components/ui";
 import { useApi } from "../lib/api";
+import { openStaticRawEntry, STATIC_SITE } from "../lib/staticApi";
 import { costStep, formatCount, formatDuration, formatTime } from "../lib/format";
 import { bareModelOf } from "../lib/model";
 import { classifyImageContent } from "../lib/safe-image";
@@ -819,6 +820,16 @@ function RawEntry({ item }: { item: Extract<TimelineItem, { kind: "raw" }> }) {
 				<a
 					className="text-[12.5px] text-ink underline decoration-ink/30 underline-offset-[3px] hover:decoration-ink"
 					href={api.rawEntryUrl(sessionId, item.seq)}
+					target="_blank"
+					rel="noreferrer"
+					onClick={
+						STATIC_SITE
+							? (e) => {
+									e.preventDefault();
+									openStaticRawEntry(item.entry.raw);
+								}
+							: undefined
+					}
 				>
 					View the full entry
 				</a>
@@ -839,6 +850,14 @@ function TruncatedNote({ entry }: { entry: Entry }) {
 				href={api.rawEntryUrl(sessionId, entry.seq)}
 				target="_blank"
 				rel="noreferrer"
+				onClick={
+					STATIC_SITE
+						? (e) => {
+								e.preventDefault();
+								openStaticRawEntry(entry.raw);
+							}
+						: undefined
+				}
 			>
 				View the verbatim entry
 			</a>

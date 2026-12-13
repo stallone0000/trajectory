@@ -1,1 +1,0 @@
-{"type":"message","id":"42221002","parentId":"fca032bf","timestamp":"2026-12-12T06:56:06.503Z","message":{"role":"toolResult","toolCallId":"call_667acd05995a4c5db1e8ec086a58e980_2","toolName":"bash","content":[{"type":"text","text":"10,000 exact per-unit tier comparisons passed\n"}],"isError":false,"timestamp":1797058566503,"durationMs":252}}

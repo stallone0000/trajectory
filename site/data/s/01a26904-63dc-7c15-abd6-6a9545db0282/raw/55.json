@@ -1,1 +1,0 @@
-{"type":"message","id":"e26771b8","parentId":"3ad356fb","timestamp":"2026-12-12T06:58:28.093Z","message":{"role":"toolResult","toolCallId":"call_a6e251f1422e49788a0069560e882500","toolName":"edit","content":[{"type":"text","text":"Patch applied successfully."}],"isError":false,"timestamp":1797058708093,"durationMs":0}}

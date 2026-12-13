@@ -1,1 +1,0 @@
-{"type":"message","id":"9233c275","parentId":"403c33c2","timestamp":"2026-12-13T01:19:39.290Z","message":{"role":"custom","customType":"harbor.verifier_summary","content":"**Harbor Verifier:** Failed · 16.5s","display":true,"timestamp":1797124779290,"details":{"verdict":"fail","reward":0.0,"verifierSec":16.475}}}

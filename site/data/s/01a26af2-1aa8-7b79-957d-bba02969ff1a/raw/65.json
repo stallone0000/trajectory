@@ -1,1 +1,0 @@
-{"type":"message","id":"dfdefa3a","parentId":"2561149b","timestamp":"2026-12-12T15:59:58.293Z","message":{"role":"toolResult","toolCallId":"call_873fb3ff06654ddb81f148769782c89c_1","toolName":"bash","content":[{"type":"text","text":"All seven rejection codes and paid rollback passed\n"}],"isError":false,"timestamp":1797091198293,"durationMs":254}}

@@ -1,1 +1,0 @@
-{"type":"message","id":"4400d97b","parentId":"809efbc6","timestamp":"2026-12-12T13:32:58.956Z","message":{"role":"toolResult","toolCallId":"call_f2cee2d37d754f329420a0225ae36c64","toolName":"bash","content":[{"type":"text","text":"External image round-trip and rejection checks passed\n"}],"isError":false,"timestamp":1797082378956,"durationMs":0}}

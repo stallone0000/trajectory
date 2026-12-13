@@ -1,1 +1,0 @@
-{"type":"message","id":"1595e6a7","parentId":"71c5f173","timestamp":"2026-12-12T07:54:56.037Z","message":{"role":"toolResult","toolCallId":"call_9b45346c76e543848685b92c9812f407_3","toolName":"bash","content":[{"type":"text","text":"fatal: not a git repository (or any of the parent directories): .git\n"}],"isError":false,"timestamp":1797062096037,"durationMs":12}}

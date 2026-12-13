@@ -1,1 +1,0 @@
-{"type":"message","id":"1ecb76c2","parentId":"346b34a8","timestamp":"2026-12-12T15:56:15.483Z","message":{"role":"toolResult","toolCallId":"call_c1832ac5103d4c5c824506565ad1804b","toolName":"clock","content":[{"type":"text","text":"{\"current_time\": \"2026-12-12 15:56:15 UTC\"}"}],"isError":false,"timestamp":1797090975483,"durationMs":0}}

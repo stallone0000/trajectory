@@ -1,1 +1,0 @@
-{"type":"message","id":"75e08982","parentId":"4277a1ab","timestamp":"2026-12-12T12:02:18.015Z","message":{"role":"toolResult","toolCallId":"call_72403c0eff77448a80a65dbb039d04f0","toolName":"bash","content":[{"type":"text","text":"3000 exhaustive reservations and certificates passed\n"}],"isError":false,"timestamp":1797076938015,"durationMs":445}}

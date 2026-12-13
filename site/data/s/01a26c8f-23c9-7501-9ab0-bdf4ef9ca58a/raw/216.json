@@ -1,1 +1,0 @@
-{"type":"message","id":"f97b22c1","parentId":"0b57b23c","timestamp":"2026-12-13T01:21:10.851Z","message":{"role":"assistant","content":[],"api":"openai-completions","provider":"bailian","model":"qwen4-35b-a3b","stopReason":"error","errorMessage":"HTTP 502: BrokenPipeError: [Errno 32] Broken pipe","timestamp":1797124821913,"durationMs":48938}}

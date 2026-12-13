@@ -1,1 +1,0 @@
-{"type":"message","id":"25b1cede","parentId":"6e9e1d33","timestamp":"2026-12-12T13:14:05.716Z","message":{"role":"toolResult","toolCallId":"call_a3c168afe10948c0b0d8a43fc1f56f5f","toolName":"write_stdin","content":[{"type":"text","text":"python3 smoke.py\nSmoke exchange OK\n"}],"isError":false,"timestamp":1797081245716,"durationMs":0}}

@@ -1,1 +1,0 @@
-{"id":"7eba3a62-8d9e-953d-26f6-134584c5fd24","sessionId":"01a26b42-2c57-7dfd-ae60-a8beccee45fc","fidelity":"context","api":"openai-completions","model":"deepseek-v4.1-flash-1017","at":"2026-12-12T17:17:09.949Z","complete":true,"payload":{"messages":[{"$ref":"2f9727bf4d230551"}],"tools":[{"name":"ls"},{"name":"bash"}]},"_blobsSession":"01a26b42-2c57-7dfd-ae60-a8beccee45fc"}

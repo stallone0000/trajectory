@@ -1,1 +1,0 @@
-{"type":"message","id":"a3b09d0d","parentId":"b07efbe3","timestamp":"2026-12-12T15:56:12.553Z","message":{"role":"toolResult","toolCallId":"call_eb17125eb0974b09a72e8958df228217_1","toolName":"write_stdin","content":[{"type":"text","text":"Exhaustive bit order comparisons passed\n"}],"isError":false,"timestamp":1797090972553,"durationMs":0}}

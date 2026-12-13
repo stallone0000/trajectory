@@ -1,1 +1,0 @@
-{"type":"message","id":"ed321249","parentId":"f924de5a","timestamp":"2026-12-12T15:24:06.232Z","message":{"role":"toolResult","toolCallId":"call_0d1554840b414c3baebabfa854a81dad","toolName":"write_stdin","content":[{"type":"text","text":"PASS 7 ticks\nPASS lock schema\n"}],"isError":false,"timestamp":1797089046232,"durationMs":0}}

@@ -1,1 +1,0 @@
-{"type":"message","id":"0c314379","parentId":"0761ee88","timestamp":"2026-12-12T18:16:19.613Z","message":{"role":"custom","customType":"harbor.feedback","content":"Previous response had parsing errors:\nERROR: Command 1 must be an object\n\nPlease fix these issues and provide a proper JSON response.","display":true,"timestamp":1797099379613}}

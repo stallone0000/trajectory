@@ -1,1 +1,0 @@
-{"type":"message","id":"8e5b3888","parentId":"722c5440","timestamp":"2026-12-12T15:55:21.495Z","message":{"role":"toolResult","toolCallId":"call_f7126e60d7e54f8787e384461a1cd6bd","toolName":"bash","content":[{"type":"text","text":"Grant-aware forest and balanced queue fixture passed [0, 90] [45, 45]\n"}],"isError":false,"timestamp":1797090921495,"durationMs":674}}

@@ -16,8 +16,6 @@ type EntryItem = Json & { seq: number };
 interface SearchDoc { seq: number; entryId?: string; kind: string; at?: string; text: string }
 interface SearchSession { sessionId: string; sessionTitle: string; project?: string; lastAt?: string; docs: SearchDoc[] }
 
-const cache = new Map<string, Promise<unknown>>();
-
 function json(body: unknown, status = 200): Response {
 	return new Response(status === 204 ? null : JSON.stringify(body), {
 		status,
@@ -35,6 +33,8 @@ function page<T>(items: T[], params: URLSearchParams, defaultLimit = 50): { item
 }
 
 export function createStaticFetch(base: string): typeof fetch {
+	const cache = new Map<string, Promise<unknown>>();
+	const reqToSession = new Map<string, string>();
 	const dataUrl = (rel: string) => withBase(base, `data/${rel}`);
 
 	function load<T>(rel: string): Promise<T | undefined> {
@@ -90,10 +90,30 @@ export function createStaticFetch(base: string): typeof fetch {
 	async function entries(id: string, params: URLSearchParams): Promise<Response> {
 		const all = (await load<{ items: EntryItem[] }>(`s/${id}/entries.json`))?.items;
 		if (!all) return notFound();
+		for (const e of all) {
+			if (typeof e.requestId === "string" && e.requestId) reqToSession.set(e.requestId, id);
+		}
 		const from = params.has("from") ? Number(params.get("from")) : -Infinity;
 		const to = params.has("to") ? Number(params.get("to")) : Infinity;
 		const limit = params.has("limit") ? Number(params.get("limit")) : 200;
 		return json({ items: all.filter((e) => e.seq >= from && e.seq <= to).slice(0, limit) });
+	}
+
+	async function rawEntry(id: string, seq: string): Promise<Response> {
+		const all = (await load<{ items: EntryItem[] }>(`s/${id}/entries.json`))?.items;
+		const hit = all?.find((e) => String(e.seq) === seq);
+		if (hit && "raw" in hit) return json(hit.raw);
+		return file(`s/${id}/raw/${seq}.json`);
+	}
+
+	async function trace(id: string): Promise<Response> {
+		const body = await load<Json>(`s/${id}/trace.json`);
+		if (!body) return notFound();
+		const records = Array.isArray(body.records) ? (body.records as Json[]) : [];
+		for (const r of records) {
+			if (typeof r.requestId === "string" && r.requestId) reqToSession.set(r.requestId, id);
+		}
+		return json(body);
 	}
 
 	let searchDataPromise: Promise<SearchSession[]> | null = null;
@@ -114,7 +134,22 @@ export function createStaticFetch(base: string): typeof fetch {
 	}
 
 	async function request(id: string): Promise<Response> {
-		const req = await load<Record<string, unknown>>(`requests/${id}.json`);
+		let req: Record<string, unknown> | undefined;
+		let sid = reqToSession.get(id);
+		if (!sid) {
+			const idx = await load<Record<string, string>>("requests-index.json");
+			if (idx && typeof idx[id] === "string") {
+				sid = idx[id];
+				reqToSession.set(id, sid);
+			}
+		}
+		if (sid) {
+			const bundle = await load<Record<string, Record<string, unknown>>>(`s/${sid}/requests.json`);
+			req = bundle?.[id];
+		}
+		if (!req) {
+			req = await load<Record<string, unknown>>(`requests/${id}.json`);
+		}
 		if (!req) return notFound();
 		const blobSid = typeof req._blobsSession === "string" ? req._blobsSession : null;
 		if (blobSid && req.payload && typeof req.payload === "object") {
@@ -285,14 +320,15 @@ export function createStaticFetch(base: string): typeof fetch {
 			case "sessions":
 				if (!id) return sessions(params);
 				if (!sub) return file(`s/${id}/session.json`);
-				if (sub === "trace" || sub === "tree") return file(`s/${id}/${sub}.json`);
+				if (sub === "trace") return trace(id);
+				if (sub === "tree") return file(`s/${id}/tree.json`);
 				if (sub === "turns") {
 					const turns = await load<{ items: unknown[] }>(`s/${id}/turns.json`);
 					return turns ? json(page(turns.items, params)) : notFound();
 				}
 				if (sub === "updates") return file(`s/${id}/updates.json`);
 				if (sub === "entries" && seq === undefined) return entries(id, params);
-				if (sub === "entries" && leaf === "raw") return file(`s/${id}/raw/${seq}.json`);
+				if (sub === "entries" && leaf === "raw" && seq !== undefined) return rawEntry(id, seq);
 				return notFound();
 			case "statistics": {
 				const days = params.get("days") ?? "30";
@@ -340,7 +376,15 @@ function snippet(text: string, terms: string[]): string {
 	return `${start > 0 ? "…" : ""}${out}${end < text.length ? "…" : ""}`;
 }
 
-/** The static copy of an entry's raw line, which the UI links to directly. */
+/** The static copy of an entry's raw line (fallback URL; in static mode UI opens a Blob tab from entries.json). */
 export function staticRawUrl(base: string, sessionId: string, seq: number): string {
 	return withBase(base, `data/s/${encodeURIComponent(sessionId)}/raw/${seq}.json`);
+}
+
+/** Open an entry's raw JSON in a new browser tab without requiring per-entry static raw/*.json files. */
+export function openStaticRawEntry(raw: unknown): void {
+	const text = typeof raw === "string" ? raw : JSON.stringify(raw, null, 2);
+	const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
+	window.open(url, "_blank", "noopener,noreferrer");
+	setTimeout(() => URL.revokeObjectURL(url), 60_000);
 }

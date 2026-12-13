@@ -1,1 +1,0 @@
-{"type":"message","id":"45b95f3e","parentId":"52f2c8e1","timestamp":"2026-12-12T21:54:47.756Z","message":{"role":"toolResult","toolCallId":"call_dd159ad9af904cbc9a5926cb460a03da","toolName":"bash","content":[{"type":"text","text":"Multi-session JSON-lines check passed\n"}],"isError":false,"timestamp":1797112487756,"durationMs":437}}

@@ -1,1 +1,0 @@
-{"type":"message","id":"227e4315","parentId":"0b1c2917","timestamp":"2026-12-12T15:32:04.135Z","message":{"role":"toolResult","toolCallId":"call_39390baab4f44aa1bf09ef54f91de169","toolName":"bash","content":[{"type":"text","text":"180 duplex epochs checked against exhaustive tree policies, 34 feasible\n"}],"isError":false,"timestamp":1797089524135,"durationMs":426}}

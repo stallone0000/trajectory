@@ -1,1 +1,0 @@
-{"type":"message","id":"f8c6954c","parentId":"f5a9df23","timestamp":"2026-12-12T07:01:45.749Z","message":{"role":"toolResult","toolCallId":"call_19554b1a5e4e4e27a7880efd7f8ce0bb_1","toolName":"bash","content":[{"type":"text","text":"PASS 8 interactive ticks, rollback, ledger close and cycle reset\n"}],"isError":false,"timestamp":1797058905749,"durationMs":588}}

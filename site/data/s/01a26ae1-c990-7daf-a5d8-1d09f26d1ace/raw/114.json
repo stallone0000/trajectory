@@ -1,1 +1,0 @@
-{"type":"message","id":"9af69af8","parentId":"1ec81920","timestamp":"2026-12-12T16:03:51.080Z","message":{"role":"toolResult","toolCallId":"call_6346912a414b47c38dfbafca92cd86c9","toolName":"write_stdin","content":[{"type":"text","text":"Direct driver JSONL check passed\n"}],"isError":false,"timestamp":1797091431080,"durationMs":0}}

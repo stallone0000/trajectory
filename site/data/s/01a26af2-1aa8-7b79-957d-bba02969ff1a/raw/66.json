@@ -1,1 +1,0 @@
-{"type":"message","id":"4cde1932","parentId":"dfdefa3a","timestamp":"2026-12-12T15:59:58.547Z","message":{"role":"toolResult","toolCallId":"call_873fb3ff06654ddb81f148769782c89c_2","toolName":"bash","content":[{"type":"text","text":"Pressure inference passed for exact, clipped, and multidimensional observations\n"}],"isError":false,"timestamp":1797091198547,"durationMs":508}}

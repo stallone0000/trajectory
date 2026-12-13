@@ -1,1 +1,0 @@
-{"type":"message","id":"ab6928d9","parentId":"fac3c361","timestamp":"2026-12-12T10:22:54.868Z","message":{"role":"toolResult","toolCallId":"call_f763701db5fb40da80d0ea5e5bcac83d_1","toolName":"bash","content":[{"type":"text","text":"rolling cutover, outage, booking rollback, work, dwell and heat checks passed\n"}],"isError":false,"timestamp":1797070974868,"durationMs":0}}

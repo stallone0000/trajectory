@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import { AppProviders, AppRoutes, createQueryClient } from "../src/App";
 import { modelMaker } from "../src/components/ModelName";
 import { PikaApi } from "../src/lib/api";
-import { createStaticFetch } from "../src/lib/staticApi";
+import { createStaticFetch, openStaticRawEntry } from "../src/lib/staticApi";
 
 describe("trajectory fork customizations on pika v0.19+", () => {
 	it("recognizes all extended benchmark model makers (qwen, minimax, zai, xiaomi)", () => {
@@ -91,6 +91,76 @@ describe("trajectory fork customizations on pika v0.19+", () => {
 
 		const reqRes = await (await staticFetch("/api/public/v1/requests/req-1")).json();
 		expect(reqRes.id).toBe("req-1");
+	});
+
+	it("staticApi serves bundled per-session requests + req-blobs and entries.json raw without raw/*.json files", async () => {
+		const fixtures: Record<string, unknown> = {
+			"/data/s/s-compact/trace.json": {
+				sessionId: "s-compact",
+				records: [{ kind: "llm", seq: 2, requestId: "req-bundled-1" }],
+			},
+			"/data/s/s-compact/entries.json": {
+				items: [{ seq: 2, id: "e-2", raw: { type: "message", message: { role: "assistant", content: "ok" } } }],
+			},
+			"/data/requests-index.json": {
+				"req-bundled-2": "s-compact",
+			},
+			"/data/s/s-compact/requests.json": {
+				"req-bundled-1": {
+					id: "req-bundled-1",
+					sessionId: "s-compact",
+					_blobsSession: "s-compact",
+					payload: { systemPrompt: { $ref: "sp1" }, messages: [{ $ref: "m1" }] },
+				},
+				"req-bundled-2": {
+					id: "req-bundled-2",
+					sessionId: "s-compact",
+					_blobsSession: "s-compact",
+					payload: { messages: [{ $ref: "m1" }] },
+				},
+			},
+			"/data/s/s-compact/req-blobs.json": {
+				sp1: "You are a systems engineer.",
+				m1: { role: "user", content: "Run tests" },
+			},
+		};
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (input: RequestInfo | URL) => {
+				const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+				const path = new URL(raw, "http://localhost").pathname;
+				if (path in fixtures) {
+					return new Response(JSON.stringify(fixtures[path]), { status: 200, headers: { "Content-Type": "application/json" } });
+				}
+				return new Response("{}", { status: 404 });
+			}),
+		);
+
+		const staticFetch = createStaticFetch("/");
+		// 1. Raw entry served straight from entries.json without any raw/2.json file
+		const rawRes = await staticFetch("/api/public/v1/sessions/s-compact/entries/2/raw");
+		expect(rawRes.status).toBe(200);
+		expect(await rawRes.json()).toEqual({ type: "message", message: { role: "assistant", content: "ok" } });
+
+		// 2. Request resolved via trace.json requestId -> sessionId map + blob expansion
+		await staticFetch("/api/public/v1/sessions/s-compact/trace");
+		const r1 = await (await staticFetch("/api/public/v1/requests/req-bundled-1")).json();
+		expect(r1.payload.systemPrompt).toBe("You are a systems engineer.");
+		expect(r1.payload.messages).toEqual([{ role: "user", content: "Run tests" }]);
+		expect(r1._blobsSession).toBeUndefined();
+
+		// 3. Request resolved via requests-index.json fallback (no prior trace load)
+		const r2 = await (await staticFetch("/api/public/v1/requests/req-bundled-2")).json();
+		expect(r2.payload.messages).toEqual([{ role: "user", content: "Run tests" }]);
+
+		// 4. openStaticRawEntry opens a Blob URL tab
+		const createObj = vi.spyOn(URL, "createObjectURL").mockReturnValue("blob:raw-entry-test");
+		const openWin = vi.spyOn(window, "open").mockReturnValue(null);
+		openStaticRawEntry({ hello: "world" });
+		expect(createObj).toHaveBeenCalledTimes(1);
+		expect(openWin).toHaveBeenCalledWith("blob:raw-entry-test", "_blank", "noopener,noreferrer");
+		createObj.mockRestore();
+		openWin.mockRestore();
 	});
 
 	it("renders custom NetBench Tasks (Final 120 + v9 badge) inside upgraded PublicLayout", async () => {

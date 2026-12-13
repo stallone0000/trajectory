@@ -7,10 +7,11 @@ The patched pika web UI (web/src/lib/staticApi.ts) answers every `api/public/v1/
 from these files, so the published site needs no backend. Layout:
 
     data/health.json, facets.json, sessions.json (every published session)
-    data/s/<id>/{session,trace,tree,turns,entries,updates}.json, data/s/<id>/raw/<seq>.json
+    data/s/<id>/{session,trace,tree,turns,entries,updates,requests,req-blobs}.json
+    data/requests-index.json (requestId -> sessionId map for bundled per-session requests)
     data/stats/statistics_<days>_<exclude>.json
     data/stats/usage_<days>_<by>_<interval>_<exclude>.json
-    data/search.json   (per-session text documents for client-side search)
+    data/search-manifest.json + data/search/p*.json (sharded <=12 MiB search chunks)
 
 Everything the public API returns is already credential-scrubbed by pika; secrets listed in
 ~/.config/trajectory-render/redact.txt (if present) are masked on top of that.
@@ -183,8 +184,6 @@ def main() -> None:
                 pass
         put(d + "trace.json", trace_obj)
         put(d + "entries.json", {"items": entries})
-        for e in entries:  # the UI links to raw lines directly (Inspector "raw" link)
-            put(d + f"raw/{e['seq']}.json", e.get("raw"))
         put(d + "updates.json", api.get(pub + f"sessions/{sid}/updates", since=10**9))
         search.append({"sessionId": sid, "sessionTitle": s.get("title"), "project": s.get("project"),
                        "lastAt": s.get("lastAt"), "docs": search_docs(entries)})
@@ -210,36 +209,48 @@ def main() -> None:
     put("search-manifest.json", {"chunks": chunk_names})
 
     # Export Context Drawer requests with lossless per-session content-addressed blob deduplication
-    # (prevents O(N^2) prefix duplication across 100+ turn trajectories -> ~30-70x smaller static repo)
+    # AND per-session bundling (`s/<sid>/requests.json` + `requests-index.json`) to avoid O(N) tiny files
+    # in git/Render static hosting while making Context Drawer turn-switching instant in the browser.
     req_exported, req_bytes = 0, 0
     session_blobs: dict[str, dict[str, object]] = {}
+    session_requests: dict[str, dict[str, object]] = {}
+    req_index: dict[str, str] = {}
     if not args.no_requests and request_ids:
         for rid in sorted(request_ids):
             try:
                 robj = api.get(f"api/v1/requests/{urllib.parse.quote(rid, safe='')}")
-                if isinstance(robj, dict) and isinstance(robj.get("payload"), dict) and robj.get("sessionId"):
+                if isinstance(robj, dict) and robj.get("sessionId"):
                     bsid = str(robj["sessionId"])
-                    bmap = session_blobs.setdefault(bsid, {})
+                    if isinstance(robj.get("payload"), dict):
+                        bmap = session_blobs.setdefault(bsid, {})
 
-                    def intern(val: object) -> dict[str, str]:
-                        raw_v = json.dumps(val, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
-                        hk = hashlib.sha256(raw_v).hexdigest()[:16]
-                        bmap.setdefault(hk, val)
-                        return {"$ref": hk}
+                        def intern(val: object) -> dict[str, str]:
+                            raw_v = json.dumps(val, ensure_ascii=False, separators=(",", ":"), sort_keys=True).encode("utf-8")
+                            hk = hashlib.sha256(raw_v).hexdigest()[:16]
+                            bmap.setdefault(hk, val)
+                            return {"$ref": hk}
 
-                    payload = dict(robj["payload"])
-                    if isinstance(payload.get("systemPrompt"), str) and len(payload["systemPrompt"]) > 256:
-                        payload["systemPrompt"] = intern(payload["systemPrompt"])
-                    if isinstance(payload.get("messages"), list):
-                        payload["messages"] = [intern(m) for m in payload["messages"]]
-                    robj = {**robj, "_blobsSession": bsid, "payload": payload}
-                put(f"requests/{rid}.json", robj)
+                        payload = dict(robj["payload"])
+                        if isinstance(payload.get("systemPrompt"), str) and len(payload["systemPrompt"]) > 256:
+                            payload["systemPrompt"] = intern(payload["systemPrompt"])
+                        if isinstance(payload.get("messages"), list):
+                            payload["messages"] = [intern(m) for m in payload["messages"]]
+                        robj = {**robj, "_blobsSession": bsid, "payload": payload}
+                    session_requests.setdefault(bsid, {})[rid] = robj
+                    req_index[rid] = bsid
+                else:
+                    put(f"requests/{rid}.json", robj)
                 req_exported += 1
             except urllib.error.HTTPError:
                 continue
+        for bsid, rmap in session_requests.items():
+            if rmap:
+                put(f"s/{bsid}/requests.json", rmap)
         for bsid, bmap in session_blobs.items():
             if bmap:
                 put(f"s/{bsid}/req-blobs.json", bmap)
+        if req_index:
+            put("requests-index.json", req_index)
 
     for days in DAYS:
         for ex in EXCLUDE:
@@ -261,7 +272,7 @@ def main() -> None:
         p.write_text(text, encoding="utf-8")
         sz = len(text.encode())
         total += sz
-        if rel.startswith("requests/") or rel.endswith("/req-blobs.json"):
+        if rel.startswith("requests/") or rel == "requests-index.json" or rel.endswith("/requests.json") or rel.endswith("/req-blobs.json"):
             req_bytes += sz
     print(f"wrote {len(files)} files, {total / 1024:.0f} KiB ({req_exported} requests / {req_bytes / 1024:.0f} KiB, {len(chunk_names)} search chunks), {len(sessions)} sessions -> {out}")
 
