@@ -40,12 +40,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# Refresh ONLY the netbench-v9 project cleanly before starting pika serve
+# Refresh ONLY the netbench-v9 & netbench-v9-breakthroughs projects cleanly before starting pika serve
 # (avoids 409 stream conflicts when harbor_to_pi.py improves and drops any superseded runs,
 # while leaving all legacy projects 100% untouched).
 if ! curl -fsS --noproxy "*" -m 2 http://127.0.0.1:7171/api/health >/dev/null 2>&1; then
   BEFORE_TS="$(python3 -c 'import time; print(int(time.time()*1000))')"
   "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v9 --yes >/dev/null 2>&1 || true
+  "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v9-breakthroughs --yes >/dev/null 2>&1 || true
   python3 -c 'import sqlite3, sys; c=sqlite3.connect(sys.argv[1]); c.execute("DELETE FROM deleted_streams WHERE deleted_at >= ?", (int(sys.argv[2])-5000,)); c.commit()' "$PIKA_DATA/pika.db" "$BEFORE_TS"
   "$PIKA_BIN" --data-dir "$PIKA_DATA" serve --bind 127.0.0.1:7171 --auth none --visitor-analytics off >> "$PIKA_DATA/serve.log" 2>&1 &
   PIKA_PID=$!
