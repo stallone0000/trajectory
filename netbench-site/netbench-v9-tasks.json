@@ -1,6 +1,6 @@
 {
  "name": "NetBench v9 Semantic Tree-Merge",
- "generatedUtc": "2026-12-13T16:17:06+00:00",
+ "generatedUtc": "2026-12-13T19:55:25+00:00",
  "targetCount": 32,
  "categories": [
   {
@@ -540,6 +540,22 @@
    "parentB": "19-flowzip",
    "couplingTheme": "Cache-budgeted IPv6 FIB image compiler coupled with selective header-compression engine",
    "finalizedUtc": "2026-12-13T10:12:38+00:00"
+  },
+  {
+   "id": "866-merge-l1-syncwise-x-precc-l",
+   "category": "datacenter",
+   "title": "Couple error-aware reconfigurable optical time synchronization with epoch-consistent framed collective journals, staged cross-host AllToAll planning, and closed-loop thermal and calibration control.",
+   "statement": "Build the coupled optical time-synchronization and collective-journal runtime in `/workspace/fabric/`.\n\nYou are extending two embedded networking packages inside `/workspace/fabric/`:\n- `/workspace/fabric/syncwise/` (`para.py`, `topo.py`, `algo.py`, `simulator.py`, `utils.py`):\n  reconfigurable optical clock calibration, periodic circuit calendars, guardband certification,\n  and online certified clock-bound tracking.\n- `/workspace/fabric/multiverse/` (`parse_chakra.py`, `node_conversion.py`, `input_helper.py`, `journal.py`):\n  lossless CRC32-framed Chakra workload DAG transport, 64-bit-safe collective event framing,\n  ring transfer lowering, cross-host staged AllToAll minimax planning, and epoch-consistent journals.\n- `/workspace/fabric/controller.py` and `/workspace/fabric/cli.py`:\n  unified closed-loop causal online controller (`CoupledFabricController`) and JSONL CLI driver.\n\nRead `/workspace/CONTRACT.md` for the complete specification of all subsystem APIs, exact integer\narithmetic rules, closed-loop optical/thermal/collective physics, causal observations, legality\ninvariants, Pareto SLA passing thresholds, and resource budgets.\n\nKey requirements:\n1. Implement all required extension hooks inside BOTH `fabric/syncwise/` and `fabric/multiverse/`\n   (both packages are directly imported and executed by the verifier; do not bypass them).\n2. Replace the lossy upstream record conversion with lossless CRC32 framing and strict DAG checks.\n3. Implement `CoupledFabricController(session_spec, sync_tracker, journal)` to make causal\n   round-by-round decisions under partial/aliased telemetry, transceiver thermal drift carryover,\n   scheduled optical blackouts, bias shocks, and scarce irreversible calibration/probe budgets.\n4. Keep `/workspace/fabric/cli.py` wired cleanly to all three components.\n5. Run `python3 -B /workspace/public_check.py` to verify schema compliance and the minimal smoke case.\n   The public check covers only a tiny toy smoke fixture and does not represent hidden adversarial\n   regimes or full-scale stress campaigns.\n6. All deliverables live under `/workspace/fabric/` and must run 100% offline with Python 3.11,\n   NumPy, and NetworkX.\n",
+   "kind": "instruction",
+   "hardware": "cpu",
+   "gpuRequired": false,
+   "reviewScore": 95,
+   "hardeningRound": 0,
+   "gateLabel": "sol62-medium-unsolved-0of1",
+   "parentA": "17-syncwise",
+   "parentB": "132-precc-l",
+   "couplingTheme": "Error-aware reconfigurable-DC time synchronization coupled with epoch-consistent collective journal",
+   "finalizedUtc": "2026-12-13T17:44:42+00:00"
   }
  ]
 }

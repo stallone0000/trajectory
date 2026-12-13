@@ -2519,6 +2519,20 @@
    "cost": 1.006819,
    "durationMs": 1212066
   },
+  "01a27064-8da4-7bec-8536-a8d4194f91d4": {
+   "project": "netbench-v9",
+   "task": "866-merge-l1-syncwise-x-precc-l",
+   "model": "gpt-6.2-sol",
+   "harness": "harbor-codex",
+   "verdict": "fail",
+   "detail": "hidden tests 79/79",
+   "steps": 36,
+   "failedRequests": 0,
+   "toolCalls": 35,
+   "tokens": 3299204,
+   "cost": 1.264981,
+   "durationMs": 1499375
+  },
   "01a26b41-fb54-7e4b-89f4-e88b0d00aece": {
    "project": "netbench-v9",
    "task": "814-merge-l1-ebpf-prefetch-x-cc-isolation",
@@ -3820,6 +3834,48 @@
    "tokens": 12276440,
    "cost": 0.736029,
    "durationMs": 2275468
+  },
+  "01a27082-198b-7a5a-ac05-0b81a8525d79": {
+   "project": "netbench-v9",
+   "task": "866-merge-l1-syncwise-x-precc-l",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 70/79",
+   "steps": 141,
+   "failedRequests": 0,
+   "toolCalls": 228,
+   "tokens": 14867248,
+   "cost": 0.974788,
+   "durationMs": 2902312
+  },
+  "01a27082-235b-7b08-9dcb-caa8e4553a4e": {
+   "project": "netbench-v9",
+   "task": "866-merge-l1-syncwise-x-precc-l",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 65/79",
+   "steps": 114,
+   "failedRequests": 0,
+   "toolCalls": 152,
+   "tokens": 9990303,
+   "cost": 0.760805,
+   "durationMs": 2716044
+  },
+  "01a27082-2dea-7b47-8f64-63bbd3d4c960": {
+   "project": "netbench-v9",
+   "task": "866-merge-l1-syncwise-x-precc-l",
+   "model": "deepseek-v4.1-flash-1017",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 75/79",
+   "steps": 161,
+   "failedRequests": 0,
+   "toolCalls": 272,
+   "tokens": 17935389,
+   "cost": 1.112075,
+   "durationMs": 3223448
   },
   "01a26b42-4a93-7fc5-8768-d4e226dabdba": {
    "project": "netbench-v9",
@@ -5123,6 +5179,48 @@
    "cost": 0.662983,
    "durationMs": 7200875
   },
+  "01a27081-e8d1-7eb1-841d-2ce2d89f250a": {
+   "project": "netbench-v9",
+   "task": "866-merge-l1-syncwise-x-precc-l",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 58/79",
+   "steps": 159,
+   "failedRequests": 0,
+   "toolCalls": 227,
+   "tokens": 13009188,
+   "cost": 0.365702,
+   "durationMs": 2973397
+  },
+  "01a27081-f6d7-743a-9912-631bf96a0f1c": {
+   "project": "netbench-v9",
+   "task": "866-merge-l1-syncwise-x-precc-l",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 70/79",
+   "steps": 184,
+   "failedRequests": 0,
+   "toolCalls": 236,
+   "tokens": 17926477,
+   "cost": 0.424938,
+   "durationMs": 3964098
+  },
+  "01a27081-fcca-7af2-bd54-94a9182f83cb": {
+   "project": "netbench-v9",
+   "task": "866-merge-l1-syncwise-x-precc-l",
+   "model": "qwen4-35b-a3b",
+   "harness": "harbor-terminus-2",
+   "verdict": "fail",
+   "detail": "hidden tests 66/79",
+   "steps": 164,
+   "failedRequests": 0,
+   "toolCalls": 263,
+   "tokens": 18768029,
+   "cost": 0.431623,
+   "durationMs": 4019270
+  },
   "01a26a12-f4a4-721a-ac20-8389df5ef7e4": {
    "project": "netbench-v9-breakthroughs",
    "task": "819-merge-l1-harvest-x-distromatch",
@@ -5725,13 +5823,13 @@
    "cost": 1.103693,
    "durationMs": 1277339
   },
-  "01a26fd5-35d8-79e0-9200-0ac21d5e8533": {
+  "01a26fd5-35d8-7385-8a3a-7611bb1500eb": {
    "project": "netbench-v9-breakthroughs",
    "task": "861-merge-l1-spade-x-iris",
    "model": "gpt-6.2-sol",
    "harness": "harbor-codex",
    "verdict": "pass",
-   "detail": "r0 breakthrough (in-progress/RUNNING_PENDING_B) · hidden tests 75/75",
+   "detail": "r0 breakthrough (in-progress/READY_FOR_SOLVER_GATE) · hidden tests 75/75",
    "steps": 35,
    "failedRequests": 0,
    "toolCalls": 34,
@@ -5800,6 +5898,7 @@
   "850-merge-l1-harmgen-x-cceval": "Adaptive congestion-control interaction experiment scheduler coupled with oversampled-flow bias-corrected trial auditor",
   "851-merge-l1-epic-x-checkmate": "datacenter (16-epic x 213-checkmate)",
   "852-merge-l1-planb-x-flowzip": "Cache-budgeted IPv6 FIB image compiler coupled with selective header-compression engine",
-  "861-merge-l1-spade-x-iris": "measurement (66-service-discovery x 176-iris-traffic)"
+  "861-merge-l1-spade-x-iris": "measurement (66-service-discovery x 176-iris-traffic)",
+  "866-merge-l1-syncwise-x-precc-l": "Error-aware reconfigurable-DC time synchronization coupled with epoch-consistent collective journal"
  }
 }
