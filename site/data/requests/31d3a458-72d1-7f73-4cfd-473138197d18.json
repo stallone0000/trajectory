@@ -1,0 +1,1 @@
+{"id":"31d3a458-72d1-7f73-4cfd-473138197d18","sessionId":"01a26c8f-3ea5-76fd-a28d-0f05d76b3af2","fidelity":"context","api":"openai-completions","model":"qwen4-35b-a3b","at":"2026-12-12T23:20:58.029Z","complete":true,"payload":{"messages":[{"$ref":"5389671d23192994"}],"tools":[{"name":"ls"},{"name":"bash"}]},"_blobsSession":"01a26c8f-3ea5-76fd-a28d-0f05d76b3af2"}
