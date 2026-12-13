@@ -437,8 +437,27 @@ function drawProvider(ctx: CanvasRenderingContext2D, items: OverviewItem[], lane
 				ctx.restore();
 			}
 		}
-		ctx.fillStyle = color;
-		ctx.fillRect(first, top, Math.max(1, item.x1 - first), bottom - top);
+		const fc = item.phases!.firstContent;
+		if (!item.error && fc !== undefined) {
+			const contentX = Math.max(first, x(fc, item));
+			const thinkW = contentX - first;
+			if (thinkW > 0) {
+				ctx.fillStyle = surface;
+				ctx.fillRect(first, top, thinkW, bottom - top);
+				ctx.fillStyle = palette.thinking;
+				ctx.fillRect(first, top, thinkW, bottom - top);
+				ctx.fillStyle = palette.llm;
+				ctx.globalAlpha = 0.65;
+				ctx.fillRect(first, top, thinkW, 1);
+				ctx.fillRect(first, bottom - 1, thinkW, 1);
+				ctx.globalAlpha = 1;
+			}
+			ctx.fillStyle = color;
+			ctx.fillRect(contentX, top, Math.max(1, item.x1 - contentX), bottom - top);
+		} else {
+			ctx.fillStyle = color;
+			ctx.fillRect(first, top, Math.max(1, item.x1 - first), bottom - top);
+		}
 	}
 
 	ctx.strokeStyle = palette.ink;
@@ -449,7 +468,7 @@ function drawProvider(ctx: CanvasRenderingContext2D, items: OverviewItem[], lane
 		if (item.x1 - item.x0 < CONNECTOR_MIN_PX) continue;
 		const llm = llmBars.get(item.key);
 		const below = trunk - (llm ? llmThickness(llm) : 4) / 2;
-		const { request, headers, firstToken } = item.phases!;
+		const { request, headers, firstToken, firstContent } = item.phases!;
 		const up = Math.min(item.x1 - slant, x(request, item));
 		const down = Math.min(item.x1 - slant, x(firstToken, item));
 		ctx.globalAlpha = 0.75;
@@ -465,6 +484,22 @@ function drawProvider(ctx: CanvasRenderingContext2D, items: OverviewItem[], lane
 		if (headers !== undefined) {
 			const hx = Math.round(x(headers, item));
 			ctx.fillRect(hx - 0.5, top - 3, 1, bottom - top + 3);
+		}
+		if (!item.error && firstContent !== undefined) {
+			const cx = Math.min(item.x1 - slant, x(firstContent, item));
+			if (cx - down >= 4) {
+				ctx.save();
+				ctx.strokeStyle = palette.llm;
+				ctx.globalAlpha = 0.65;
+				ctx.setLineDash([2, 2]);
+				ctx.beginPath();
+				ctx.moveTo(cx, bottom + 0.5);
+				ctx.lineTo(cx + slant, below);
+				ctx.stroke();
+				ctx.setLineDash([]);
+				arrowHead(ctx, cx, bottom + 0.5, cx + slant, below, 3);
+				ctx.restore();
+			}
 		}
 	}
 }
@@ -602,8 +637,19 @@ function drawBase(
 	const byWeight = [...llms].sort((a, b) => Number(a.error) - Number(b.error) || llmThickness(a) - llmThickness(b));
 	for (const item of byWeight) {
 		const t = llmThickness(item);
-		ctx.fillStyle = item.error ? palette.error : palette.llm;
-		ctx.fillRect(item.x0, trunk - t / 2, item.x1 - item.x0, t);
+		if (!item.error && item.phases?.firstContent !== undefined) {
+			const cx = Math.max(item.x0, Math.min(item.x1, scale.x(item.phases.firstContent)));
+			const thinkW = cx - item.x0;
+			if (thinkW > 0) {
+				ctx.fillStyle = palette.thinking;
+				ctx.fillRect(item.x0, trunk - t / 2, thinkW, t);
+			}
+			ctx.fillStyle = palette.llm;
+			ctx.fillRect(cx, trunk - t / 2, Math.max(1, item.x1 - cx), t);
+		} else {
+			ctx.fillStyle = item.error ? palette.error : palette.llm;
+			ctx.fillRect(item.x0, trunk - t / 2, item.x1 - item.x0, t);
+		}
 	}
 
 	drawProvider(ctx, items, lanes, palette, scale, surface);
@@ -2001,8 +2047,16 @@ function OverviewTooltip({ item, x, y, width, origin, trace }: { item: OverviewI
 					</div>
 					{item.phases && (
 						<div className="tnum text-muted" data-tooltip-ttft="">
-							TTFT {formatPhase(item.phases.ttft)} · streamed {formatPhase(item.phases.streaming)}
-							{item.phases.kind === "thinking" && " · first token: thinking"}
+							{item.phases.firstContent !== undefined ? (
+								<>
+									TTFT {formatPhase(item.phases.ttft)} · thinking {formatPhase(item.phases.thinking)} · output {formatPhase(item.phases.output)}
+								</>
+							) : (
+								<>
+									TTFT {formatPhase(item.phases.ttft)} · streamed {formatPhase(item.phases.streaming)}
+									{item.phases.kind === "thinking" && " · first token: thinking"}
+								</>
+							)}
 						</div>
 					)}
 				</>

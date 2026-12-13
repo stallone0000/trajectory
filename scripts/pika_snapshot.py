@@ -182,6 +182,23 @@ def main() -> None:
                     request_ids.update(seq_to_rid.values())
             except urllib.error.HTTPError:
                 pass
+        # Propagate genuine firstContentAt (thinking -> formal output boundary) stored on assistant entries into trace.json
+        seq_to_first_content: dict[int, int] = {}
+        for e in entries:
+            raw_e = e.get("raw")
+            if isinstance(raw_e, str):
+                try:
+                    raw_e = json.loads(raw_e)
+                except Exception:
+                    raw_e = None
+            if isinstance(raw_e, dict):
+                msg_e = raw_e.get("message")
+                if isinstance(msg_e, dict) and isinstance(msg_e.get("firstContentAt"), int) and e.get("seq") is not None:
+                    seq_to_first_content[int(e["seq"])] = int(msg_e["firstContentAt"])
+        if seq_to_first_content:
+            for rec in (trace_obj.get("records") or []):
+                if rec.get("kind") == "llm" and rec.get("seq") in seq_to_first_content:
+                    rec["firstContentAt"] = seq_to_first_content[int(rec["seq"])]
         put(d + "trace.json", trace_obj)
         put(d + "entries.json", {"items": entries})
         put(d + "updates.json", api.get(pub + f"sessions/{sid}/updates", since=10**9))

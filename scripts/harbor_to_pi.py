@@ -1924,6 +1924,8 @@ def translate_atif(
                 asst_msg["usage"] = usage
             if llm_dur is not None:
                 asst_msg["durationMs"] = llm_dur
+            if ok_t is not None and isinstance(ok_t.get("firstContentAt"), int):
+                asst_msg["firstContentAt"] = int(ok_t["firstContentAt"])
             api_call_id = (step.get("extra") or {}).get("api_call_id")
             if api_call_id:
                 asst_msg["responseId"] = str(api_call_id)
@@ -1934,7 +1936,7 @@ def translate_atif(
             next_req_sent: int | None = None
             if ok_t is not None:
                 cands_next: list[int] = []
-                if agent_idx + 1 < len(ok_timings):
+                if agent_idx + 1 < len(ok_timings) and ok_timings[agent_idx + 1] is not None:
                     cands_next.append(int(ok_timings[agent_idx + 1]["sentAt"]))
                 if err_cursor < len(err_timings):
                     cands_next.append(int(err_timings[err_cursor]["sentAt"]))
@@ -2523,6 +2525,8 @@ def build_requests_sidecar(
                         ft_kind = trec.get("firstToken")
                         if ft_kind in ("thinking", "text", "toolCall"):
                             timing_obj["firstToken"] = ft_kind
+                    if isinstance(trec.get("firstContentAt"), int):
+                        timing_obj["firstContentAt"] = trec["firstContentAt"]
                 req_obj["timing"] = timing_obj
             requests.append(req_obj)
 

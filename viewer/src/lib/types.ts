@@ -473,6 +473,8 @@ export interface TraceLlmRecord {
 	/** Epoch ms the first streamed text, thinking, or tool-call delta arrived. */
 	firstTokenAt?: number;
 	firstToken?: "text" | "thinking" | "toolCall";
+	/** Epoch ms the first non-thinking output token (content/toolCall) arrived when thinking preceded output. */
+	firstContentAt?: number;
 }
 
 /** A tool call; `seq` is the assistant entry that made it and `resultSeq` its result's. */

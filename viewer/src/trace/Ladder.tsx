@@ -72,22 +72,26 @@ export function Ladder({ record }: { record: TraceLlmRecord }) {
 			// Not remembered without storage.
 		}
 	};
-	const { request, headers, firstToken, end, ttft, streaming } = phases;
+	const { request, headers, firstToken, firstContent, end, ttft, thinking, streaming, output } = phases;
+	const hasSplit = firstContent !== undefined;
 	const arrows: Arrow[] = [
 		{ name: "request", at: request, up: false, y: 0 },
 		...(headers !== undefined ? [{ name: "headers", at: headers, up: true, y: 0 }] : []),
-		{ name: "first token", at: firstToken, up: true, y: 0 },
+		{ name: hasSplit ? "thinking" : "first token", at: firstToken, up: true, y: 0 },
+		...(firstContent !== undefined ? [{ name: "output", at: firstContent, up: true, y: 0 }] : []),
 		{ name: "done", at: end, up: true, y: 0 },
 	];
 	place(arrows, request, end);
-	const first = arrows.find((arrow) => arrow.name === "first token")!;
+	const first = arrows.find((arrow) => arrow.name === (hasSplit ? "thinking" : "first token"))!;
+	const contentArrow = hasSplit ? arrows.find((arrow) => arrow.name === "output") : undefined;
 	const done = arrows[arrows.length - 1];
 	const height = done.y + SLANT + 8;
 	const color = record.error ? "var(--color-k-error)" : "var(--color-k-llm)";
+	const thinkColor = record.error ? "var(--color-k-error)" : "var(--color-k-thinking)";
 	const rate = callPerformance(record).tokensPerSecond;
 	const label = `Request sent; ${headers !== undefined ? `headers after ${formatPhase(headers - request)}; ` : ""}first token after ${formatPhase(
 		ttft,
-	)}; done after ${formatPhase(end - request)}.`;
+	)}; ${hasSplit ? `formal output after ${formatPhase(firstContent! - request)}; ` : ""}done after ${formatPhase(end - request)}.`;
 	return (
 		<div className="shrink-0" data-ladder="" data-open={open ? "true" : "false"}>
 			<button
@@ -115,7 +119,16 @@ export function Ladder({ record }: { record: TraceLlmRecord }) {
 				<span className="shrink-0 font-medium">Timing</span>
 				{!open && (
 					<span className="tnum min-w-0 truncate" data-ladder-summary="">
-						TTFT <span className="font-semibold text-ink">{formatPhase(ttft)}</span> · streamed {formatPhase(streaming)}
+						TTFT <span className="font-semibold text-ink">{formatPhase(ttft)}</span>
+						{hasSplit ? (
+							<>
+								{" "}
+								· thinking <span className="font-medium text-ink">{formatPhase(thinking)}</span> · output{" "}
+								<span className="font-medium text-ink">{formatPhase(output)}</span>
+							</>
+						) : (
+							<> · streamed {formatPhase(streaming)}</>
+						)}
 						{rate !== undefined && ` · ${formatTokenRate(rate)} tok/s`}
 					</span>
 				)}
@@ -133,14 +146,33 @@ export function Ladder({ record }: { record: TraceLlmRecord }) {
 						</g>
 						<line x1={PI_X} x2={PI_X} y1={18} y2={height - 2} stroke="var(--color-muted)" strokeWidth={1} />
 						<line x1={PROVIDER_X} x2={PROVIDER_X} y1={18} y2={height - 2} stroke="var(--color-muted)" strokeWidth={1} />
-						{/* The provider working before the first token, pale as on the timeline; the streaming between the lifelines. */}
+						{/* The provider working before the first token, pale as on the timeline; thinking vs formal output between lifelines. */}
 						<rect x={PROVIDER_X - 2.5} y={arrows[0].y + SLANT} width={5} height={Math.max(0, first.y - arrows[0].y - SLANT)} fill={color} opacity={0.3} />
-						<polygon
-							points={`${PROVIDER_X},${first.y} ${PI_X},${first.y + SLANT} ${PI_X},${done.y + SLANT} ${PROVIDER_X},${done.y}`}
-							fill={color}
-							opacity={0.14}
-						/>
-						<rect x={PI_X - 2.5} y={first.y + SLANT} width={5} height={Math.max(1, done.y - first.y)} fill={color} />
+						{contentArrow ? (
+							<>
+								<polygon
+									points={`${PROVIDER_X},${first.y} ${PI_X},${first.y + SLANT} ${PI_X},${contentArrow.y + SLANT} ${PROVIDER_X},${contentArrow.y}`}
+									fill={thinkColor}
+									opacity={0.32}
+								/>
+								<rect x={PI_X - 2.5} y={first.y + SLANT} width={5} height={Math.max(1, contentArrow.y - first.y)} fill={thinkColor} />
+								<polygon
+									points={`${PROVIDER_X},${contentArrow.y} ${PI_X},${contentArrow.y + SLANT} ${PI_X},${done.y + SLANT} ${PROVIDER_X},${done.y}`}
+									fill={color}
+									opacity={0.18}
+								/>
+								<rect x={PI_X - 2.5} y={contentArrow.y + SLANT} width={5} height={Math.max(1, done.y - contentArrow.y)} fill={color} />
+							</>
+						) : (
+							<>
+								<polygon
+									points={`${PROVIDER_X},${first.y} ${PI_X},${first.y + SLANT} ${PI_X},${done.y + SLANT} ${PROVIDER_X},${done.y}`}
+									fill={color}
+									opacity={0.14}
+								/>
+								<rect x={PI_X - 2.5} y={first.y + SLANT} width={5} height={Math.max(1, done.y - first.y)} fill={color} />
+							</>
+						)}
 						{/* The time to first token, bracketed on pi's side. */}
 						<g stroke="currentColor" strokeWidth={1}>
 							<line x1={PI_X - 12} x2={PI_X - 12} y1={arrows[0].y} y2={first.y + SLANT} />
@@ -152,9 +184,17 @@ export function Ladder({ record }: { record: TraceLlmRecord }) {
 						</text>
 						{arrows.map((arrow) => {
 							const [x0, x1] = arrow.up ? [PROVIDER_X, PI_X] : [PI_X, PROVIDER_X];
+							const primary = arrow.name === "first token" || arrow.name === "thinking" || arrow.name === "output";
 							return (
 								<g key={arrow.name} data-ladder-arrow={arrow.name}>
-									<line x1={x0} y1={arrow.y} x2={x1} y2={arrow.y + SLANT} stroke="currentColor" strokeWidth={arrow.name === "first token" ? 1.5 : 1} />
+									<line
+										x1={x0}
+										y1={arrow.y}
+										x2={x1}
+										y2={arrow.y + SLANT}
+										stroke={arrow.name === "output" ? color : "currentColor"}
+										strokeWidth={primary ? 1.5 : 1}
+									/>
 									<Head x={x1} y={arrow.y + SLANT} left={arrow.up} />
 									<text x={PROVIDER_X + 10} y={arrow.y + SLANT / 2 + 3.5} fontSize="10.5" fill="var(--color-muted)">
 										{arrow.name}
@@ -165,7 +205,7 @@ export function Ladder({ record }: { record: TraceLlmRecord }) {
 										fontSize="10.5"
 										textAnchor="end"
 										fill="currentColor"
-										fontWeight={arrow.name === "first token" ? 600 : 400}
+										fontWeight={primary ? 600 : 400}
 										className="tnum"
 									>
 										{offset(arrow.at - request)}
@@ -179,11 +219,22 @@ export function Ladder({ record }: { record: TraceLlmRecord }) {
 						<dd className="text-[15px] font-semibold" data-ladder-ttft="">
 							{formatPhase(ttft)}
 						</dd>
-						<dt className="text-muted">Streamed</dt>
-						<dd>{formatPhase(streaming)}</dd>
+						{hasSplit ? (
+							<>
+								<dt className="text-muted">Thinking</dt>
+								<dd data-ladder-thinking="">{formatPhase(thinking)}</dd>
+								<dt className="text-muted">Formal output</dt>
+								<dd data-ladder-output="">{formatPhase(output)}</dd>
+							</>
+						) : (
+							<>
+								<dt className="text-muted">Streamed</dt>
+								<dd>{formatPhase(streaming)}</dd>
+							</>
+						)}
 						{rate !== undefined && (
 							<>
-								<dt className="text-muted" title="Output tokens over the whole call, from the request to the last token">Output</dt>
+								<dt className="text-muted" title="Output tokens over the whole call, from the request to the last token">Output rate</dt>
 								<dd>{formatTokenRate(rate)} tok/s</dd>
 							</>
 						)}

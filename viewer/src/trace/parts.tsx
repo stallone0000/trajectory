@@ -271,8 +271,8 @@ export function RunningDot({ className }: { className?: string }) {
 	return <span aria-hidden="true" className={cx("running-dot inline-block size-1.5 rounded-full bg-accent", className)} />;
 }
 
-/** A model call's phase as the timeline draws it: hatched and pale while waiting for the first token, solid while streaming. */
-export function PhaseSwatch({ phase, className }: { phase: "waiting" | "streaming"; className?: string }) {
+/** A model call's phase as the timeline draws it: hatched while waiting for TTFT, soft lavender while streaming thinking, solid while streaming output. */
+export function PhaseSwatch({ phase, className }: { phase: "waiting" | "thinking" | "streaming"; className?: string }) {
 	return (
 		<span
 			aria-hidden="true"
@@ -283,7 +283,12 @@ export function PhaseSwatch({ phase, className }: { phase: "waiting" | "streamin
 							backgroundColor: "color-mix(in srgb, var(--color-k-llm) 22%, transparent)",
 							backgroundImage: "repeating-linear-gradient(135deg, var(--color-k-llm) 0 1px, transparent 1px 3.5px)",
 						}
-					: undefined
+					: phase === "thinking"
+						? {
+								backgroundColor: "var(--color-k-thinking)",
+								boxShadow: "inset 0 1px 0 color-mix(in srgb, var(--color-k-llm) 65%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--color-k-llm) 65%, transparent)",
+							}
+						: undefined
 			}
 		/>
 	);

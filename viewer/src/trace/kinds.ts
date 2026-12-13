@@ -328,17 +328,23 @@ export function recordDuration(record: TraceRecord): number | undefined {
 	return Math.max(0, end - start);
 }
 
-/** A model call's network phases, in epoch ms, with the waiting and streaming spans between them. */
+/** A model call's network phases, in epoch ms, with waiting, thinking, and formal output spans between them. */
 export interface LlmPhases {
 	/** When the request went out: `sentAt`, else when pi started it. */
 	request: number;
 	headers?: number;
 	firstToken: number;
+	/** When non-thinking output (content/toolCall) started streaming after a thinking stream, if timed. */
+	firstContent?: number;
 	end: number;
 	/** First token minus request. */
 	ttft: number;
-	/** End minus first token. */
+	/** Thinking stream duration (`firstContent - firstToken`), or 0 when absent. */
+	thinking: number;
+	/** End minus first token (total streaming duration, thinking + output). */
 	streaming: number;
+	/** Formal output stream duration (`end - firstContent`, or `streaming` when thinking was not split). */
+	output: number;
 	kind?: TraceLlmRecord["firstToken"];
 }
 
@@ -357,12 +363,24 @@ export function llmPhases(record: TraceRecord): LlmPhases | undefined {
 	const done = Math.max(firstToken, end ?? firstToken);
 	const received = finite(record.responseAt);
 	const headers = received === undefined ? undefined : Math.min(done, Math.max(request, clamp(received)));
-	return { request, headers, firstToken, end: done, ttft: firstToken - request, streaming: done - firstToken, kind: record.firstToken };
+	const rawContent = finite(record.firstContentAt);
+	const clampedContent = rawContent === undefined ? undefined : Math.min(done, Math.max(firstToken, clamp(rawContent)));
+	const firstContent =
+		clampedContent !== undefined && record.firstToken === "thinking" && clampedContent > firstToken ? clampedContent : undefined;
+	const thinking = firstContent !== undefined ? firstContent - firstToken : 0;
+	const streaming = done - firstToken;
+	const output = done - (firstContent ?? firstToken);
+	return { request, headers, firstToken, firstContent, end: done, ttft: firstToken - request, thinking, streaming, output, kind: record.firstToken };
 }
 
 /** Whether any model call in the trace has its first token timed, which is when the overview shows the provider row. */
 export function hasProviderTiming(trace: Pick<SessionTrace, "records">): boolean {
 	return trace.records.some((record) => record.kind === "llm" && finite(record.firstTokenAt) !== undefined);
+}
+
+/** Whether any model call in the trace splits its streaming span into thinking (`reasoning_content`) and formal output (`content`). */
+export function hasThinkingTiming(trace: Pick<SessionTrace, "records">): boolean {
+	return trace.records.some((record) => llmPhases(record)?.firstContent !== undefined);
 }
 
 /** Context size of a model call: everything it read, cached or not. */

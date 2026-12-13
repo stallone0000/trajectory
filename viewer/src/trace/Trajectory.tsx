@@ -13,7 +13,7 @@ import { fetchTrace, traceKey } from "./data";
 import { formatClock, formatTick } from "./format";
 import { Inspector, type InspectorTab, type InspectorTarget } from "./Inspector";
 import { formatCount, plural } from "../lib/format";
-import { hasProviderTiming, isSubagentTool, recordFamily, recordIsError, recordKey, recordSpan, type Family } from "./kinds";
+import { hasProviderTiming, hasThinkingTiming, isSubagentTool, recordFamily, recordIsError, recordKey, recordSpan, type Family } from "./kinds";
 import { Ledger, type LedgerHandle } from "./Ledger";
 import { TimeBreakdown } from "./TimeBreakdown";
 import { createHoverChannel, Overview } from "./Overview";
@@ -616,6 +616,7 @@ export function Trajectory({ sessionId, trace, live, focusSeq, onFocusHandled }:
 	}, [select, toggleExpand, toggleTurn, turnsByIndex, sessionId, setFilter, closeInspector]);
 
 	const timed = useMemo(() => hasProviderTiming(trace), [trace]);
+	const hasThinkingSplit = useMemo(() => hasThinkingTiming(trace), [trace]);
 
 	const primaryModel = useMemo(() => {
 		const tally = new Map<string, number>();
@@ -749,13 +750,23 @@ export function Trajectory({ sessionId, trace, live, focusSeq, onFocusHandled }:
 							{timed && (
 								<span
 									className="flex shrink-0 items-center gap-1.5 text-[12px] text-muted max-sm:hidden"
-									title="On the provider row, a timed model call is hatched while it waits for its first token and solid while it streams"
+									title={
+										hasThinkingSplit
+											? "On the provider row, a timed model call is hatched while waiting for TTFT, lavender while streaming thinking (reasoning_content), and solid while streaming formal output"
+											: "On the provider row, a timed model call is hatched while it waits for its first token and solid while it streams"
+									}
 									data-phase-key=""
 								>
 									<PhaseSwatch phase="waiting" />
 									<span className="max-[1279px]:sr-only">Waiting</span>
+									{hasThinkingSplit && (
+										<>
+											<PhaseSwatch phase="thinking" className="min-[1280px]:ml-1" />
+											<span className="max-[1279px]:sr-only">Thinking</span>
+										</>
+									)}
 									<PhaseSwatch phase="streaming" className="min-[1280px]:ml-1" />
-									<span className="max-[1279px]:sr-only">Streaming</span>
+									<span className="max-[1279px]:sr-only">{hasThinkingSplit ? "Output" : "Streaming"}</span>
 								</span>
 							)}
 							<ReplayControls state={replay} dispatch={dispatch} origin={formatClock(replay.position)} />

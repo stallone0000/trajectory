@@ -1,8 +1,11 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { Entry } from "../src/lib/types";
+import type { Entry, TraceLlmRecord } from "../src/lib/types";
+import { hasThinkingTiming, llmPhases } from "../src/trace/kinds";
+import { Ladder } from "../src/trace/Ladder";
 import { Overview } from "../src/trace/Overview";
+import { PhaseSwatch } from "../src/trace/parts";
 import { assistantMessage, entry, header, iso, summary, toolCall, toolResultMessage, turn, userMessage } from "./support/fixtures";
 import { firstRender, mockLayout, renderApp } from "./support/render";
 import { createFakeServer, traceOf, type FakeSession } from "./support/server";
@@ -305,5 +308,56 @@ describe("Trajectory & Transcript UX regressions", () => {
 		await waitFor(() => {
 			expect(container.querySelectorAll("[data-step]").length).toBe(3);
 		});
+	});
+
+	it("splits thinking stream and formal output stream in llmPhases, Ladder, and PhaseSwatch", () => {
+		const thinkingRec: TraceLlmRecord = {
+			kind: "llm",
+			seq: 7,
+			turn: 0,
+			start: 1_000,
+			end: 21_600,
+			sentAt: 1_000,
+			responseAt: 1_600,
+			firstTokenAt: 1_600,
+			firstToken: "thinking",
+			firstContentAt: 19_600,
+			model: "deepseek-v4.1-flash-1017",
+			input: 1000,
+			output: 2000,
+			cacheRead: 9000,
+			cacheWrite: 0,
+			cost: 0.01,
+		};
+		const phases = llmPhases(thinkingRec)!;
+		expect(phases.ttft).toBe(600);
+		expect(phases.thinking).toBe(18_000);
+		expect(phases.output).toBe(2_000);
+		expect(phases.streaming).toBe(20_000);
+		expect(phases.firstContent).toBe(19_600);
+		expect(hasThinkingTiming({ records: [thinkingRec] })).toBe(true);
+
+		// Legacy record without firstContentAt keeps 2-phase behavior unchanged
+		const legacyRec: TraceLlmRecord = { ...thinkingRec, firstContentAt: undefined, firstToken: "toolCall" };
+		const legacyPhases = llmPhases(legacyRec)!;
+		expect(legacyPhases.firstContent).toBeUndefined();
+		expect(legacyPhases.thinking).toBe(0);
+		expect(legacyPhases.output).toBe(legacyPhases.streaming);
+		expect(hasThinkingTiming({ records: [legacyRec] })).toBe(false);
+
+		// Ladder renders 3-phase summary collapsed and 3-phase SVG arrows + <dl> expanded
+		localStorage.removeItem("pika-ladder");
+		const { container } = render(
+			<>
+				<PhaseSwatch phase="thinking" />
+				<Ladder record={thinkingRec} />
+			</>,
+		);
+		expect(container.querySelector("[data-ladder-summary]")?.textContent).toMatch(/thinking.*output/i);
+		fireEvent.click(container.querySelector("[data-ladder-toggle]")!);
+		expect(container.querySelector("[data-ladder-arrow='thinking']")).not.toBeNull();
+		expect(container.querySelector("[data-ladder-arrow='output']")).not.toBeNull();
+		expect(container.querySelector("[data-ladder-thinking]")?.textContent).toContain("18");
+		expect(container.querySelector("[data-ladder-output]")?.textContent).toContain("2");
 	});
 });
