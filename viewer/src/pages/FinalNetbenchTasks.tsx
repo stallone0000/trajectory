@@ -26,6 +26,7 @@ interface V9Task extends FinalTask {
 	gpuRequired?: boolean;
 	reviewScore?: number | null;
 	hardeningRound?: number;
+	cohort?: "finalized" | "agy-expansion" | string;
 	gateLabel?: string;
 	parentA?: string;
 	parentB?: string;
@@ -178,25 +179,31 @@ export function V9TaskCatalog() {
 	const data = catalog.data;
 	const categories = data?.categories ?? [];
 	const allTasks = data?.tasks ?? [];
+	const selectedCohort = params.get("cohort") || "";
+	const finalizedCount = allTasks.filter((task) => (task.cohort ?? "finalized") === "finalized").length;
+	const agyCount = allTasks.filter((task) => task.cohort === "agy-expansion").length;
+	const cohortTasks = selectedCohort
+		? allTasks.filter((task) => (task.cohort ?? "finalized") === selectedCohort)
+		: allTasks;
 	const selected = categories.find((category) => category.id === params.get("category"));
 	const groups = categories.map((category) => ({
 		...category,
-		tasks: allTasks.filter((task) => task.category === category.id),
+		tasks: cohortTasks.filter((task) => task.category === category.id),
 	}));
 	const visibleGroups = groups
 		.filter((group) => !selected || group.id === selected.id)
 		.map((group) => ({
 			...group,
 			tasks: group.tasks.filter((task) =>
-				`${task.id} ${task.title} ${task.couplingTheme ?? ""} ${task.hardware} ${group.label}`
+				`${task.id} ${task.title} ${task.couplingTheme ?? ""} ${task.hardware} ${task.cohort ?? ""} ${group.label}`
 					.toLowerCase()
 					.includes(term),
 			),
 		}))
 		.filter((group) => group.tasks.length > 0);
 	const shown = visibleGroups.reduce((total, group) => total + group.tasks.length, 0);
-	const gpuCount = allTasks.filter((task) => task.gpuRequired || task.hardware === "gpu").length;
-	const cpuCount = allTasks.length - gpuCount;
+	const gpuCount = cohortTasks.filter((task) => task.gpuRequired || task.hardware === "gpu").length;
+	const cpuCount = cohortTasks.length - gpuCount;
 	const coveredCategories = groups.filter((group) => group.tasks.length > 0).length;
 
 	function selectCategory(id: string) {
@@ -204,6 +211,14 @@ export function V9TaskCatalog() {
 		next.set("collection", "v9");
 		if (id) next.set("category", id);
 		else next.delete("category");
+		setParams(next, { replace: true });
+	}
+
+	function selectCohort(cohort: string) {
+		const next = new URLSearchParams(params);
+		next.set("collection", "v9");
+		if (cohort) next.set("cohort", cohort);
+		else next.delete("cohort");
 		setParams(next, { replace: true });
 	}
 
@@ -218,7 +233,12 @@ export function V9TaskCatalog() {
 						<PageTitle>NetBench v9 tasks</PageTitle>
 						{data && (
 							<p className="mt-2 text-[14px] text-muted">
-								{allTasks.length} finalized dual-parent tasks ({cpuCount} CPU · {gpuCount} GPU) across {coveredCategories} of {categories.length} subdomains · gpt-6.2-sol medium 0/1
+								{cohortTasks.length} dual-parent tasks ({cpuCount} CPU · {gpuCount} GPU) across {coveredCategories} of {categories.length} subdomains
+								{agyCount > 0 && !selectedCohort
+									? ` · ${finalizedCount} sol62m-finalized + ${agyCount} agy DeepSeek-gated`
+									: selectedCohort === "agy-expansion"
+										? " · agy Gemini 4 Neon · DeepSeek V4.1 Flash avg@2 0/2"
+										: " · gpt-6.2-sol medium 0/1"}
 							</p>
 						)}
 					</div>
@@ -242,13 +262,32 @@ export function V9TaskCatalog() {
 								value={search} onChange={(event) => setSearch(event.target.value)}
 								className="h-10 w-full rounded-md border border-line bg-page pl-9 pr-3 text-[13px] outline-none focus:border-ink" />
 						</label>
-						<div className="flex flex-wrap items-center gap-3">
+						<div className="flex flex-wrap items-center gap-2">
+							{agyCount > 0 && (
+								<>
+									<button type="button" aria-pressed={!selectedCohort} onClick={() => selectCohort("")}
+										className={cx("rounded-md border px-2.5 py-2 text-[12.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+											!selectedCohort ? "border-ink bg-ink text-page" : "border-line bg-page hover:bg-hover")}>
+										All ({allTasks.length})
+									</button>
+									<button type="button" aria-pressed={selectedCohort === "finalized"} onClick={() => selectCohort("finalized")}
+										className={cx("rounded-md border px-2.5 py-2 text-[12.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+											selectedCohort === "finalized" ? "border-ink bg-ink text-page" : "border-line bg-page hover:bg-hover")}>
+										Finalized ({finalizedCount})
+									</button>
+									<button type="button" aria-pressed={selectedCohort === "agy-expansion"} onClick={() => selectCohort("agy-expansion")}
+										className={cx("rounded-md border px-2.5 py-2 text-[12.5px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
+											selectedCohort === "agy-expansion" ? "border-ink bg-ink text-page" : "border-line bg-page hover:bg-hover")}>
+										agy Expansion ({agyCount})
+									</button>
+								</>
+							)}
 							<button type="button" aria-pressed={!selected} onClick={() => selectCategory("")}
 								className={cx("rounded-md border px-3 py-2 text-[13px] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ink",
 									selected ? "border-line bg-page hover:bg-hover" : "border-ink bg-ink text-page")}>
 								All subdomains
 							</button>
-							<span className="text-[13px] tabular-nums text-muted" aria-live="polite">{shown} of {allTasks.length} tasks</span>
+							<span className="text-[13px] tabular-nums text-muted" aria-live="polite">{shown} of {cohortTasks.length} tasks</span>
 						</div>
 					</div>
 					<nav aria-label="v9 Task subdomains" className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-5">
@@ -294,9 +333,15 @@ export function V9TaskCatalog() {
 															Score {task.reviewScore}/100
 														</span>
 													)}
-													<span className="rounded bg-[#edf8f4] px-1.5 py-0.5 tabular-nums text-[#0b5e40] dark:bg-[#14332a] dark:text-[#63e6be]">
-														R{task.hardeningRound ?? 0} · 0/1
-													</span>
+													{task.cohort === "agy-expansion" ? (
+														<span className="rounded bg-[#e7f0ff] px-1.5 py-0.5 tabular-nums text-[#1d4ed8] dark:bg-[#172554] dark:text-[#93c5fd]">
+															agy · DS 0/2
+														</span>
+													) : (
+														<span className="rounded bg-[#edf8f4] px-1.5 py-0.5 tabular-nums text-[#0b5e40] dark:bg-[#14332a] dark:text-[#63e6be]">
+															R{task.hardeningRound ?? 0} · sol62m 0/1
+														</span>
+													)}
 												</div>
 												<div className="font-medium leading-snug text-ink group-hover:underline group-hover:underline-offset-4">
 													{task.title}

@@ -149,7 +149,7 @@ export function MsweaNotice({ compact = false, id }: { compact?: boolean; id?: s
 	const task = session?.task;
 	const brief = task ? data?.tasks.get(task) : undefined;
 	const taskHref = task
-		? `/tasks/${encodeURIComponent(task)}${session?.project === "netbench-v9" ? "?collection=v9" : ""}`
+		? `/tasks/${encodeURIComponent(task)}${session?.project?.startsWith("netbench-v9") ? "?collection=v9" : ""}`
 		: undefined;
 	const detail = session?.verdict !== "unscored" ? session?.detail : undefined;
 

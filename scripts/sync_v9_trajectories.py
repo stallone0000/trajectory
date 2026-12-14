@@ -12,7 +12,9 @@ import sys
 REPO = pathlib.Path(__file__).resolve().parent.parent
 V9_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-synth-20261212-v9")
 EVAL_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-eval-v9-20261212")
+AGY40_EVAL_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-eval-v9-agy40-20261214")
 PROJECT = "netbench-v9"
+AGY40_PROJECT = "netbench-v9-agy40"
 BREAKTHROUGH_PROJECT = "netbench-v9-breakthroughs"
 
 
@@ -149,6 +151,100 @@ def export_breakthrough_project(
     ], check=True)
     print(f"Exported & ingested {len(sessions_meta)} sol62m breakthrough sessions into {BREAKTHROUGH_PROJECT}")
     return sessions_meta, extra_briefs
+
+
+def export_agy40_project(tasks_brief: dict[str, str]) -> dict[str, dict]:
+    """Export all valid 40-task agy DeepSeek/Qwen avg@2 trials (Full-Pika SSE timing) into netbench-v9-agy40."""
+    ledger_path = AGY40_EVAL_ROOT / "EVAL-LEDGER.jsonl"
+    if not ledger_path.is_file():
+        return {}
+
+    by_key: dict[tuple[str, str, int], dict] = {}
+    for line in ledger_path.read_text(encoding="utf-8").splitlines():
+        if not line.strip():
+            continue
+        r = json.loads(line)
+        if not r.get("valid_execution"):
+            continue
+        td = pathlib.Path(str(r.get("trial_dir") or ""))
+        if not (td.is_dir() and (td / "result.json").is_file() and (td / "agent" / "trajectory.json").is_file()):
+            continue
+        by_key[(str(r["model"]), str(r["task_id"]), int(r.get("sample", 1)))] = r
+
+    if not by_key:
+        return {}
+
+    sys.path.insert(0, str(REPO / "scripts"))
+    import harbor_to_pi as h2p  # type: ignore
+
+    out_dir = AGY40_EVAL_ROOT / "pi-export" / AGY40_PROJECT
+    sdir = out_dir / "sessions"
+    sdir.mkdir(parents=True, exist_ok=True)
+    for f in sdir.iterdir():
+        if f.is_file():
+            f.unlink()
+
+    sessions_meta: dict[str, dict] = {}
+    for (model_slug, tid, sample), r in sorted(by_key.items(), key=lambda x: (int(x[0][1].split("-", 1)[0]), x[0][0], x[0][2])):
+        td = pathlib.Path(r["trial_dir"])
+        label = f"s{sample}"
+        sess_name = f"{AGY40_PROJECT}/{tid}/{model_slug} ({label})"
+        lines, meta, metrics, _n_red = h2p.convert_trial(
+            td,
+            benchmark=AGY40_PROJECT,
+            name=sess_name,
+            label=label,
+            include_verifier_summary=True,
+        )
+        stem = f"{h2p.safe_slug(tid)}-{h2p.safe_slug(model_slug)}-s{sample}"
+        dest = sdir / f"{stem}.jsonl"
+        dest.write_text(h2p.format_jsonl(lines), encoding="utf-8")
+        sid = lines[0]["id"]
+
+        sse_timings = h2p.discover_sse_timing_records(td, meta)
+        sidecar = h2p.build_requests_sidecar(lines, meta, timing_records=sse_timings)
+        if sidecar["requests"]:
+            (sdir / f"{stem}.requests.json").write_text(
+                json.dumps(sidecar, ensure_ascii=False, separators=(",", ":")) + "\n",
+                encoding="utf-8",
+            )
+
+        verdict = meta.verdict
+        detail = meta.detail or ""
+        if verdict == "unscored" and str(r.get("status", "")).upper() == "FAIL":
+            verdict = "fail"
+            if not detail or detail == "VerifierTimeoutError":
+                detail = "VerifierTimeoutError (candidate hang / complexity timeout)"
+        elif str(r.get("exception_type") or "") == "AgentTimeoutError" and "timeout" not in detail.lower():
+            detail = f"{detail} · AgentTimeoutError (7200s)" if detail else "AgentTimeoutError (7200s)"
+
+        sessions_meta[sid] = {
+            "project": AGY40_PROJECT,
+            "task": meta.task,
+            "model": meta.model,
+            "harness": meta.harness or "harbor-terminus-2",
+            "verdict": verdict,
+            "detail": detail,
+            "steps": metrics["steps"],
+            "failedRequests": metrics["failedRequests"],
+            "toolCalls": metrics["toolCalls"],
+            "tokens": metrics["tokens"],
+            "cost": metrics["cost"],
+            "durationMs": metrics["durationMs"],
+        }
+
+    jsonl_files = sorted(sdir.glob("*.jsonl"))
+    subprocess.run([
+        sys.executable,
+        str(REPO / "scripts" / "pika_ingest.py"),
+        "--server", "http://127.0.0.1:7171",
+        "--token-file", "/data/shared/benchmarks/pika-data-dgx/ingest.token",
+        "--project", AGY40_PROJECT,
+        "--publish",
+        *[str(f) for f in jsonl_files],
+    ], check=True)
+    print(f"Exported & ingested {len(sessions_meta)} agy40 sessions into {AGY40_PROJECT}")
+    return sessions_meta
 
 
 def find_sol62m_trial(tid: str, rnd: int) -> pathlib.Path | None:
@@ -299,7 +395,10 @@ def main() -> None:
     breakthroughs = find_sol62m_breakthroughs()
     bt_sessions, bt_briefs = export_breakthrough_project(breakthroughs, tasks_brief)
 
-    # Merge project_meta.json + breakthrough sessions cleanly into mswea-projects.json
+    # Also export & ingest 40-task agy expansion Full-Pika trajectories into netbench-v9-agy40
+    agy40_sessions = export_agy40_project(tasks_brief)
+
+    # Merge project_meta.json + agy40 + breakthrough sessions cleanly into mswea-projects.json
     meta = json.loads((out_dir / "project_meta.json").read_text(encoding="utf-8"))
     mswea_path = REPO / "mswea-projects.json"
     mswea = json.loads(mswea_path.read_text(encoding="utf-8")) if mswea_path.is_file() else {"projects": [], "sessions": {}, "tasks": {}}
@@ -307,16 +406,18 @@ def main() -> None:
     projs = list(mswea.get("projects") or [])
     if PROJECT not in projs:
         projs.append(PROJECT)
+    if agy40_sessions and AGY40_PROJECT not in projs:
+        projs.append(AGY40_PROJECT)
     if bt_sessions and BREAKTHROUGH_PROJECT not in projs:
         projs.append(BREAKTHROUGH_PROJECT)
     mswea["projects"] = projs
 
     sessions = dict(mswea.get("sessions") or {})
-    # Remove any superseded sessions previously belonging to PROJECT or BREAKTHROUGH_PROJECT before inserting fresh sets
+    # Remove any superseded sessions previously belonging to managed v9 projects before inserting fresh sets
     sessions = {
         sid: info
         for sid, info in sessions.items()
-        if info.get("project") not in (PROJECT, BREAKTHROUGH_PROJECT)
+        if info.get("project") not in (PROJECT, AGY40_PROJECT, BREAKTHROUGH_PROJECT)
     }
     for sid, info in (meta.get("sessions") or {}).items():
         sessions[sid] = {
@@ -333,6 +434,8 @@ def main() -> None:
             "cost": info.get("cost"),
             "durationMs": info.get("durationMs"),
         }
+    for sid, info in agy40_sessions.items():
+        sessions[sid] = info
     for sid, info in bt_sessions.items():
         sessions[sid] = info
     mswea["sessions"] = sessions
@@ -344,8 +447,8 @@ def main() -> None:
 
     mswea_path.write_text(json.dumps(mswea, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(
-        f"Merged {len(meta.get('sessions') or {})} {PROJECT} + {len(bt_sessions)} {BREAKTHROUGH_PROJECT} "
-        f"sessions into {mswea_path} (total sessions={len(sessions)})"
+        f"Merged {len(meta.get('sessions') or {})} {PROJECT} + {len(agy40_sessions)} {AGY40_PROJECT} "
+        f"+ {len(bt_sessions)} {BREAKTHROUGH_PROJECT} sessions into {mswea_path} (total sessions={len(sessions)})"
     )
 
 
