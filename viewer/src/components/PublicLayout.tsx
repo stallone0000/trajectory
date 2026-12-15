@@ -69,6 +69,7 @@ export function PublicLayout() {
 							</NavItem>
 							<NavItem to="/public/benchmark" icon="statistics">Benchmark</NavItem>
 							<NavItem to="/public/tasks" icon="file">Tasks</NavItem>
+							<NavItem to="/public/evolution" icon="branch">Evolution</NavItem>
 							<NavItem to="/public/mswea" icon="sessions" within={sessionTab === "mswea" ? ["/public/s/"] : undefined}>
 								Benchmark trajectory
 							</NavItem>

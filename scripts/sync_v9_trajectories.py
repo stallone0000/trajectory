@@ -11,11 +11,16 @@ import sys
 
 REPO = pathlib.Path(__file__).resolve().parent.parent
 V9_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-synth-20261212-v9")
+V8_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-synth-20261211")
+BENCH_ROOT = pathlib.Path("/data/shared/benchmarks/network-agent-benchmark-20261107")
 EVAL_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-eval-v9-20261212")
 AGY40_EVAL_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-eval-v9-agy40-20261214")
+EVO_EVAL_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-eval-v9-qwen-evo-20261214")
 PROJECT = "netbench-v9"
 AGY40_PROJECT = "netbench-v9-agy40"
+FINAL40_EVO_PROJECT = "netbench-v9-final40-evo"
 BREAKTHROUGH_PROJECT = "netbench-v9-breakthroughs"
+V8_KEPT_PREFIXES = ("635-", "790-", "796-", "798-", "802-", "807-", "811-", "812-")
 
 
 def find_sol62m_breakthroughs() -> list[dict]:
@@ -247,6 +252,167 @@ def export_agy40_project(tasks_brief: dict[str, str]) -> dict[str, dict]:
     return sessions_meta
 
 
+def export_final40_evo_project(tasks_brief: dict[str, str]) -> tuple[dict[str, dict], dict[str, str]]:
+    """Ingest all 136 audited Full-Pika DS/Qwen4 avg@2 sessions + 15 v8-kept sol62m gate sessions
+    into netbench-v9-final40-evo, keeping sessions_meta.json synchronized for Evolution Explorer."""
+    out_dir = EVO_EVAL_ROOT / "pi-export" / FINAL40_EVO_PROJECT
+    sdir = out_dir / "sessions"
+    meta_cache_path = out_dir / "sessions_meta.json"
+    ledger_path = EVO_EVAL_ROOT / "EVAL-LEDGER.jsonl"
+    if not (sdir.is_dir() and meta_cache_path.is_file()):
+        return {}, {}
+
+    # Load ledger for subcheck detail enrichment (e.g., 635__round-0 re-verified 112/112)
+    ledger_by_key: dict[tuple[str, str, int], dict] = {}
+    if ledger_path.is_file():
+        for ln in ledger_path.read_text(encoding="utf-8").splitlines():
+            if not ln.strip():
+                continue
+            r = json.loads(ln)
+            if r.get("valid_execution"):
+                ledger_by_key[(str(r["model"]), str(r["task_id"]), int(r.get("sample", 1)))] = r
+
+    raw_meta = json.loads(meta_cache_path.read_text(encoding="utf-8"))
+    # Keep only the 136 DS/Qwen4 entries from raw_meta; we refresh the 15 v8 sol62m entries deterministically below
+    sessions_meta: dict[str, dict] = {}
+    extra_briefs: dict[str, str] = {}
+    for sid, info in raw_meta.items():
+        if str(info.get("cohort") or "").startswith("v8-kept8-sol62m"):
+            continue
+        tid = str(info.get("task") or "")
+        model = str(info.get("model") or "")
+        samp = int(info.get("sample") or 1)
+        lr = ledger_by_key.get((model, tid, samp))
+        detail = str(info.get("detail") or "")
+        if lr:
+            vc = lr.get("verifier_checks")
+            if isinstance(vc, dict) and vc.get("total") and "hidden tests" not in detail:
+                chk = f"hidden tests {vc.get('passed', 0)}/{vc['total']}"
+                detail = f"{chk} · {detail}" if detail else chk
+        entry = {**info, "project": FINAL40_EVO_PROJECT, "detail": detail}
+        sessions_meta[sid] = entry
+        base_tid = str(info.get("base_task_id") or tid.split("__round-")[0])
+        if tid not in tasks_brief and base_tid in tasks_brief:
+            rnd_tag = f" ({info.get('round')})" if info.get("round") else ""
+            extra_briefs[tid] = f"{tasks_brief[base_tid]}{rnd_tag}"
+
+    # Convert the 15 v8-kept sol62m trials (8 final 0/1 + 7 evo 1/1) via harbor_to_pi.py
+    sys.path.insert(0, str(REPO / "scripts"))
+    import harbor_to_pi as h2p  # type: ignore
+
+    sol_dir = out_dir / "sol62m-v8"
+    sol_dir.mkdir(parents=True, exist_ok=True)
+    for f in sol_dir.iterdir():
+        if f.is_file():
+            f.unlink()
+
+    v8_state_path = V8_ROOT / "STATE.json"
+    auth_root = BENCH_ROOT / "authoring"
+    if v8_state_path.is_file():
+        v8_tasks = json.loads(v8_state_path.read_text(encoding="utf-8")).get("tasks") or {}
+        for tid in sorted(v8_tasks, key=lambda x: int(x.split("-", 1)[0])):
+            if not tid.startswith(V8_KEPT_PREFIXES) or v8_tasks[tid].get("state") != "FINALIZED":
+                continue
+            final_r = int(v8_tasks[tid].get("round", 0) or 0)
+            for r in range(final_r + 1):
+                sp = auth_root / tid / f"HARBOR-SOL62M-R{r}.json"
+                if not sp.is_file():
+                    continue
+                sd = json.loads(sp.read_text(encoding="utf-8"))
+                atts = [a for a in (sd.get("attempts") or []) if a.get("valid_execution")]
+                if not atts:
+                    continue
+                td = pathlib.Path(str(atts[-1].get("trial_dir") or ""))
+                if not (td.is_dir() and (td / "result.json").is_file()):
+                    continue
+                is_final = r == final_r
+                v_tid = tid if is_final else f"{tid}__round-{r}"
+                label = f"r{r}-final" if is_final else f"r{r}-breakthrough"
+                sess_name = f"{FINAL40_EVO_PROJECT}/{v_tid}/gpt-6.2-sol ({label})"
+                lines, meta, metrics, n_red = h2p.convert_trial(
+                    td,
+                    benchmark=FINAL40_EVO_PROJECT,
+                    name=sess_name,
+                    label=label,
+                    include_verifier_summary=True,
+                )
+                stem = f"{h2p.safe_slug(v_tid)}-gpt-6.2-sol-r{r}"
+                dest = sol_dir / f"{stem}.jsonl"
+                dest.write_text(h2p.format_jsonl(lines), encoding="utf-8")
+                sid = lines[0]["id"]
+
+                sse_timings = h2p.discover_sse_timing_records(td, meta)
+                sidecar = h2p.build_requests_sidecar(lines, meta, timing_records=sse_timings)
+                if sidecar["requests"]:
+                    (sol_dir / f"{stem}.requests.json").write_text(
+                        json.dumps(sidecar, ensure_ascii=False, separators=(",", ":")) + "\n",
+                        encoding="utf-8",
+                    )
+
+                base_detail = meta.detail or ""
+                detail = (
+                    base_detail
+                    if is_final
+                    else (f"r{r} breakthrough · {base_detail}" if base_detail else f"r{r} breakthrough (hardened->FINALIZED)")
+                )
+                sessions_meta[sid] = {
+                    "_stem": stem,
+                    "cohort": "v8-kept8-sol62m-final" if is_final else "v8-kept8-sol62m-evo",
+                    "base_task_id": tid,
+                    "round": f"round-{r}",
+                    "sample": 1,
+                    "project": FINAL40_EVO_PROJECT,
+                    "task": v_tid,
+                    "model": meta.model,
+                    "harness": meta.harness or "harbor-codex",
+                    "verdict": meta.verdict,
+                    "detail": detail,
+                    "steps": metrics["steps"],
+                    "failedRequests": metrics["failedRequests"],
+                    "toolCalls": metrics["toolCalls"],
+                    "tokens": metrics["tokens"],
+                    "cost": metrics["cost"],
+                    "durationMs": metrics["durationMs"],
+                    "redactions": n_red,
+                }
+                if v_tid not in tasks_brief and tid in tasks_brief:
+                    extra_briefs[v_tid] = f"{tasks_brief[tid]} (round-{r})"
+
+    meta_cache_path.write_text(json.dumps(sessions_meta, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+    jsonl_files = sorted(sdir.glob("*.jsonl")) + sorted(sol_dir.glob("*.jsonl"))
+    subprocess.run([
+        sys.executable,
+        str(REPO / "scripts" / "pika_ingest.py"),
+        "--server", "http://127.0.0.1:7171",
+        "--token-file", "/data/shared/benchmarks/pika-data-dgx/ingest.token",
+        "--project", FINAL40_EVO_PROJECT,
+        "--publish",
+        *[str(f) for f in jsonl_files],
+    ], check=True)
+
+    # Return mswea-format session entries
+    mswea_entries = {
+        sid: {
+            "project": FINAL40_EVO_PROJECT,
+            "task": info["task"],
+            "model": info["model"],
+            "harness": info.get("harness") or "harbor-terminus-2",
+            "verdict": info["verdict"],
+            "detail": info.get("detail") or "",
+            "steps": info.get("steps"),
+            "failedRequests": info.get("failedRequests", 0),
+            "toolCalls": info.get("toolCalls"),
+            "tokens": info.get("tokens"),
+            "cost": info.get("cost"),
+            "durationMs": info.get("durationMs"),
+        }
+        for sid, info in sessions_meta.items()
+    }
+    print(f"Exported & ingested {len(mswea_entries)} sessions ({len(list(sdir.glob('*.jsonl')))} Full-Pika DS/Qwen4 + {len(list(sol_dir.glob('*.jsonl')))} v8 sol62m) into {FINAL40_EVO_PROJECT}")
+    return mswea_entries, extra_briefs
+
+
 def find_sol62m_trial(tid: str, rnd: int) -> pathlib.Path | None:
     hdir = V9_ROOT / "harbor-jobs"
     stem = tid[:28]
@@ -398,7 +564,10 @@ def main() -> None:
     # Also export & ingest 40-task agy expansion Full-Pika trajectories into netbench-v9-agy40
     agy40_sessions = export_agy40_project(tasks_brief)
 
-    # Merge project_meta.json + agy40 + breakthrough sessions cleanly into mswea-projects.json
+    # Also export & ingest 136 Full-Pika DS/Qwen4 + 15 v8 sol62m finalized-40 & evo trajectories into netbench-v9-final40-evo
+    evo_sessions, evo_briefs = export_final40_evo_project(tasks_brief)
+
+    # Merge project_meta.json + agy40 + final40-evo + breakthrough sessions cleanly into mswea-projects.json
     meta = json.loads((out_dir / "project_meta.json").read_text(encoding="utf-8"))
     mswea_path = REPO / "mswea-projects.json"
     mswea = json.loads(mswea_path.read_text(encoding="utf-8")) if mswea_path.is_file() else {"projects": [], "sessions": {}, "tasks": {}}
@@ -406,6 +575,8 @@ def main() -> None:
     projs = list(mswea.get("projects") or [])
     if PROJECT not in projs:
         projs.append(PROJECT)
+    if evo_sessions and FINAL40_EVO_PROJECT not in projs:
+        projs.append(FINAL40_EVO_PROJECT)
     if agy40_sessions and AGY40_PROJECT not in projs:
         projs.append(AGY40_PROJECT)
     if bt_sessions and BREAKTHROUGH_PROJECT not in projs:
@@ -417,7 +588,7 @@ def main() -> None:
     sessions = {
         sid: info
         for sid, info in sessions.items()
-        if info.get("project") not in (PROJECT, AGY40_PROJECT, BREAKTHROUGH_PROJECT)
+        if info.get("project") not in (PROJECT, FINAL40_EVO_PROJECT, AGY40_PROJECT, BREAKTHROUGH_PROJECT)
     }
     for sid, info in (meta.get("sessions") or {}).items():
         sessions[sid] = {
@@ -434,6 +605,8 @@ def main() -> None:
             "cost": info.get("cost"),
             "durationMs": info.get("durationMs"),
         }
+    for sid, info in evo_sessions.items():
+        sessions[sid] = info
     for sid, info in agy40_sessions.items():
         sessions[sid] = info
     for sid, info in bt_sessions.items():
@@ -442,14 +615,19 @@ def main() -> None:
 
     tasks_map = dict(mswea.get("tasks") or {})
     tasks_map.update(bt_briefs)
+    tasks_map.update(evo_briefs)
     tasks_map.update(tasks_brief)
     mswea["tasks"] = tasks_map
 
     mswea_path.write_text(json.dumps(mswea, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(
-        f"Merged {len(meta.get('sessions') or {})} {PROJECT} + {len(agy40_sessions)} {AGY40_PROJECT} "
-        f"+ {len(bt_sessions)} {BREAKTHROUGH_PROJECT} sessions into {mswea_path} (total sessions={len(sessions)})"
+        f"Merged {len(meta.get('sessions') or {})} {PROJECT} + {len(evo_sessions)} {FINAL40_EVO_PROJECT} "
+        f"+ {len(agy40_sessions)} {AGY40_PROJECT} + {len(bt_sessions)} {BREAKTHROUGH_PROJECT} "
+        f"sessions into {mswea_path} (total sessions={len(sessions)})"
     )
+
+    # Export NetBench Evolution Explorer catalog + 40 multi-version task JSONs with live session IDs
+    subprocess.run([sys.executable, str(REPO / "scripts" / "netbench_evolution_export.py")], check=True)
 
 
 if __name__ == "__main__":

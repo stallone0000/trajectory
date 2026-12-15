@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BenchmarkPage } from "./pages/Benchmark";
+import { EvolutionExplorerPage, EvolutionTaskDetailPage } from "./pages/EvolutionExplorer";
 import { NetbenchTaskPage, NetbenchTasksPage } from "./pages/NetbenchTasks";
 import { lazy, Suspense, useState, type ReactNode } from "react";
 import { BrowserRouter, Navigate, Route, Routes, useParams } from "react-router";
@@ -75,7 +76,10 @@ export function AppRoutes() {
 				<Route path="benchmark-120" element={<Navigate to="/public/benchmark?set=120" replace />} />
 				<Route path="tasks" element={<NetbenchTasksPage />} />
 				<Route path="tasks/v9" element={<Navigate to="/public/tasks?collection=v9" replace />} />
+				<Route path="tasks/evolution" element={<Navigate to="/public/evolution" replace />} />
 				<Route path="tasks/:id" element={<NetbenchTaskPage />} />
+				<Route path="evolution" element={<EvolutionExplorerPage />} />
+				<Route path="evolution/:id" element={<EvolutionTaskDetailPage />} />
 				<Route path="s/:id" element={<Suspense fallback={<SessionPageLoading />}><SessionViewPage /></Suspense>} />
 				<Route path="statistics" element={<Suspense fallback={<SessionPageLoading />}><StatisticsPage /></Suspense>} />
 				<Route path="search" element={<SearchPage />} />

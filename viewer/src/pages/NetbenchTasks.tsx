@@ -14,6 +14,7 @@ import { Icon } from "../components/icons";
 import { cx, EmptyState, Page, PageTitle, Pill } from "../components/ui";
 import { readBasePath, withBase } from "../lib/base";
 import { useMsweaData } from "../lib/mswea";
+import { useEvolutionCatalog } from "./EvolutionExplorer";
 import { FinalTaskCatalog, FinalTaskDetail, V9TaskCatalog } from "./FinalNetbenchTasks";
 
 interface TaskFile {
@@ -318,6 +319,8 @@ function TaskTrajectories({ taskId }: { taskId: string }) {
 
 function TaskDetails({ task, category, collection }: { task: NetbenchTask; category?: string; collection?: "final" | "v9" }) {
 	const [params, setParams] = useSearchParams();
+	const evoCatalog = useEvolutionCatalog();
+	const evoTask = evoCatalog.data?.tasks.find((entry) => entry.id === task.id);
 	const tab = TABS.some((item) => item.id === params.get("tab")) ? params.get("tab") as Tab : "readme";
 	const backTo = collection === "v9"
 		? (category ? `/tasks?collection=v9&category=${category}` : "/tasks?collection=v9")
@@ -339,6 +342,25 @@ function TaskDetails({ task, category, collection }: { task: NetbenchTask; categ
 				<CopyCommand text={runCommand(task)} />
 			</div>}
 			<div className="mt-5"><Facts task={task} /></div>
+			{evoTask && (
+				<div className="mt-4 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-accent/35 bg-accent-soft/45 px-3.5 py-2.5 text-[13px]">
+					<div>
+						<span className="font-semibold text-ink">
+							{evoTask.evolved
+								? `Evolution history available: ${evoTask.versions.length} versions (R0 → R${evoTask.finalRound})`
+								: "Part of the Finalized 40 Evolution Explorer (1-shot R0)"}
+						</span>
+						<span className="ml-2 text-muted">Compare public specs/diffs and all 3 models&apos; trajectories side-by-side.</span>
+					</div>
+					<Link
+						to={`/evolution/${encodeURIComponent(evoTask.id)}`}
+						className="inline-flex items-center gap-1 rounded-md border border-accent bg-accent px-2.5 py-1 text-[12px] font-medium text-on-accent hover:opacity-90"
+					>
+						<Icon name="branch" size={12} />
+						Open in Evolution Explorer →
+					</Link>
+				</div>
+			)}
 			<TaskTrajectories taskId={task.id} />
 			<div role="tablist" className="mt-7 flex gap-5 border-b border-line text-[14px]">
 				{TABS.map((t) => (

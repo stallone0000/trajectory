@@ -148,9 +148,27 @@ export function MsweaNotice({ compact = false, id }: { compact?: boolean; id?: s
 	const harnessBadge = isHarbor ? normalizeHarnessBadge(harness) : "mini-swe-agent";
 	const task = session?.task;
 	const brief = task ? data?.tasks.get(task) : undefined;
-	const taskHref = task
-		? `/tasks/${encodeURIComponent(task)}${session?.project?.startsWith("netbench-v9") ? "?collection=v9" : ""}`
-		: undefined;
+	const roundMatch = task ? /^(.+)__round-(\d+)$/.exec(task) : null;
+	const baseTask = roundMatch ? roundMatch[1] : task;
+	const btRoundMatch = !roundMatch && session?.project === "netbench-v9-breakthroughs" && session?.detail
+		? /^r(\d+)\s+breakthrough/.exec(session.detail)
+		: null;
+	const roundNum = roundMatch ? roundMatch[2] : btRoundMatch ? btRoundMatch[1] : undefined;
+	const isFinalizedBreakthrough =
+		session?.project === "netbench-v9-breakthroughs" && !!session?.detail?.includes("hardened->FINALIZED");
+	const isBlockedBreakthrough =
+		session?.project === "netbench-v9-breakthroughs" && !isFinalizedBreakthrough;
+	const isEvoProject =
+		session?.project === "netbench-v9-final40-evo" ||
+		session?.project === "netbench-v9" ||
+		isFinalizedBreakthrough;
+	const taskHref =
+		baseTask && !isBlockedBreakthrough
+			? isEvoProject
+				? `/evolution/${encodeURIComponent(baseTask)}${roundNum !== undefined ? `?round=${roundNum}` : ""}`
+				: `/tasks/${encodeURIComponent(baseTask)}${session?.project?.startsWith("netbench-v9") ? "?collection=v9" : ""}`
+			: undefined;
+	const taskLinkLabel = isEvoProject ? (roundNum !== undefined ? `Evolution R${roundNum}` : "Evolution") : "Task spec";
 	const detail = session?.verdict !== "unscored" ? session?.detail : undefined;
 
 	if (compact) {
@@ -213,8 +231,8 @@ export function MsweaNotice({ compact = false, id }: { compact?: boolean; id?: s
 								title={`Open task specification for ${task}`}
 								data-task-spec-link=""
 							>
-								<Icon name="file" size={11} className="shrink-0 opacity-80" />
-								<span>Task spec</span>
+								<Icon name={isEvoProject ? "branch" : "file"} size={11} className="shrink-0 opacity-80" />
+								<span>{taskLinkLabel}</span>
 								<Icon name="external" size={10} className="shrink-0 opacity-65" />
 							</Link>
 						)}

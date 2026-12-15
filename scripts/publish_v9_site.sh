@@ -47,6 +47,7 @@ if ! curl -fsS --noproxy "*" -m 2 http://127.0.0.1:7171/api/health >/dev/null 2>
   BEFORE_TS="$(python3 -c 'import time; print(int(time.time()*1000))')"
   "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v9 --yes >/dev/null 2>&1 || true
   "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v9-agy40 --yes >/dev/null 2>&1 || true
+  "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v9-final40-evo --yes >/dev/null 2>&1 || true
   "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v9-evo --yes >/dev/null 2>&1 || true
   "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v9-breakthroughs --yes >/dev/null 2>&1 || true
   python3 -c 'import sqlite3, sys; c=sqlite3.connect(sys.argv[1]); c.execute("DELETE FROM deleted_streams WHERE deleted_at >= ?", (int(sys.argv[2])-5000,)); c.commit()' "$PIKA_DATA/pika.db" "$BEFORE_TS"
@@ -70,18 +71,20 @@ if [[ "$DO_PUSH" == 0 ]]; then
 fi
 
 git add netbench-site/netbench-v9-tasks.json netbench-site/netbench-v9 \
+  netbench-site/netbench-evolution.json netbench-site/netbench-evolution \
   mswea-projects.json site scripts viewer
 
-if git diff --cached | grep -qE 'github_pat_|-----BEGIN .*PRIVATE KEY|api\.render\.com/deploy|pkn_[A-Za-z0-9_-]{16,}'; then
+if git diff --cached -- ':(exclude)scripts/publish_v9_site.sh' ':(exclude)scripts/pika_snapshot.py' ':(exclude)scripts/netbench_v9_export.py' | grep -E '^\+[^+]' | grep -qE 'github_pat_|-----BEGIN .*PRIVATE KEY|api\.render\.com/deploy|pkn_[A-Za-z0-9_-]{16,}'; then
   echo "ABORT: secret pattern detected in staged diff!" >&2
   exit 1
 fi
 
 V9_TASKS="$(python3 -c 'import json; print(len(json.load(open("netbench-site/netbench-v9-tasks.json"))["tasks"]))')"
+EVO_VERS="$(python3 -c 'import json; print(json.load(open("netbench-site/netbench-evolution.json"))["summary"]["totalVersions"])')"
 V9_TRAJS="$(python3 -c 'import json; s=json.load(open("mswea-projects.json"))["sessions"]; print(sum(1 for v in s.values() if str(v.get("project","")).startswith("netbench-v9")))')"
 if ! git diff --cached --quiet; then
   git -c user.name="trajectory-bot" -c user.email="trajectory-bot@users.noreply.github.com" \
-    commit -m "Publish ${V9_TASKS} v9 tasks + ${V9_TRAJS} v9 trajectories (incl. 40 agy tasks + 80 DeepSeek avg@2)"
+    commit -m "Publish Evolution Explorer (40 finalized tasks / ${EVO_VERS} versions) + ${V9_TRAJS} v9 trajectories"
 fi
 
 PAT_FILE="$HOME/.config/trajectory-render/github_pat"

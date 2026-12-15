@@ -27,6 +27,7 @@ interface V9Task extends FinalTask {
 	reviewScore?: number | null;
 	hardeningRound?: number;
 	cohort?: "finalized" | "agy-expansion" | string;
+	sourcePool?: "v9" | "v8-kept" | "agy-expansion" | string;
 	gateLabel?: string;
 	parentA?: string;
 	parentB?: string;
@@ -100,6 +101,10 @@ export function FinalTaskCatalog() {
 						{data && <p className="mt-2 text-[14px] text-muted">{data.tasks.length} CPU tasks across {categories.length} categories</p>}
 					</div>
 					<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+						<Link to="/evolution"
+							className="rounded-md border border-accent bg-accent px-3 py-1 font-medium text-on-accent hover:opacity-90">
+							Evolution Explorer (40 · 66 vers)
+						</Link>
 						{v9Count > 0 && (
 							<Link to="/tasks?collection=v9"
 								className="rounded-md border border-ink bg-ink px-3 py-1 font-medium text-page hover:opacity-90">
@@ -243,6 +248,10 @@ export function V9TaskCatalog() {
 						)}
 					</div>
 					<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+						<Link to="/evolution"
+							className="rounded-md border border-accent bg-accent px-3 py-1 font-medium text-on-accent hover:opacity-90">
+							Evolution Explorer (40 · 66 vers)
+						</Link>
 						<Link to="/tasks" className="font-medium underline underline-offset-4">Final 120 tasks</Link>
 						<Link to="/benchmark?set=120" className="text-muted underline underline-offset-4 hover:text-ink">Benchmark results</Link>
 						<Link to="/tasks?collection=archive" className="text-muted underline underline-offset-4 hover:text-ink">Earlier task catalog</Link>
@@ -338,9 +347,14 @@ export function V9TaskCatalog() {
 															agy · DS 0/2
 														</span>
 													) : (
-														<span className="rounded bg-[#edf8f4] px-1.5 py-0.5 tabular-nums text-[#0b5e40] dark:bg-[#14332a] dark:text-[#63e6be]">
-															R{task.hardeningRound ?? 0} · sol62m 0/1
-														</span>
+														<>
+															{task.sourcePool === "v8-kept" && (
+																<span className="rounded bg-blue-soft px-1.5 py-0.5 text-blue">v8-kept</span>
+															)}
+															<span className="rounded bg-[#edf8f4] px-1.5 py-0.5 tabular-nums text-[#0b5e40] dark:bg-[#14332a] dark:text-[#63e6be]">
+																R{task.hardeningRound ?? 0} · sol62m 0/1
+															</span>
+														</>
 													)}
 												</div>
 												<div className="font-medium leading-snug text-ink group-hover:underline group-hover:underline-offset-4">
