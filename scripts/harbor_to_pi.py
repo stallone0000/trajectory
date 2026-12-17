@@ -78,6 +78,7 @@ BUILTIN_PRICES_USD_PER_M: dict[str, dict[str, float]] = {
     "gpt-6.1-sol": {"input": 1.9712, "cacheRead": 0.19712, "output": 9.856},
     "gpt-6-sol": {"input": 1.9712, "cacheRead": 0.19712, "output": 9.856},
     "deepseek-v4.1-flash-1017": {"input": 0.2816, "cacheRead": 0.02816, "output": 1.1264},
+    "deepseek-v4.1-flash-1214": {"input": 0.2816, "cacheRead": 0.02816, "output": 1.1264},
     "deepseek-v4.1-flash": {"input": 0.2816, "cacheRead": 0.02816, "output": 1.1264},
     "qwen4-35b-a3b": {"input": 0.1408, "cacheRead": 0.01408, "output": 0.5632},
     "qwen3.8-max-0902": {"input": 1.408, "cacheRead": 0.1408, "output": 5.632},

@@ -160,6 +160,7 @@ export function MsweaNotice({ compact = false, id }: { compact?: boolean; id?: s
 		session?.project === "netbench-v9-breakthroughs" && !isFinalizedBreakthrough;
 	const isEvoProject =
 		session?.project === "netbench-v9-final40-evo" ||
+		session?.project === "netbench-v9-ds1214" ||
 		session?.project === "netbench-v9" ||
 		isFinalizedBreakthrough;
 	const taskHref =

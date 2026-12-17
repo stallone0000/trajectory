@@ -34,9 +34,10 @@ DEFAULT_V8_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-synth-20261211")
 DEFAULT_V9_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-synth-20261212-v9")
 DEFAULT_EVAL_V9_32 = pathlib.Path("/data/shared/benchmarks/dgx-eval-v9-20261212")
 DEFAULT_EVAL_NEW = pathlib.Path("/data/shared/benchmarks/dgx-eval-v9-qwen-evo-20261214")
+DEFAULT_EVAL_DS1214 = pathlib.Path("/data/shared/benchmarks/dgx-eval-v9-ds1214-20261217")
 V8_KEPT_PREFIXES = ("635-", "790-", "796-", "798-", "802-", "807-", "811-", "812-")
 
-MODELS = ("deepseek-v4.1-flash-1017", "qwen4-35b-a3b")
+MODELS = ("deepseek-v4.1-flash-1017", "deepseek-v4.1-flash-1214", "qwen4-35b-a3b")
 
 SHORT_LABELS = {
     "routing": "Routing & TE",
@@ -84,9 +85,20 @@ def extract_subcheck(rec: dict[str, Any] | None, fallback_detail: str = "") -> t
             p = int(vc.get("passed", 0))
             t = int(vc["total"])
             return p, t, round(100.0 * p / t, 1) if t > 0 else None
+        td_s = rec.get("trial_dir")
+        if td_s:
+            ctsv = pathlib.Path(str(td_s)) / "verifier" / "cases.tsv"
+            if ctsv.is_file():
+                case_rows = [ln.split("\t") for ln in ctsv.read_text(encoding="utf-8", errors="ignore").splitlines() if ln.startswith("case\t")]
+                if case_rows:
+                    p = sum(1 for row in case_rows if len(row) >= 3 and row[2].strip().lower() == "pass")
+                    t = len(case_rows)
+                    return p, t, round(100.0 * p / t, 1)
     p, t = parse_hidden_tests(fallback_detail)
     if p is not None and t and t > 0:
         return p, t, round(100.0 * p / t, 1)
+    if isinstance(rec, dict) and (str(rec.get("status") or "").upper() == "PASS" or float(rec.get("reward") or 0) >= 1.0):
+        return None, None, 100.0
     return None, None, None
 
 
@@ -238,10 +250,11 @@ def load_session_lookup(
     mswea_path: pathlib.Path,
     v9_meta_path: pathlib.Path,
     evo_meta_path: pathlib.Path,
+    ds1214_meta_path: pathlib.Path | None = None,
 ) -> dict[tuple[str, int, str, int], dict[str, Any]]:
     """Build deterministic lookup: (base_task_id, round_int, model_key, sample_int) -> session dict.
 
-    model_key in {"sol62m", "deepseek-v4.1-flash-1017", "qwen4-35b-a3b"}.
+    model_key in {"sol62m", "deepseek-v4.1-flash-1017", "deepseek-v4.1-flash-1214", "qwen4-35b-a3b"}.
     """
     mswea = json.loads(mswea_path.read_text(encoding="utf-8")) if mswea_path.is_file() else {}
     mswea_sessions = mswea.get("sessions") or {}
@@ -324,10 +337,39 @@ def load_session_lookup(
                 "durationMs": ms.get("durationMs") if ms.get("durationMs") is not None else info.get("durationMs"),
             }
 
+    # 4. Load netbench-v9-ds1214 (132 Full-Pika deepseek-v4.1-flash-1214 avg@2 sessions across all 66 versions)
+    if ds1214_meta_path and ds1214_meta_path.is_file():
+        dm = json.loads(ds1214_meta_path.read_text(encoding="utf-8"))
+        for sid, info in dm.items():
+            if sid not in mswea_sessions:
+                continue
+            ms = mswea_sessions[sid]
+            raw_task = str(info.get("task") or ms.get("task") or "")
+            base_tid = str(info.get("base_task_id") or raw_task.split("__round-")[0])
+            model = str(info.get("model") or ms.get("model") or "deepseek-v4.1-flash-1214")
+            samp = int(info.get("sample") or 1)
+            if "__round-" in raw_task:
+                rnd = int(raw_task.split("__round-")[-1])
+            else:
+                rnd = -1  # final round (both v8-kept8-final and v9-final32)
+            lookup[(base_tid, rnd, model, samp)] = {
+                "sessionId": sid,
+                "project": ms.get("project") or "netbench-v9-ds1214",
+                "verdict": ms.get("verdict") or info.get("verdict") or "unscored",
+                "detail": ms.get("detail") or info.get("detail") or "",
+                "steps": ms.get("steps") if ms.get("steps") is not None else info.get("steps"),
+                "durationMs": ms.get("durationMs") if ms.get("durationMs") is not None else info.get("durationMs"),
+            }
+
     return lookup
 
 
-def load_ledgers(eval_v9_32: pathlib.Path, eval_new: pathlib.Path, v9_final_ids: set[str]) -> dict[tuple[str, str, int], dict[str, Any]]:
+def load_ledgers(
+    eval_v9_32: pathlib.Path,
+    eval_new: pathlib.Path,
+    v9_final_ids: set[str],
+    eval_ds1214: pathlib.Path | None = None,
+) -> dict[tuple[str, str, int], dict[str, Any]]:
     rec_all: dict[tuple[str, str, int], dict[str, Any]] = {}
     p1 = eval_v9_32 / "EVAL-LEDGER.jsonl"
     if p1.is_file():
@@ -343,14 +385,14 @@ def load_ledgers(eval_v9_32: pathlib.Path, eval_new: pathlib.Path, v9_final_ids:
             if tid in v9_final_ids and m in MODELS and s in (1, 2, 3):
                 rec_all[(m, tid, s)] = r
 
-    p2 = eval_new / "EVAL-LEDGER.jsonl"
-    if p2.is_file():
-        for ln in p2.read_text(encoding="utf-8").splitlines():
-            if not ln.strip():
-                continue
-            r = json.loads(ln)
-            if r.get("valid_execution"):
-                rec_all[(str(r["model"]), str(r["task_id"]), int(r.get("sample") or 1))] = r
+    for p_extra in (eval_new / "EVAL-LEDGER.jsonl", (eval_ds1214 / "EVAL-LEDGER.jsonl") if eval_ds1214 else None):
+        if p_extra and p_extra.is_file():
+            for ln in p_extra.read_text(encoding="utf-8").splitlines():
+                if not ln.strip():
+                    continue
+                r = json.loads(ln)
+                if r.get("valid_execution"):
+                    rec_all[(str(r["model"]), str(r["task_id"]), int(r.get("sample") or 1))] = r
     return rec_all
 
 
@@ -372,6 +414,7 @@ def export_evolution(
     v9_root: pathlib.Path = DEFAULT_V9_ROOT,
     eval_v9_32: pathlib.Path = DEFAULT_EVAL_V9_32,
     eval_new: pathlib.Path = DEFAULT_EVAL_NEW,
+    eval_ds1214: pathlib.Path = DEFAULT_EVAL_DS1214,
     mswea_path: pathlib.Path = HERE / "mswea-projects.json",
     out_catalog: pathlib.Path = HERE / "netbench-site" / "netbench-evolution.json",
     out_details_dir: pathlib.Path = HERE / "netbench-site" / "netbench-evolution",
@@ -433,7 +476,7 @@ def export_evolution(
                     base_meta[tid]["finalizedUtc"] = r["utc"]
 
     v9_final_ids = {tid for tid, m in base_meta.items() if m["sourcePool"] == "v9"}
-    rec_all = load_ledgers(eval_v9_32, eval_new, v9_final_ids)
+    rec_all = load_ledgers(eval_v9_32, eval_new, v9_final_ids, eval_ds1214=eval_ds1214)
 
     evo_manifest = json.loads((eval_new / "TASKS-FINAL40-EVO.json").read_text(encoding="utf-8"))
     evo_dir_by_key: dict[tuple[str, int], pathlib.Path] = {}
@@ -446,6 +489,7 @@ def export_evolution(
         mswea_path=mswea_path,
         v9_meta_path=eval_v9_32 / "pi-export" / "netbench-v9" / "project_meta.json",
         evo_meta_path=eval_new / "pi-export" / "netbench-v9-final40-evo" / "sessions_meta.json",
+        ds1214_meta_path=eval_ds1214 / "pi-export" / "netbench-v9-ds1214" / "sessions_meta.json",
     )
 
     report_json_path = eval_new / "EVAL-FINAL40-EVO-REPORT-20261215.json"
@@ -495,6 +539,7 @@ def export_evolution(
         final_title = tid
         hardware = "gpu" if bm["gpuRequired"] else "cpu"
         ds_solved_evo = False
+        ds1214_solved_evo = False
 
         for r in range(final_r + 1):
             is_final = r == final_r
@@ -607,10 +652,15 @@ def export_evolution(
             if sol_obj["sessionId"]:
                 total_trajectories += 1
 
-            # Models 2 & 3: DeepSeek V4.1 Flash and Qwen4-35B-A3B
+            # Models 2, 3, 4: DeepSeek V4.1 Flash (1017), DeepSeek V4.1 Flash (1214), and Qwen4-35B-A3B
             model_aggs: dict[str, dict[str, Any]] = {}
-            samples = (1, 2, 3) if (bm["sourcePool"] == "v9" and is_final) else (1, 2)
-            for m_id, m_alias in (("deepseek-v4.1-flash-1017", "deepseek"), ("qwen4-35b-a3b", "qwen4")):
+            base_samples = (1, 2, 3) if (bm["sourcePool"] == "v9" and is_final) else (1, 2)
+            model_specs = (
+                ("deepseek-v4.1-flash-1017", "deepseek", base_samples),
+                ("deepseek-v4.1-flash-1214", "deepseek1214", (1, 2)),
+                ("qwen4-35b-a3b", "qwen4", base_samples),
+            )
+            for m_id, m_alias, samples in model_specs:
                 runs = []
                 for samp in samples:
                     lr = rec_all.get((m_id, v_tid, samp))
@@ -656,6 +706,8 @@ def export_evolution(
                 pcts_all = [x["subcheckPct"] for x in runs if x["subcheckPct"] is not None]
                 if m_alias == "deepseek" and not is_final and pass_avg2 > 0:
                     ds_solved_evo = True
+                if m_alias == "deepseek1214" and not is_final and pass_avg2 > 0:
+                    ds1214_solved_evo = True
                 model_aggs[m_alias] = {
                     "passAvg2": pass_avg2,
                     "totalAvg2": len(avg2_runs),
@@ -680,6 +732,7 @@ def export_evolution(
                 "diffFromPrev": diff_from_prev,
                 "sol62m": sol_obj,
                 "deepseek": model_aggs["deepseek"],
+                "deepseek1214": model_aggs["deepseek1214"],
                 "qwen4": model_aggs["qwen4"],
             }
             versions_summary.append(v_summary)
@@ -753,6 +806,7 @@ def export_evolution(
             "finalRound": final_r,
             "evolved": final_r > 0,
             "deepseekSolvedEvo": ds_solved_evo,
+            "deepseek1214SolvedEvo": ds1214_solved_evo,
             "parentA": pa,
             "parentB": pb,
             "inspiredBy": inspired_by,
@@ -782,6 +836,65 @@ def export_evolution(
     gpu_count = sum(1 for t in catalog_tasks if t["gpuRequired"])
     cpu_count = len(catalog_tasks) - gpu_count
     ds_evo_solved_count = sum(1 for t in catalog_tasks if t["deepseekSolvedEvo"])
+    ds1214_evo_solved_count = sum(1 for t in catalog_tasks if t["deepseek1214SolvedEvo"])
+
+    def compute_model_stats(m_alias: str) -> dict[str, Any]:
+        evo_pass = evo_tot = final_pass = final_tot = 0
+        v8_evo_pass = v8_evo_tot = v9_evo_pass = v9_evo_tot = 0
+        evo_pcts: list[float] = []
+        final_pcts: list[float] = []
+        evo_to = final_to = 0
+        evo_tasks_solved: list[int] = []
+        for t in catalog_tasks:
+            task_solved_evo = False
+            for v in t["versions"]:
+                agg = v.get(m_alias) or {}
+                avg2 = [x for x in (agg.get("runs") or []) if x.get("sample") in (1, 2)]
+                p = sum(1 for x in avg2 if x.get("verdict") == "pass")
+                n = len(avg2)
+                pcts = [float(x["subcheckPct"]) for x in avg2 if x.get("subcheckPct") is not None]
+                tos = sum(1 for x in avg2 if x.get("timeout"))
+                if v["isFinal"]:
+                    final_pass += p
+                    final_tot += n
+                    final_pcts.extend(pcts)
+                    final_to += tos
+                else:
+                    evo_pass += p
+                    evo_tot += n
+                    evo_pcts.extend(pcts)
+                    evo_to += tos
+                    if p > 0:
+                        task_solved_evo = True
+                    if t["sourcePool"] == "v8-kept":
+                        v8_evo_pass += p
+                        v8_evo_tot += n
+                    else:
+                        v9_evo_pass += p
+                        v9_evo_tot += n
+            if task_solved_evo:
+                evo_tasks_solved.append(int(t["number"]))
+        return {
+            "evoPass": evo_pass,
+            "evoTotal": evo_tot,
+            "v8EvoPass": v8_evo_pass,
+            "v8EvoTotal": v8_evo_tot,
+            "v9EvoPass": v9_evo_pass,
+            "v9EvoTotal": v9_evo_tot,
+            "finalPass": final_pass,
+            "finalTotal": final_tot,
+            "evoMeanSubcheckPct": round(statistics.mean(evo_pcts), 1) if evo_pcts else None,
+            "finalMeanSubcheckPct": round(statistics.mean(final_pcts), 1) if final_pcts else None,
+            "evoTimeoutPct": round(100.0 * evo_to / evo_tot, 1) if evo_tot else None,
+            "finalTimeoutPct": round(100.0 * final_to / final_tot, 1) if final_tot else None,
+            "evoSolvedTaskNumbers": evo_tasks_solved,
+        }
+
+    model_stats = {
+        "deepseek": compute_model_stats("deepseek"),
+        "deepseek1214": compute_model_stats("deepseek1214"),
+        "qwen4": compute_model_stats("qwen4"),
+    }
 
     sse_raw = report_data.get("sse_stats") or {}
     catalog = {
@@ -800,7 +913,9 @@ def export_evolution(
             "gpuTasks": gpu_count,
             "cpuTasks": cpu_count,
             "deepseekEvoSolvedTasks": ds_evo_solved_count,
+            "deepseek1214EvoSolvedTasks": ds1214_evo_solved_count,
             "totalTrajectories": total_trajectories,
+            "modelStats": model_stats,
             "cohortStats": report_data.get("cohort_stats") or {},
             "sseStats": {
                 "totalRequests": sse_raw.get("total_requests", 0),

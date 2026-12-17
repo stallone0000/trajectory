@@ -87,6 +87,7 @@ export interface EvolutionVersionSummary {
 	diffFromPrev: RoundDiffSummary | null;
 	sol62m: Sol62mVersionSummary;
 	deepseek: ModelVersionAggregate;
+	deepseek1214?: ModelVersionAggregate;
 	qwen4: ModelVersionAggregate;
 }
 
@@ -104,6 +105,7 @@ export interface EvolutionTaskSummary {
 	finalRound: number;
 	evolved: boolean;
 	deepseekSolvedEvo: boolean;
+	deepseek1214SolvedEvo?: boolean;
 	parentA: string;
 	parentB: string;
 	inspiredBy: { title: string; venue: string } | null;
@@ -111,6 +113,22 @@ export interface EvolutionTaskSummary {
 	forwardCoupling: string;
 	feedbackCoupling: string;
 	versions: EvolutionVersionSummary[];
+}
+
+export interface ModelSummaryStats {
+	evoPass: number;
+	evoTotal: number;
+	v8EvoPass: number;
+	v8EvoTotal: number;
+	v9EvoPass: number;
+	v9EvoTotal: number;
+	finalPass: number;
+	finalTotal: number;
+	evoMeanSubcheckPct: number | null;
+	finalMeanSubcheckPct: number | null;
+	evoTimeoutPct: number | null;
+	finalTimeoutPct: number | null;
+	evoSolvedTaskNumbers: number[];
 }
 
 export interface EvolutionCatalog {
@@ -129,7 +147,13 @@ export interface EvolutionCatalog {
 		gpuTasks: number;
 		cpuTasks: number;
 		deepseekEvoSolvedTasks: number;
+		deepseek1214EvoSolvedTasks?: number;
 		totalTrajectories: number;
+		modelStats?: {
+			deepseek?: ModelSummaryStats;
+			deepseek1214?: ModelSummaryStats;
+			qwen4?: ModelSummaryStats;
+		};
 		sseStats?: {
 			totalRequests: number;
 			firstTokenPct: number;
@@ -185,7 +209,7 @@ interface EvolutionTaskDetail extends EvolutionTaskSummary {
 }
 
 export type DepthFilter = "" | "evolved" | "r2" | "r1" | "r0";
-export type PoolFilter = "" | "v9" | "v8-kept" | "ds-evo" | "gpu" | "cpu";
+export type PoolFilter = "" | "v9" | "v8-kept" | "ds1214-evo" | "ds-evo" | "gpu" | "cpu";
 export type ViewMode = "cards" | "matrix";
 
 export function filterEvolutionTasks(
@@ -206,6 +230,7 @@ export function filterEvolutionTasks(
 		if (opts.depth === "r0" && t.finalRound !== 0) return false;
 		if (opts.pool === "v9" && t.sourcePool !== "v9") return false;
 		if (opts.pool === "v8-kept" && t.sourcePool !== "v8-kept") return false;
+		if (opts.pool === "ds1214-evo" && !t.deepseek1214SolvedEvo) return false;
 		if (opts.pool === "ds-evo" && !t.deepseekSolvedEvo) return false;
 		if (opts.pool === "gpu" && !t.gpuRequired) return false;
 		if (opts.pool === "cpu" && t.gpuRequired) return false;
@@ -303,16 +328,26 @@ function useEvolutionTaskDetail(id: string | undefined) {
 	});
 }
 
-function SubcheckBar({ pct, passCount, tone }: { pct: number | null; passCount?: number; tone: "deepseek" | "qwen4" | "sol62m" }) {
+function SubcheckBar({
+	pct,
+	passCount,
+	tone,
+}: {
+	pct: number | null;
+	passCount?: number;
+	tone: "deepseek" | "deepseek1214" | "qwen4" | "sol62m";
+}) {
 	const width = pct == null ? 0 : Math.max(0, Math.min(100, pct));
 	const fill =
 		passCount && passCount > 0
 			? "bg-[#0f9480] dark:bg-[#1aa898]"
-			: tone === "deepseek"
-				? "bg-model-deepseek/75"
-				: tone === "qwen4"
-					? "bg-model-qwen/75"
-					: "bg-model-openai/75";
+			: tone === "deepseek1214"
+				? "bg-[#0284c7]/80 dark:bg-[#38bdf8]/80"
+				: tone === "deepseek"
+					? "bg-model-deepseek/75"
+					: tone === "qwen4"
+						? "bg-model-qwen/75"
+						: "bg-model-openai/75";
 	return (
 		<div className="h-1.5 w-14 overflow-hidden rounded-full bg-soft" aria-hidden="true">
 			<div className={cx("h-full rounded-full transition-all", fill)} style={{ width: `${width}%` }} />
@@ -430,6 +465,8 @@ function SolChip({ sol, compact = false }: { sol: Sol62mVersionSummary; compact?
 function VersionRoundCard({ task, version }: { task: EvolutionTaskSummary; version: EvolutionVersionSummary }) {
 	const isBreakthrough = !version.isFinal && version.sol62m.verdict === "pass";
 	const dsPassed = version.deepseek.passAvg2 > 0;
+	const ds1214 = version.deepseek1214;
+	const ds1214Passed = (ds1214?.passAvg2 ?? 0) > 0;
 	return (
 		<div
 			className={cx(
@@ -472,10 +509,39 @@ function VersionRoundCard({ task, version }: { task: EvolutionTaskSummary; versi
 					</div>
 				</div>
 
-				{/* DeepSeek V4.1 Flash */}
+				{/* DeepSeek V4.1 Flash 1214 */}
+				{ds1214 && (
+					<div className="flex items-center justify-between gap-2">
+						<div className="flex min-w-0 items-center gap-1.5">
+							<span className="shrink-0 font-medium text-[#0284c7] dark:text-[#38bdf8]">DS-1214</span>
+							<span
+								className={cx(
+									"tnum rounded px-1 py-0.25 text-[10.5px] font-semibold",
+									ds1214Passed
+										? "bg-[#0f9480]/15 text-[#0b7a6a] dark:text-[#5fd3c4]"
+										: "bg-soft text-muted",
+								)}
+								title={`DeepSeek V4.1 Flash 1214 avg@2: ${ds1214.passAvg2}/${ds1214.totalAvg2}`}
+							>
+								{ds1214.passAvg2}/{ds1214.totalAvg2}
+							</span>
+							<SubcheckBar pct={ds1214.meanSubcheckPct} passCount={ds1214.passAvg2} tone="deepseek1214" />
+							<span className="tnum text-[10.5px] text-muted">
+								{ds1214.meanSubcheckPct != null ? `${ds1214.meanSubcheckPct.toFixed(0)}%` : "—"}
+							</span>
+						</div>
+						<div className="flex shrink-0 items-center gap-1">
+							{ds1214.runs.map((r) => (
+								<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash 1214" compact />
+							))}
+						</div>
+					</div>
+				)}
+
+				{/* DeepSeek V4.1 Flash 1017 */}
 				<div className="flex items-center justify-between gap-2">
 					<div className="flex min-w-0 items-center gap-1.5">
-						<span className="shrink-0 font-medium text-model-deepseek">DeepSeek</span>
+						<span className="shrink-0 font-medium text-model-deepseek">DS-1017</span>
 						<span
 							className={cx(
 								"tnum rounded px-1 py-0.25 text-[10.5px] font-semibold",
@@ -483,7 +549,7 @@ function VersionRoundCard({ task, version }: { task: EvolutionTaskSummary; versi
 									? "bg-[#0f9480]/15 text-[#0b7a6a] dark:text-[#5fd3c4]"
 									: "bg-soft text-muted",
 							)}
-							title={`DeepSeek V4.1 Flash avg@2: ${version.deepseek.passAvg2}/${version.deepseek.totalAvg2}${version.deepseek.totalAll > 2 ? ` (avg@3: ${version.deepseek.passAll}/${version.deepseek.totalAll})` : ""}`}
+							title={`DeepSeek V4.1 Flash 1017 avg@2: ${version.deepseek.passAvg2}/${version.deepseek.totalAvg2}${version.deepseek.totalAll > 2 ? ` (avg@3: ${version.deepseek.passAll}/${version.deepseek.totalAll})` : ""}`}
 						>
 							{version.deepseek.passAvg2}/{version.deepseek.totalAvg2}
 						</span>
@@ -494,7 +560,7 @@ function VersionRoundCard({ task, version }: { task: EvolutionTaskSummary; versi
 					</div>
 					<div className="flex shrink-0 items-center gap-1">
 						{version.deepseek.runs.map((r) => (
-							<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash" compact />
+							<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash 1017" compact />
 						))}
 					</div>
 				</div>
@@ -569,12 +635,20 @@ function EvolutionTaskCard({ task }: { task: EvolutionTaskSummary }) {
 						>
 							{task.finalRound === 2 ? "R0 → R1 → R2" : task.finalRound === 1 ? "R0 → R1" : "1-shot R0"}
 						</span>
+						{task.deepseek1214SolvedEvo && (
+							<span
+								className="rounded border border-[#0284c7]/45 bg-[#0284c7]/12 px-1.5 py-0.5 font-semibold text-[#0369a1] dark:border-[#38bdf8]/45 dark:bg-[#38bdf8]/15 dark:text-[#7dd3fc]"
+								title="DeepSeek V4.1 Flash 1214 solved a pre-hardening round and dropped to 0/2 on the hardened final"
+							>
+								DS-1214 Solved Evo → 0/2 Final
+							</span>
+						)}
 						{task.deepseekSolvedEvo && (
 							<span
 								className="rounded border border-[#0f9480]/45 bg-[#0f9480]/12 px-1.5 py-0.5 font-semibold text-[#0b7a6a] dark:text-[#5fd3c4]"
-								title="DeepSeek V4.1 Flash solved the pre-hardening round and dropped to 0/2 on the hardened final"
+								title="DeepSeek V4.1 Flash 1017 solved a pre-hardening round and dropped to 0/2 on the hardened final"
 							>
-								DS Solved Evo → 0/2 Final
+								DS-1017 Solved Evo → 0/2 Final
 							</span>
 						)}
 					</div>
@@ -661,7 +735,8 @@ function EvolutionMatrixTable({ tasks }: { tasks: EvolutionTaskSummary[] }) {
 						<th className="px-3 py-2.5">Subdomain / Pool</th>
 						<th className="px-3 py-2.5">Diff vs Prev</th>
 						<th className="px-3 py-2.5">gpt-6.2-sol (m)</th>
-						<th className="px-3 py-2.5">DeepSeek V4.1 Flash (avg@2)</th>
+						<th className="px-3 py-2.5 text-[#0284c7] dark:text-[#38bdf8]">DeepSeek 1214 (avg@2)</th>
+						<th className="px-3 py-2.5">DeepSeek 1017 (avg@2)</th>
 						<th className="px-3 py-2.5">Qwen4-35B-A3B (avg@2)</th>
 						<th className="px-3 py-2.5 text-right">Action</th>
 					</tr>
@@ -744,6 +819,31 @@ function EvolutionMatrixTable({ tasks }: { tasks: EvolutionTaskSummary[] }) {
 									<SolChip sol={ver.sol62m} />
 								</td>
 								<td className="px-3 py-2 whitespace-nowrap">
+									{ver.deepseek1214 ? (
+										<div className="flex items-center gap-2">
+											<span
+												className={cx(
+													"tnum w-8 font-semibold",
+													ver.deepseek1214.passAvg2 > 0 ? "text-[#0b7a6a] dark:text-[#5fd3c4]" : "text-muted",
+												)}
+											>
+												{ver.deepseek1214.passAvg2}/{ver.deepseek1214.totalAvg2}
+											</span>
+											<SubcheckBar pct={ver.deepseek1214.meanSubcheckPct} passCount={ver.deepseek1214.passAvg2} tone="deepseek1214" />
+											<span className="tnum w-9 text-[11px] text-muted">
+												{ver.deepseek1214.meanSubcheckPct != null ? `${ver.deepseek1214.meanSubcheckPct.toFixed(0)}%` : "—"}
+											</span>
+											<div className="flex items-center gap-1">
+												{ver.deepseek1214.runs.map((r) => (
+													<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash 1214" compact />
+												))}
+											</div>
+										</div>
+									) : (
+										<span className="text-[11px] text-subtle">—</span>
+									)}
+								</td>
+								<td className="px-3 py-2 whitespace-nowrap">
 									<div className="flex items-center gap-2">
 										<span
 											className={cx(
@@ -759,7 +859,7 @@ function EvolutionMatrixTable({ tasks }: { tasks: EvolutionTaskSummary[] }) {
 										</span>
 										<div className="flex items-center gap-1">
 											{ver.deepseek.runs.map((r) => (
-												<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash" compact />
+												<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash 1017" compact />
 											))}
 										</div>
 									</div>
@@ -864,6 +964,12 @@ export function EvolutionExplorerPage() {
 					</div>
 					<div className="flex flex-wrap items-center gap-2 text-[12.5px]">
 						<Link
+							to="/mswea?project=netbench-v9-ds1214"
+							className="rounded-md border border-[#0284c7]/45 bg-[#0284c7]/10 px-3 py-1.5 font-medium text-[#0369a1] shadow-card hover:border-[#0284c7] hover:bg-[#0284c7]/15 dark:border-[#38bdf8]/45 dark:bg-[#38bdf8]/15 dark:text-[#7dd3fc]"
+						>
+							DS-1214 Trajectories
+						</Link>
+						<Link
 							to="/mswea?project=netbench-v9-final40-evo"
 							className="rounded-md border border-line bg-raised px-3 py-1.5 font-medium text-ink shadow-card hover:border-ink hover:bg-hover"
 						>
@@ -884,94 +990,146 @@ export function EvolutionExplorerPage() {
 					</div>
 				</div>
 
-				{/* 4 KPI Summary Cards */}
-				{s && (
-					<div className="mt-6 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-						<div className="rounded-lg border border-line/90 bg-raised/90 p-3.5 shadow-card">
-							<div className="text-[11.5px] font-medium text-muted">Versions & Evolution Depth</div>
-							<div className="tnum mt-1 flex items-baseline gap-2">
-								<span className="text-[22px] font-bold tracking-tight text-ink">{s.totalVersions}</span>
-								<span className="text-[12.5px] text-muted">
-									versions ({s.totalTasks} final + {s.evoVersions} evo)
-								</span>
+				{/* 5 KPI Summary Cards (4 Models + Evolution Depth) */}
+				{s && (() => {
+					const m1214 = s.modelStats?.deepseek1214;
+					const m1017 = s.modelStats?.deepseek;
+					const mq4 = s.modelStats?.qwen4;
+					const fmtPct = (p: number, n: number) => (n > 0 ? `${((100 * p) / n).toFixed(1)}%` : "—");
+					const ds1214EvoCount = s.deepseek1214EvoSolvedTasks ?? m1214?.evoSolvedTaskNumbers.length ?? 0;
+					const ds1017EvoCount = s.deepseekEvoSolvedTasks ?? m1017?.evoSolvedTaskNumbers.length ?? 3;
+					return (
+						<div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+							<div className="rounded-lg border border-line/90 bg-raised/90 p-3.5 shadow-card">
+								<div className="text-[11.5px] font-medium text-muted">Versions & Evolution Depth</div>
+								<div className="tnum mt-1 flex items-baseline gap-2">
+									<span className="text-[22px] font-bold tracking-tight text-ink">{s.totalVersions}</span>
+									<span className="text-[12px] text-muted">
+										({s.totalTasks} final + {s.evoVersions} evo)
+									</span>
+								</div>
+								<div className="mt-2.5 flex h-2 overflow-hidden rounded-full bg-soft">
+									<button
+										type="button"
+										onClick={() => updateParam("depth", depth === "r0" ? "" : "r0")}
+										title={`${s.oneShotTasks} tasks finalized at R0 (1-shot)`}
+										className="bg-[#0f9480] transition-opacity hover:opacity-80"
+										style={{ width: `${(100 * s.oneShotTasks) / s.totalTasks}%` }}
+									/>
+									<button
+										type="button"
+										onClick={() => updateParam("depth", depth === "r1" ? "" : "r1")}
+										title={`${s.oneRoundTasks} tasks hardened R0 → R1`}
+										className="bg-blue-glyph transition-opacity hover:opacity-80"
+										style={{ width: `${(100 * s.oneRoundTasks) / s.totalTasks}%` }}
+									/>
+									<button
+										type="button"
+										onClick={() => updateParam("depth", depth === "r2" ? "" : "r2")}
+										title={`${s.twoRoundTasks} tasks hardened R0 → R1 → R2`}
+										className="bg-yellow-glyph transition-opacity hover:opacity-80"
+										style={{ width: `${(100 * s.twoRoundTasks) / s.totalTasks}%` }}
+									/>
+								</div>
+								<div className="tnum mt-1.5 flex flex-wrap gap-x-2.5 text-[11px] text-muted">
+									<span><b className="text-[#0b7a6a] dark:text-[#5fd3c4]">{s.oneShotTasks}</b> 1-shot</span>
+									<span><b className="text-blue">{s.oneRoundTasks}</b> R0→R1</span>
+									<span><b className="text-yellow">{s.twoRoundTasks}</b> R0→R2</span>
+								</div>
 							</div>
-							<div className="mt-2.5 flex h-2 overflow-hidden rounded-full bg-soft">
-								<button
-									type="button"
-									onClick={() => updateParam("depth", depth === "r0" ? "" : "r0")}
-									title={`${s.oneShotTasks} tasks finalized at R0 (1-shot)`}
-									className="bg-[#0f9480] transition-opacity hover:opacity-80"
-									style={{ width: `${(100 * s.oneShotTasks) / s.totalTasks}%` }}
-								/>
-								<button
-									type="button"
-									onClick={() => updateParam("depth", depth === "r1" ? "" : "r1")}
-									title={`${s.oneRoundTasks} tasks hardened R0 → R1`}
-									className="bg-blue-glyph transition-opacity hover:opacity-80"
-									style={{ width: `${(100 * s.oneRoundTasks) / s.totalTasks}%` }}
-								/>
-								<button
-									type="button"
-									onClick={() => updateParam("depth", depth === "r2" ? "" : "r2")}
-									title={`${s.twoRoundTasks} tasks hardened R0 → R1 → R2`}
-									className="bg-yellow-glyph transition-opacity hover:opacity-80"
-									style={{ width: `${(100 * s.twoRoundTasks) / s.totalTasks}%` }}
-								/>
-							</div>
-							<div className="tnum mt-1.5 flex flex-wrap gap-x-3 text-[11px] text-muted">
-								<span><b className="text-[#0b7a6a] dark:text-[#5fd3c4]">{s.oneShotTasks}</b> 1-shot R0</span>
-								<span><b className="text-blue">{s.oneRoundTasks}</b> R0→R1</span>
-								<span><b className="text-yellow">{s.twoRoundTasks}</b> R0→R1→R2</span>
-							</div>
-						</div>
 
-						<div className="rounded-lg border border-line/90 bg-raised/90 p-3.5 shadow-card">
-							<div className="text-[11.5px] font-medium text-model-openai">gpt-6.2-sol (medium) Gate</div>
-							<div className="tnum mt-1 flex items-baseline gap-2">
-								<span className="text-[22px] font-bold tracking-tight text-[#0b7a6a] dark:text-[#5fd3c4]">{s.evoVersions}/{s.evoVersions}</span>
-								<span className="text-[15px] text-muted">→</span>
-								<span className="text-[22px] font-bold tracking-tight text-red">0/{s.totalTasks}</span>
+							<div className="rounded-lg border border-line/90 bg-raised/90 p-3.5 shadow-card">
+								<div className="text-[11.5px] font-medium text-model-openai">gpt-6.2-sol (medium) Gate</div>
+								<div className="tnum mt-1 flex items-baseline gap-1.5">
+									<span className="text-[22px] font-bold tracking-tight text-[#0b7a6a] dark:text-[#5fd3c4]">{s.evoVersions}/{s.evoVersions}</span>
+									<span className="text-[14px] text-muted">→</span>
+									<span className="text-[22px] font-bold tracking-tight text-red">0/{s.totalTasks}</span>
+								</div>
+								<p className="mt-1.5 text-[11.5px] leading-snug text-muted">
+									100% on {s.evoVersions} pre-hardening rounds → 0.0% on all {s.totalTasks} hardened finals.
+								</p>
 							</div>
-							<p className="mt-1.5 text-[11.5px] leading-snug text-muted">
-								100% solved across all {s.evoVersions} pre-hardening rounds → 0.0% solved on all {s.totalTasks} hardened finals.
-							</p>
-						</div>
 
-						<div className="rounded-lg border border-line/90 bg-raised/90 p-3.5 shadow-card">
-							<div className="flex items-center justify-between text-[11.5px] font-medium text-model-deepseek">
-								<span>DeepSeek V4.1 Flash (avg@2)</span>
-								<button
-									type="button"
-									onClick={() => updateParam("pool", pool === "ds-evo" ? "" : "ds-evo")}
-									className="text-[11px] underline underline-offset-2 hover:text-ink"
-								>
-									Show 3 evo passes
-								</button>
+							<div className="rounded-lg border border-[#0284c7]/45 bg-raised/90 p-3.5 shadow-card dark:border-[#38bdf8]/40">
+								<div className="flex items-center justify-between gap-1 text-[11.5px] font-medium text-[#0284c7] dark:text-[#38bdf8]">
+									<span>DeepSeek 1214 (avg@2)</span>
+									{ds1214EvoCount > 0 && (
+										<button
+											type="button"
+											onClick={() => updateParam("pool", pool === "ds1214-evo" ? "" : "ds1214-evo")}
+											className="text-[10.5px] underline underline-offset-2 hover:text-ink"
+										>
+											{ds1214EvoCount} evo passes
+										</button>
+									)}
+								</div>
+								<div className="tnum mt-1 flex items-baseline gap-1.5">
+									<span className="text-[22px] font-bold tracking-tight text-[#0b7a6a] dark:text-[#5fd3c4]">
+										{m1214 ? `${m1214.evoPass}/${m1214.evoTotal}` : "—"}
+									</span>
+									{m1214 && <span className="text-[11.5px] text-muted">({fmtPct(m1214.evoPass, m1214.evoTotal)})</span>}
+									<span className="text-[14px] text-muted">→</span>
+									<span className="text-[22px] font-bold tracking-tight text-red">
+										{m1214 ? `${m1214.finalPass}/${m1214.finalTotal}` : "—"}
+									</span>
+								</div>
+								<p className="tnum mt-1.5 text-[11.5px] leading-snug text-muted">
+									{m1214
+										? `v8 evo ${m1214.v8EvoPass}/${m1214.v8EvoTotal} · v9 evo ${m1214.v9EvoPass}/${m1214.v9EvoTotal} → all 0/2 final · sub-check ${m1214.evoMeanSubcheckPct != null ? `${m1214.evoMeanSubcheckPct.toFixed(1)}%` : "—"} → ${m1214.finalMeanSubcheckPct != null ? `${m1214.finalMeanSubcheckPct.toFixed(1)}%` : "—"}.`
+										: "Full 66-version avg@2 evaluation."}
+								</p>
 							</div>
-							<div className="tnum mt-1 flex items-baseline gap-2">
-								<span className="text-[22px] font-bold tracking-tight text-[#0b7a6a] dark:text-[#5fd3c4]">5/52</span>
-								<span className="text-[12px] text-muted">(9.6%)</span>
-								<span className="text-[15px] text-muted">→</span>
-								<span className="text-[22px] font-bold tracking-tight text-red">0/80</span>
-							</div>
-							<p className="tnum mt-1.5 text-[11.5px] leading-snug text-muted">
-								v8 evo <b>5/14 (35.7%)</b> on #635, #802, #807 → all 0/2 after hardening · mean sub-check 25.8% → 19.0%.
-							</p>
-						</div>
 
-						<div className="rounded-lg border border-line/90 bg-raised/90 p-3.5 shadow-card">
-							<div className="text-[11.5px] font-medium text-model-qwen">Qwen4-35B-A3B (avg@2)</div>
-							<div className="tnum mt-1 flex items-baseline gap-2">
-								<span className="text-[22px] font-bold tracking-tight text-red">0/52</span>
-								<span className="text-[15px] text-muted">→</span>
-								<span className="text-[22px] font-bold tracking-tight text-red">0/80</span>
+							<div className="rounded-lg border border-line/90 bg-raised/90 p-3.5 shadow-card">
+								<div className="flex items-center justify-between gap-1 text-[11.5px] font-medium text-model-deepseek">
+									<span>DeepSeek 1017 (avg@2)</span>
+									<button
+										type="button"
+										onClick={() => updateParam("pool", pool === "ds-evo" ? "" : "ds-evo")}
+										className="text-[10.5px] underline underline-offset-2 hover:text-ink"
+									>
+										{ds1017EvoCount} evo passes
+									</button>
+								</div>
+								<div className="tnum mt-1 flex items-baseline gap-1.5">
+									<span className="text-[22px] font-bold tracking-tight text-[#0b7a6a] dark:text-[#5fd3c4]">
+										{m1017 ? `${m1017.evoPass}/${m1017.evoTotal}` : "5/52"}
+									</span>
+									<span className="text-[11.5px] text-muted">
+										({m1017 ? fmtPct(m1017.evoPass, m1017.evoTotal) : "9.6%"})
+									</span>
+									<span className="text-[14px] text-muted">→</span>
+									<span className="text-[22px] font-bold tracking-tight text-red">
+										{m1017 ? `${m1017.finalPass}/${m1017.finalTotal}` : "0/80"}
+									</span>
+								</div>
+								<p className="tnum mt-1.5 text-[11.5px] leading-snug text-muted">
+									{m1017
+										? `v8 evo ${m1017.v8EvoPass}/${m1017.v8EvoTotal} · v9 evo ${m1017.v9EvoPass}/${m1017.v9EvoTotal} → all 0/2 final · sub-check ${m1017.evoMeanSubcheckPct != null ? `${m1017.evoMeanSubcheckPct.toFixed(1)}%` : "—"} → ${m1017.finalMeanSubcheckPct != null ? `${m1017.finalMeanSubcheckPct.toFixed(1)}%` : "—"}.`
+										: "v8 evo 5/14 (35.7%) on #635, #802, #807 → all 0/2 final · sub-check 25.8% → 19.0%."}
+								</p>
 							</div>
-							<p className="tnum mt-1.5 text-[11.5px] leading-snug text-muted">
-								0.0% across all {s.totalVersions} versions · mean sub-check 4.4% (evo) / 7.1% (final) · 95–98% timeout at 120m.
-							</p>
+
+							<div className="rounded-lg border border-line/90 bg-raised/90 p-3.5 shadow-card">
+								<div className="text-[11.5px] font-medium text-model-qwen">Qwen4-35B-A3B (avg@2)</div>
+								<div className="tnum mt-1 flex items-baseline gap-1.5">
+									<span className="text-[22px] font-bold tracking-tight text-red">
+										{mq4 ? `${mq4.evoPass}/${mq4.evoTotal}` : "0/52"}
+									</span>
+									<span className="text-[14px] text-muted">→</span>
+									<span className="text-[22px] font-bold tracking-tight text-red">
+										{mq4 ? `${mq4.finalPass}/${mq4.finalTotal}` : "0/80"}
+									</span>
+								</div>
+								<p className="tnum mt-1.5 text-[11.5px] leading-snug text-muted">
+									0.0% across all {s.totalVersions} versions · sub-check{" "}
+									{mq4?.evoMeanSubcheckPct != null ? `${mq4.evoMeanSubcheckPct.toFixed(1)}%` : "4.4%"} (evo) /{" "}
+									{mq4?.finalMeanSubcheckPct != null ? `${mq4.finalMeanSubcheckPct.toFixed(1)}%` : "7.1%"} (final).
+								</p>
+							</div>
 						</div>
-					</div>
-				)}
+					);
+				})()}
 			</header>
 
 			{catalog.isPending ? (
@@ -1067,7 +1225,10 @@ export function EvolutionExplorerPage() {
 								["", "All"],
 								["v9", `v9 (${s?.v9Tasks ?? 32})`],
 								["v8-kept", `v8-kept (${s?.v8KeptTasks ?? 8})`],
-								["ds-evo", `DS Solved Evo (${s?.deepseekEvoSolvedTasks ?? 3})`],
+								...(s?.deepseek1214EvoSolvedTasks
+									? ([["ds1214-evo", `DS-1214 Evo (${s.deepseek1214EvoSolvedTasks})`]] as [PoolFilter, string][])
+									: []),
+								["ds-evo", `DS-1017 Evo (${s?.deepseekEvoSolvedTasks ?? 3})`],
 								["gpu", `GPU (${s?.gpuTasks ?? 10})`],
 								["cpu", `CPU (${s?.cpuTasks ?? 30})`],
 							] as [PoolFilter, string][]
@@ -1668,9 +1829,9 @@ export function EvolutionTaskDetailPage() {
 												</span>
 											</div>
 											<div className={cx("tnum mt-0.5 text-[11px]", active ? "text-page/80" : "text-muted")}>
-												sol62m {ver.sol62m.verdict === "pass" ? "✓ 1/1" : "✗ 0/1"} · DS {ver.deepseek.passAvg2}/{ver.deepseek.totalAvg2}
-												{ver.deepseek.meanSubcheckPct != null ? ` (${ver.deepseek.meanSubcheckPct.toFixed(0)}%)` : ""} · Q4{" "}
-												{ver.qwen4.passAvg2}/{ver.qwen4.totalAvg2}
+												sol62m {ver.sol62m.verdict === "pass" ? "✓ 1/1" : "✗ 0/1"}
+												{ver.deepseek1214 ? ` · DS1214 ${ver.deepseek1214.passAvg2}/${ver.deepseek1214.totalAvg2}` : ""} · DS1017{" "}
+												{ver.deepseek.passAvg2}/{ver.deepseek.totalAvg2} · Q4 {ver.qwen4.passAvg2}/{ver.qwen4.totalAvg2}
 											</div>
 										</div>
 										<span className={cx("tnum shrink-0 font-mono text-[11px]", active ? "text-page/80" : "text-muted")}>
@@ -1684,7 +1845,7 @@ export function EvolutionTaskDetailPage() {
 				</div>
 			</header>
 
-			{/* Cross-Round 3-Model Evaluation & Trajectory Comparison Matrix */}
+			{/* Cross-Round 4-Model Evaluation & Trajectory Comparison Matrix */}
 			<section className="mt-6 rounded-xl border border-line bg-raised p-4 shadow-card">
 				<div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
 					<h2 className="text-[14.5px] font-semibold text-ink">
@@ -1698,7 +1859,8 @@ export function EvolutionTaskDetailPage() {
 							<tr className="border-b border-line text-[11px] font-semibold tracking-wide text-muted uppercase">
 								<th className="py-2 pr-3">Version</th>
 								<th className="py-2 pr-3 text-model-openai">gpt-6.2-sol (medium)</th>
-								<th className="py-2 pr-3 text-model-deepseek">DeepSeek V4.1 Flash</th>
+								<th className="py-2 pr-3 text-[#0284c7] dark:text-[#38bdf8]">DeepSeek 1214</th>
+								<th className="py-2 pr-3 text-model-deepseek">DeepSeek 1017</th>
 								<th className="py-2 pr-0 text-model-qwen">Qwen4-35B-A3B</th>
 							</tr>
 						</thead>
@@ -1746,6 +1908,33 @@ export function EvolutionTaskDetailPage() {
 											</div>
 										</td>
 										<td className="py-2.5 pr-3">
+											{ver.deepseek1214 ? (
+												<div className="space-y-1.5">
+													<div className="flex items-center gap-2">
+														<span
+															className={cx(
+																"tnum font-semibold",
+																ver.deepseek1214.passAvg2 > 0 ? "text-[#0b7a6a] dark:text-[#5fd3c4]" : "text-ink",
+															)}
+														>
+															{ver.deepseek1214.passAvg2}/{ver.deepseek1214.totalAvg2} avg@2
+														</span>
+														<SubcheckBar pct={ver.deepseek1214.meanSubcheckPct} passCount={ver.deepseek1214.passAvg2} tone="deepseek1214" />
+														<span className="tnum text-[11.5px] text-muted">
+															mean {ver.deepseek1214.meanSubcheckPct != null ? `${ver.deepseek1214.meanSubcheckPct.toFixed(1)}%` : "—"}
+														</span>
+													</div>
+													<div className="flex flex-wrap gap-1.5">
+														{ver.deepseek1214.runs.map((r) => (
+															<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash 1214" />
+														))}
+													</div>
+												</div>
+											) : (
+												<span className="text-[11.5px] text-subtle">—</span>
+											)}
+										</td>
+										<td className="py-2.5 pr-3">
 											<div className="space-y-1.5">
 												<div className="flex items-center gap-2">
 													<span
@@ -1763,7 +1952,7 @@ export function EvolutionTaskDetailPage() {
 												</div>
 												<div className="flex flex-wrap gap-1.5">
 													{ver.deepseek.runs.map((r) => (
-														<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash" />
+														<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash 1017" />
 													))}
 												</div>
 											</div>

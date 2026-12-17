@@ -46,6 +46,7 @@ trap cleanup EXIT
 if ! curl -fsS --noproxy "*" -m 2 http://127.0.0.1:7171/api/health >/dev/null 2>&1; then
   BEFORE_TS="$(python3 -c 'import time; print(int(time.time()*1000))')"
   "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v9 --yes >/dev/null 2>&1 || true
+  "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v9-ds1214 --yes >/dev/null 2>&1 || true
   "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v9-agy40 --yes >/dev/null 2>&1 || true
   "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v9-final40-evo --yes >/dev/null 2>&1 || true
   "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v9-evo --yes >/dev/null 2>&1 || true
@@ -84,7 +85,7 @@ EVO_VERS="$(python3 -c 'import json; print(json.load(open("netbench-site/netbenc
 V9_TRAJS="$(python3 -c 'import json; s=json.load(open("mswea-projects.json"))["sessions"]; print(sum(1 for v in s.values() if str(v.get("project","")).startswith("netbench-v9")))')"
 if ! git diff --cached --quiet; then
   git -c user.name="trajectory-bot" -c user.email="trajectory-bot@users.noreply.github.com" \
-    commit -m "Publish Evolution Explorer (40 finalized tasks / ${EVO_VERS} versions) + ${V9_TRAJS} v9 trajectories"
+    commit -m "Publish deepseek-v4.1-flash-1214 (+132 trajectories) & 4-model Evolution Explorer (40 tasks / ${EVO_VERS} versions, ${V9_TRAJS} v9 trajectories)"
 fi
 
 PAT_FILE="$HOME/.config/trajectory-render/github_pat"

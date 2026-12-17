@@ -27,6 +27,7 @@ const SAMPLE_TASKS: EvolutionTaskSummary[] = [
 		finalRound: 1,
 		evolved: true,
 		deepseekSolvedEvo: true,
+		deepseek1214SolvedEvo: true,
 		parentA: "351-atlas-backhaul",
 		parentB: "412-skyshare",
 		inspiredBy: { title: "SkyShare × Atlas", venue: "SIGCOMM 2025" },
@@ -93,6 +94,30 @@ const SAMPLE_TASKS: EvolutionTaskSummary[] = [
 							detail: "hidden tests 17/44",
 							sessionId: "sess-807-ds-r0-s2",
 							project: "netbench-v9-final40-evo",
+						},
+					],
+				},
+				deepseek1214: {
+					passAvg2: 2,
+					totalAvg2: 2,
+					passAll: 2,
+					totalAll: 2,
+					meanSubcheckPct: 100,
+					bestSubcheckPct: 100,
+					runs: [
+						{
+							sample: 1,
+							verdict: "pass",
+							reward: 1,
+							subcheckPassed: 44,
+							subcheckTotal: 44,
+							subcheckPct: 100,
+							turns: 72,
+							durationSec: 1850,
+							timeout: false,
+							detail: "hidden tests 44/44",
+							sessionId: "sess-807-ds1214-r0-s1",
+							project: "netbench-v9-ds1214",
 						},
 					],
 				},
@@ -177,6 +202,30 @@ const SAMPLE_TASKS: EvolutionTaskSummary[] = [
 							detail: "hidden tests 8/17",
 							sessionId: "sess-807-ds-r1-s1",
 							project: "netbench-v9-final40-evo",
+						},
+					],
+				},
+				deepseek1214: {
+					passAvg2: 0,
+					totalAvg2: 2,
+					passAll: 0,
+					totalAll: 2,
+					meanSubcheckPct: 41.2,
+					bestSubcheckPct: 47.1,
+					runs: [
+						{
+							sample: 1,
+							verdict: "fail",
+							reward: 0,
+							subcheckPassed: 8,
+							subcheckTotal: 17,
+							subcheckPct: 47.1,
+							turns: 91,
+							durationSec: 7200,
+							timeout: true,
+							detail: "hidden tests 8/17 · AgentTimeoutError (7200s)",
+							sessionId: "sess-807-ds1214-r1-s1",
+							project: "netbench-v9-ds1214",
 						},
 					],
 				},
@@ -276,7 +325,55 @@ const SAMPLE_CATALOG: EvolutionCatalog = {
 		gpuTasks: 1,
 		cpuTasks: 1,
 		deepseekEvoSolvedTasks: 1,
-		totalTrajectories: 6,
+		deepseek1214EvoSolvedTasks: 1,
+		totalTrajectories: 8,
+		modelStats: {
+			deepseek1214: {
+				evoPass: 2,
+				evoTotal: 2,
+				v8EvoPass: 2,
+				v8EvoTotal: 2,
+				v9EvoPass: 0,
+				v9EvoTotal: 0,
+				finalPass: 0,
+				finalTotal: 4,
+				evoMeanSubcheckPct: 100,
+				finalMeanSubcheckPct: 41.2,
+				evoTimeoutPct: 0,
+				finalTimeoutPct: 100,
+				evoSolvedTaskNumbers: [807],
+			},
+			deepseek: {
+				evoPass: 1,
+				evoTotal: 2,
+				v8EvoPass: 1,
+				v8EvoTotal: 2,
+				v9EvoPass: 0,
+				v9EvoTotal: 0,
+				finalPass: 0,
+				finalTotal: 4,
+				evoMeanSubcheckPct: 69.3,
+				finalMeanSubcheckPct: 20.8,
+				evoTimeoutPct: 0,
+				finalTimeoutPct: 50,
+				evoSolvedTaskNumbers: [807],
+			},
+			qwen4: {
+				evoPass: 0,
+				evoTotal: 2,
+				v8EvoPass: 0,
+				v8EvoTotal: 2,
+				v9EvoPass: 0,
+				v9EvoTotal: 0,
+				finalPass: 0,
+				finalTotal: 4,
+				evoMeanSubcheckPct: 0,
+				finalMeanSubcheckPct: 0,
+				evoTimeoutPct: 100,
+				finalTimeoutPct: 100,
+				evoSolvedTaskNumbers: [],
+			},
+		},
 	},
 	categories: [
 		{ id: "satellite", label: "Satellite and non-terrestrial networking", shortLabel: "Satellite & NTN" },
@@ -323,6 +420,7 @@ describe("EvolutionExplorer helpers and views", () => {
 		expect(filterEvolutionTasks(SAMPLE_TASKS, { query: "", category: "", depth: "evolved", pool: "" }).map((t) => t.number)).toEqual([807]);
 		expect(filterEvolutionTasks(SAMPLE_TASKS, { query: "", category: "", depth: "r0", pool: "" }).map((t) => t.number)).toEqual([814]);
 		expect(filterEvolutionTasks(SAMPLE_TASKS, { query: "", category: "", depth: "", pool: "ds-evo" }).map((t) => t.number)).toEqual([807]);
+		expect(filterEvolutionTasks(SAMPLE_TASKS, { query: "", category: "", depth: "", pool: "ds1214-evo" }).map((t) => t.number)).toEqual([807]);
 		expect(filterEvolutionTasks(SAMPLE_TASKS, { query: "", category: "", depth: "", pool: "gpu" }).map((t) => t.number)).toEqual([814]);
 		expect(filterEvolutionTasks(SAMPLE_TASKS, { query: "ebpf", category: "", depth: "", pool: "" }).map((t) => t.number)).toEqual([814]);
 		expect(filterEvolutionTasks(SAMPLE_TASKS, { query: "", category: "satellite", depth: "", pool: "" }).map((t) => t.number)).toEqual([807]);
@@ -367,10 +465,13 @@ describe("EvolutionExplorer helpers and views", () => {
 		await waitFor(() => expect(screen.getByText("Live satellite relay control")).toBeTruthy());
 		expect(screen.getByText("Task Evolution Explorer")).toBeTruthy();
 		expect(screen.getByText("Shared eBPF prefetch and congestion isolation")).toBeTruthy();
-		expect(screen.getByText("DS Solved Evo → 0/2 Final")).toBeTruthy();
+		expect(screen.getByText("DS-1214 Solved Evo → 0/2 Final")).toBeTruthy();
+		expect(screen.getByText("DS-1017 Solved Evo → 0/2 Final")).toBeTruthy();
+		expect(screen.getByText("DeepSeek 1214 (avg@2)")).toBeTruthy();
 
 		fireEvent.click(screen.getByRole("button", { name: "Matrix Table" }));
 		await waitFor(() => expect(screen.getByText("Task & Round")).toBeTruthy());
+		expect(screen.getByText("DeepSeek 1214 (avg@2)", { selector: "th" })).toBeTruthy();
 		expect(screen.getByText(/R1 · Final/)).toBeTruthy();
 	});
 
