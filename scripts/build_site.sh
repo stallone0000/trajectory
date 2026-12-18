@@ -22,6 +22,8 @@ if [[ -f netbench-site/netbench-final-tasks.json ]]; then cp netbench-site/netbe
 if [[ -d netbench-site/netbench-final ]]; then cp -R netbench-site/netbench-final site.tmp/data/; fi
 if [[ -f netbench-site/netbench-v9-tasks.json ]]; then cp netbench-site/netbench-v9-tasks.json site.tmp/data/; fi
 if [[ -d netbench-site/netbench-v9 ]]; then cp -R netbench-site/netbench-v9 site.tmp/data/; fi
+if [[ -f netbench-site/netbench-v10-tasks.json ]]; then cp netbench-site/netbench-v10-tasks.json site.tmp/data/; fi
+if [[ -d netbench-site/netbench-v10 ]]; then cp -R netbench-site/netbench-v10 site.tmp/data/; fi
 if [[ -f netbench-site/netbench-evolution.json ]]; then cp netbench-site/netbench-evolution.json site.tmp/data/; fi
 if [[ -d netbench-site/netbench-evolution ]]; then cp -R netbench-site/netbench-evolution site.tmp/data/; fi
 
@@ -29,9 +31,12 @@ if [[ -d netbench-site/netbench-evolution ]]; then cp -R netbench-site/netbench-
 if [[ -f netbench-site/benchmark-120.json ]]; then
   cp netbench-site/benchmark-120.json site.tmp/data/benchmark-120.json
 fi
+if [[ -f netbench-site/benchmark-v10.json ]]; then
+  cp netbench-site/benchmark-v10.json site.tmp/data/benchmark-v10.json
+fi
 
 # Deep links work on any static host: every client route gets its own copy of index.html.
-for route in public public/mswea public/benchmark public/benchmark-120 public/tasks public/tasks/v9 public/tasks/evolution public/evolution public/statistics public/search; do
+for route in public public/mswea public/benchmark public/benchmark-120 public/benchmark-v10 public/tasks public/tasks/v9 public/tasks/v10 public/tasks/evolution public/evolution public/statistics public/search; do
   mkdir -p "site.tmp/$route" && cp site.tmp/index.html "site.tmp/$route/index.html"
 done
 python3 -I - <<PY
@@ -45,7 +50,7 @@ PY
 python3 -I - <<PY
 import json, pathlib, shutil
 root = pathlib.Path("site.tmp")
-for catalog in ("netbench-tasks-site.json", "netbench-final-tasks.json", "netbench-v9-tasks.json"):
+for catalog in ("netbench-tasks-site.json", "netbench-final-tasks.json", "netbench-v9-tasks.json", "netbench-v10-tasks.json"):
     path = root / "data" / catalog
     if path.is_file():
         for t in json.loads(path.read_text()).get("tasks", []):

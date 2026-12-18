@@ -58,19 +58,79 @@ interface FinalBenchmark {
 	reused: number;
 }
 
+interface V10RunCell {
+	sessionId: string;
+	sample: number;
+	verdict: "pass" | "fail" | "unscored" | string;
+	cases?: [number, number] | null;
+	steps?: number | null;
+	tokens?: number | null;
+	durationMs?: number | null;
+	cost?: number | null;
+	detail?: string;
+}
+
+interface V10ModelSummary {
+	id: string;
+	label: string;
+	protocol: string;
+	provider: string;
+	trialsTotal: number;
+	trialsPassed: number;
+	avgRate: number;
+	tasksEvaluated: number;
+	tasksPassed: number;
+	passAtK: number;
+	meanSubcheckRate: number | null;
+	avgSteps: number | null;
+	avgTokens: number | null;
+	avgDurationMs: number | null;
+	totalCost: number;
+	byStack: Record<string, { tasks: number; trials: number; passed: number; tasksPassed: number }>;
+}
+
+interface V10Benchmark {
+	name: string;
+	project: string;
+	generatedUtc: string;
+	stacks: { id: string; label: string }[];
+	categories: { id: string; label: string }[];
+	models: V10ModelSummary[];
+	tasks: {
+		id: string;
+		number: number;
+		slug: string;
+		stack: string;
+		category: string;
+		conference: string;
+		paperTitle: string;
+		round: number;
+		score: number | null;
+		cells: Record<string, {
+			status: "pass" | "partial" | "fail" | "ungraded";
+			passed: number;
+			total: number;
+			runs: V10RunCell[];
+		}>;
+	}[];
+}
+
 const bare = (model: string) => model.split("/").pop() ?? model;
 const mean = (xs: number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
 const providers: Record<string, string> = { paratera: "Paratera", bailian: "Alibaba Cloud Model Studio" };
 
+type BenchmarkSet = "20" | "120" | "v10";
+
 export function BenchmarkPage() {
 	const [params, setParams] = useSearchParams();
-	const showFinal = params.get("set") === "120";
+	const rawSet = params.get("set");
+	const activeSet: BenchmarkSet = rawSet === "v10" ? "v10" : rawSet === "120" ? "120" : "20";
 
-	function selectBenchmark(final: boolean) {
-		if (final === showFinal) return;
+	function selectBenchmark(nextSet: BenchmarkSet) {
+		if (nextSet === activeSet) return;
 		const next = new URLSearchParams(params);
-		if (final) next.set("set", "120");
-		else next.delete("set");
+		if (nextSet === "20") next.delete("set");
+		else next.set("set", nextSet);
 		setParams(next);
 	}
 
@@ -78,20 +138,177 @@ export function BenchmarkPage() {
 		<Page className="pb-24">
 			<PageTitle>Benchmark</PageTitle>
 			<div className="mt-4 flex flex-wrap gap-1.5 text-[13px]" role="group" aria-label="Benchmark size">
-				{[false, true].map((final) => (
+				{([
+					["20", "20 tasks"],
+					["120", "120 tasks"],
+					["v10", "v10 Real-Systems (19)"],
+				] as const).map(([key, label]) => (
 					<button
-						key={String(final)}
+						key={key}
 						type="button"
-						aria-pressed={showFinal === final}
-						onClick={() => selectBenchmark(final)}
-						className={cx("h-8 rounded-sm border px-3", showFinal === final ? "border-ink bg-ink text-page" : "border-line hover:bg-hover")}
+						aria-pressed={activeSet === key}
+						onClick={() => selectBenchmark(key)}
+						className={cx("h-8 rounded-sm border px-3", activeSet === key ? "border-ink bg-ink text-page" : "border-line hover:bg-hover")}
 					>
-						{final ? "120 tasks" : "20 tasks"}
+						{label}
 					</button>
 				))}
 			</div>
-			{showFinal ? <FinalBenchmarkResults /> : <OriginalBenchmarkResults />}
+			{activeSet === "v10" ? <V10BenchmarkResults /> : activeSet === "120" ? <FinalBenchmarkResults /> : <OriginalBenchmarkResults />}
 		</Page>
+	);
+}
+
+function V10BenchmarkResults() {
+	const [stack, setStack] = useState("");
+	const [search, setSearch] = useState("");
+	const query = useQuery({
+		queryKey: ["netbench-v10-benchmark"],
+		queryFn: async ({ signal }): Promise<V10Benchmark> => {
+			const response = await fetch(withBase(readBasePath(), "data/benchmark-v10.json"), { signal });
+			if (!response.ok) throw new Error("Could not load v10 benchmark results");
+			return response.json();
+		},
+	});
+	const data = query.data;
+	if (query.isPending) return <p className="mt-6 text-muted" role="status">Loading v10 benchmark results…</p>;
+	if (!data) return <EmptyState title="Could not load v10 benchmark results">
+		<button className="underline" type="button" onClick={() => void query.refetch()}>Try again</button>
+	</EmptyState>;
+	const term = search.trim().toLowerCase();
+	const filteredTasks = data.tasks.filter((t) =>
+		(!stack || t.stack === stack) &&
+		(!term || `${t.id} ${t.stack} ${t.category} ${t.conference} ${t.paperTitle}`.toLowerCase().includes(term)),
+	);
+	return (
+		<>
+			<p className="mt-3 max-w-[900px] text-[14px] leading-[1.6] text-muted">
+				<span className="font-medium text-ink">NetBench v10 Real-Systems</span> · 19 pure single-task benchmarks grounded in top-venue papers and real open-source repos across 4 live stacks (Linux 7.0 eBPF/XDP · netns/BIRD/FRR/WireGuard · P4/BMv2 · ns-3.41).{" "}
+				<Link to="/tasks?collection=v10" className="text-ink underline underline-offset-4">Browse all 19 tasks →</Link>
+			</p>
+			<div className="mt-6 overflow-x-auto">
+				<table className="w-full min-w-[780px] border-collapse text-left text-[13px]">
+					<thead>
+						<tr className="border-b border-line text-[12px] text-muted">
+							<th className="py-2 pr-3 font-medium">Model</th>
+							<th className="py-2 pr-3 font-medium">Protocol</th>
+							<th className="py-2 pr-3 text-right font-medium">avg@k</th>
+							<th className="py-2 pr-3 text-right font-medium">pass@k</th>
+							<th className="py-2 pr-3 text-right font-medium">Mean Sub-Check</th>
+							<th className="py-2 pr-3 text-right font-medium">Avg Steps</th>
+							<th className="py-2 pr-3 text-right font-medium">Avg Duration</th>
+							<th className="py-2 text-right font-medium">Total Cost</th>
+						</tr>
+					</thead>
+					<tbody className="divide-y divide-line">
+						{data.models.map((m) => (
+							<tr key={m.id} className="hover:bg-hover/60">
+								<td className="py-2.5 pr-3 font-medium text-ink">
+									<ModelName model={m.label} />
+									<div className="text-[11.5px] font-normal text-muted">{m.provider}</div>
+								</td>
+								<td className="py-2.5 pr-3 text-muted">{m.protocol}</td>
+								<td className="py-2.5 pr-3 text-right font-semibold tabular-nums">
+									{m.trialsPassed}/{m.trialsTotal} ({(100 * m.avgRate).toFixed(1)}%)
+								</td>
+								<td className="py-2.5 pr-3 text-right tabular-nums">
+									{m.tasksPassed}/{m.tasksEvaluated} ({(100 * m.passAtK).toFixed(1)}%)
+								</td>
+								<td className="py-2.5 pr-3 text-right tabular-nums text-muted">
+									{m.meanSubcheckRate != null ? `${(100 * m.meanSubcheckRate).toFixed(1)}%` : "—"}
+								</td>
+								<td className="py-2.5 pr-3 text-right tabular-nums text-muted">
+									{m.avgSteps != null ? m.avgSteps.toFixed(1) : "—"}
+								</td>
+								<td className="py-2.5 pr-3 text-right tabular-nums text-muted">
+									{m.avgDurationMs != null ? formatDuration(m.avgDurationMs) : "—"}
+								</td>
+								<td className="py-2.5 text-right tabular-nums text-muted">
+									{formatCost(m.totalCost)}
+								</td>
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+			<div className="mt-8 flex flex-wrap items-center justify-between gap-3">
+				<div className="flex flex-wrap items-center gap-1.5 text-[12.5px]">
+					<button type="button" aria-pressed={!stack} onClick={() => setStack("")}
+						className={cx("rounded-md border px-2.5 py-1.5", !stack ? "border-ink bg-ink text-page" : "border-line hover:bg-hover")}>
+						All stacks ({data.tasks.length})
+					</button>
+					{data.stacks.map((s) => {
+						const cnt = data.tasks.filter((t) => t.stack === s.id).length;
+						return (
+							<button key={s.id} type="button" aria-pressed={stack === s.id} onClick={() => setStack(stack === s.id ? "" : s.id)}
+								className={cx("rounded-md border px-2.5 py-1.5 font-mono", stack === s.id ? "border-ink bg-ink text-page" : "border-line hover:bg-hover")}>
+								{s.id} ({cnt})
+							</button>
+						);
+					})}
+				</div>
+				<input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
+					placeholder="Filter 19 tasks by id, paper, stack, subdomain"
+					className="h-9 w-full max-w-[320px] rounded-md border border-line bg-page px-3 text-[13px] outline-none focus:border-ink" />
+			</div>
+			<div className="mt-4 overflow-x-auto">
+				<table className="w-full min-w-[820px] border-collapse text-left text-[12.5px]">
+					<thead>
+						<tr className="border-b border-line text-[12px] text-muted">
+							<th className="py-2 pr-3 font-medium">Task</th>
+							<th className="py-2 pr-3 font-medium">Stack</th>
+							<th className="py-2 pr-3 font-medium">Subdomain</th>
+							{data.models.map((m) => (
+								<th key={m.id} className="py-2 pr-3 font-medium">{m.label}</th>
+							))}
+						</tr>
+					</thead>
+					<tbody className="divide-y divide-line">
+						{filteredTasks.map((t) => (
+							<tr key={t.id} className="hover:bg-hover/50">
+								<td className="py-2.5 pr-3">
+									<Link to={`/tasks/${encodeURIComponent(t.id)}?collection=v10`} className="font-mono text-[12px] font-medium text-ink hover:underline">
+										{t.id}
+									</Link>
+									<div className="text-[11.5px] text-muted">{t.conference} · R{t.round} · C={t.score ?? "—"}</div>
+								</td>
+								<td className="py-2.5 pr-3 font-mono text-[12px]">{t.stack}</td>
+								<td className="py-2.5 pr-3 text-muted">{t.category}</td>
+								{data.models.map((m) => {
+									const cell = t.cells[m.id];
+									const runs = cell?.runs ?? [];
+									return (
+										<td key={m.id} className="py-2.5 pr-3">
+											<div className="flex flex-wrap items-center gap-1.5">
+												{runs.length === 0 ? (
+													<span className="text-muted">—</span>
+												) : runs.map((run) => {
+													const pass = run.verdict === "pass";
+													const fail = run.verdict === "fail";
+													const caseTxt = run.cases ? `${run.cases[0]}/${run.cases[1]}` : "";
+													return (
+														<Link key={run.sessionId} to={`/s/${encodeURIComponent(run.sessionId)}`}
+															title={`${t.id} · ${m.label} s${run.sample}: ${run.verdict}${caseTxt ? ` (${caseTxt})` : ""}${run.detail ? ` · ${run.detail}` : ""}`}
+															className={cx("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium tabular-nums hover:underline",
+																pass ? "border-[#0f9480]/50 bg-[#0f9480]/15 text-[#0b7a6a] dark:text-[#5fd3c4]"
+																	: fail ? "border-red/40 bg-red-soft text-red"
+																		: "border-line bg-soft text-muted")}>
+															<span>{pass ? "✓" : fail ? "✗" : "–"}</span>
+															<span>{m.id === "gpt-6.2-sol" ? "gate" : `s${run.sample}`}</span>
+															{caseTxt && <span className="opacity-80">{caseTxt}</span>}
+														</Link>
+													);
+												})}
+											</div>
+										</td>
+									);
+								})}
+							</tr>
+						))}
+					</tbody>
+				</table>
+			</div>
+		</>
 	);
 }
 

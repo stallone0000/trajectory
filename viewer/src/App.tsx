@@ -74,8 +74,10 @@ export function AppRoutes() {
 				<Route path="mswea" element={<SessionListPage source="mswea" />} />
 				<Route path="benchmark" element={<BenchmarkPage />} />
 				<Route path="benchmark-120" element={<Navigate to="/public/benchmark?set=120" replace />} />
+				<Route path="benchmark-v10" element={<Navigate to="/public/benchmark?set=v10" replace />} />
 				<Route path="tasks" element={<NetbenchTasksPage />} />
 				<Route path="tasks/v9" element={<Navigate to="/public/tasks?collection=v9" replace />} />
+				<Route path="tasks/v10" element={<Navigate to="/public/tasks?collection=v10" replace />} />
 				<Route path="tasks/evolution" element={<Navigate to="/public/evolution" replace />} />
 				<Route path="tasks/:id" element={<NetbenchTaskPage />} />
 				<Route path="evolution" element={<EvolutionExplorerPage />} />

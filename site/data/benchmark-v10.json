@@ -1,0 +1,2174 @@
+{
+ "name": "NetBench v10 Real-Systems (19 Tasks)",
+ "project": "netbench-v10-realnet",
+ "generatedUtc": "2026-12-18T21:07:26+00:00",
+ "stacks": [
+  {
+   "id": "ebpf-dpdk",
+   "label": "eBPF / XDP / DPDK"
+  },
+  {
+   "id": "netstack",
+   "label": "Linux Netstack (netns / BIRD / FRR / WireGuard)"
+  },
+  {
+   "id": "p4",
+   "label": "P4_16 / BMv2 / P4Runtime"
+  },
+  {
+   "id": "ns3",
+   "label": "ns-3.41 C++20 Packet Simulator"
+  }
+ ],
+ "categories": [
+  {
+   "id": "routing",
+   "label": "Internet routing and traffic engineering"
+  },
+  {
+   "id": "transport",
+   "label": "Transport protocols and congestion control"
+  },
+  {
+   "id": "dataplane",
+   "label": "Switching, programmable data planes, and network hardware"
+  },
+  {
+   "id": "datacenter",
+   "label": "Data-center and cloud networking"
+  },
+  {
+   "id": "wireless",
+   "label": "Wireless, cellular, and mobile networking"
+  },
+  {
+   "id": "satellite",
+   "label": "Satellite and non-terrestrial networking"
+  },
+  {
+   "id": "optical",
+   "label": "Optical, wired access, and link technologies"
+  },
+  {
+   "id": "measurement",
+   "label": "Network measurement and performance analysis"
+  },
+  {
+   "id": "applications",
+   "label": "Network services and application-layer systems"
+  },
+  {
+   "id": "edge_iot",
+   "label": "Edge, IoT, and embedded networking"
+  }
+ ],
+ "models": [
+  {
+   "id": "gpt-6.2-sol",
+   "label": "gpt-6.2-sol (medium)",
+   "protocol": "avg@1 gate",
+   "provider": "OpenAI / Codex",
+   "trialsTotal": 19,
+   "trialsPassed": 0,
+   "avgRate": 0.0,
+   "tasksEvaluated": 19,
+   "tasksPassed": 0,
+   "passAtK": 0.0,
+   "meanSubcheckRate": 0.8403,
+   "avgSteps": 41.7,
+   "avgTokens": 3222771.0,
+   "avgDurationMs": 833786.0,
+   "totalCost": 16.1503,
+   "byStack": {
+    "ns3": {
+     "tasks": 3,
+     "trials": 3,
+     "passed": 0,
+     "tasksPassed": 0
+    },
+    "p4": {
+     "tasks": 4,
+     "trials": 4,
+     "passed": 0,
+     "tasksPassed": 0
+    },
+    "netstack": {
+     "tasks": 5,
+     "trials": 5,
+     "passed": 0,
+     "tasksPassed": 0
+    },
+    "ebpf-dpdk": {
+     "tasks": 7,
+     "trials": 7,
+     "passed": 0,
+     "tasksPassed": 0
+    }
+   }
+  },
+  {
+   "id": "deepseek-v4.1-flash-1214",
+   "label": "deepseek-v4.1-flash-1214",
+   "protocol": "avg@2",
+   "provider": "Alibaba Cloud Model Studio",
+   "trialsTotal": 38,
+   "trialsPassed": 3,
+   "avgRate": 0.0789,
+   "tasksEvaluated": 19,
+   "tasksPassed": 2,
+   "passAtK": 0.1053,
+   "meanSubcheckRate": 0.3281,
+   "avgSteps": 66.7,
+   "avgTokens": 4071907.0,
+   "avgDurationMs": 4431575.0,
+   "totalCost": 27.9298,
+   "byStack": {
+    "ns3": {
+     "tasks": 3,
+     "trials": 6,
+     "passed": 0,
+     "tasksPassed": 0
+    },
+    "p4": {
+     "tasks": 4,
+     "trials": 8,
+     "passed": 1,
+     "tasksPassed": 1
+    },
+    "netstack": {
+     "tasks": 5,
+     "trials": 10,
+     "passed": 0,
+     "tasksPassed": 0
+    },
+    "ebpf-dpdk": {
+     "tasks": 7,
+     "trials": 14,
+     "passed": 2,
+     "tasksPassed": 1
+    }
+   }
+  },
+  {
+   "id": "qwen4-35b-a3b",
+   "label": "qwen4-35b-a3b",
+   "protocol": "avg@2",
+   "provider": "Alibaba Cloud Model Studio",
+   "trialsTotal": 38,
+   "trialsPassed": 0,
+   "avgRate": 0.0,
+   "tasksEvaluated": 19,
+   "tasksPassed": 0,
+   "passAtK": 0.0,
+   "meanSubcheckRate": 0.0116,
+   "avgSteps": 58.7,
+   "avgTokens": 3247665.0,
+   "avgDurationMs": 4505978.0,
+   "totalCost": 9.9835,
+   "byStack": {
+    "ns3": {
+     "tasks": 3,
+     "trials": 6,
+     "passed": 0,
+     "tasksPassed": 0
+    },
+    "p4": {
+     "tasks": 4,
+     "trials": 8,
+     "passed": 0,
+     "tasksPassed": 0
+    },
+    "netstack": {
+     "tasks": 5,
+     "trials": 10,
+     "passed": 0,
+     "tasksPassed": 0
+    },
+    "ebpf-dpdk": {
+     "tasks": 7,
+     "trials": 14,
+     "passed": 0,
+     "tasksPassed": 0
+    }
+   }
+  }
+ ],
+ "tasks": [
+  {
+   "id": "7250-realnet-conweave-official",
+   "number": 7250,
+   "slug": "conweave-official",
+   "stack": "ns3",
+   "category": "datacenter",
+   "conference": "SIGCOMM 2023",
+   "paperTitle": "ConWeave: Load-Balanced In-Network Packet Reordering (ns-3)",
+   "round": 1,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a288ce-ff5f-7f64-9b11-1198317db576",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        33,
+        37
+       ],
+       "steps": 58,
+       "tokens": 3994572,
+       "durationMs": 685837,
+       "cost": 0.860098,
+       "detail": "R1 gate · hidden tests 33/37"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a02-9125-7f17-84a0-c1e2b96f7757",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        26,
+        37
+       ],
+       "steps": 117,
+       "tokens": 9583340,
+       "durationMs": 5401716,
+       "cost": 1.152748,
+       "detail": "hidden tests 26/37 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a03-e020-7c01-8da1-cfcc0b706ae5",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        37
+       ],
+       "steps": 83,
+       "tokens": 5650349,
+       "durationMs": 5461427,
+       "cost": 1.00536,
+       "detail": "hidden tests 0/37 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a03-a8cc-7e19-8c12-4d43b04fdd53",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        37
+       ],
+       "steps": 43,
+       "tokens": 2269860,
+       "durationMs": 5465462,
+       "cost": 0.331842,
+       "detail": "hidden tests 0/37 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a03-f632-7179-b552-346c5622b14e",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        37
+       ],
+       "steps": 49,
+       "tokens": 2035339,
+       "durationMs": 5430595,
+       "cost": 0.324483,
+       "detail": "hidden tests 0/37 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7251-realnet-openoptics",
+   "number": 7251,
+   "slug": "openoptics",
+   "stack": "p4",
+   "category": "optical",
+   "conference": "NSDI 2026",
+   "paperTitle": "OpenOptics: Enabling Open Research and Implementation of Optical Data Center Networks",
+   "round": 2,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a2891b-c03e-7914-a402-aa45e6f57ede",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        20,
+        28
+       ],
+       "steps": 17,
+       "tokens": 688185,
+       "durationMs": 453439,
+       "cost": 0.352216,
+       "detail": "R2 gate · hidden tests 20/28"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a02-a421-7e81-ab37-d63f5afb8957",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        20,
+        28
+       ],
+       "steps": 80,
+       "tokens": 4103706,
+       "durationMs": 5650452,
+       "cost": 1.001615,
+       "detail": "hidden tests 20/28 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a04-1c31-705c-a8bc-824cc3d1efe0",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        21,
+        28
+       ],
+       "steps": 83,
+       "tokens": 4535120,
+       "durationMs": 5491133,
+       "cost": 1.037285,
+       "detail": "hidden tests 21/28 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a03-b91f-712a-bb43-6230fb3838b7",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        1,
+        28
+       ],
+       "steps": 54,
+       "tokens": 2577222,
+       "durationMs": 5498175,
+       "cost": 0.315233,
+       "detail": "hidden tests 1/28 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a04-057f-7243-9576-ca668e513e53",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        1,
+        28
+       ],
+       "steps": 50,
+       "tokens": 2799741,
+       "durationMs": 5455379,
+       "cost": 0.325769,
+       "detail": "hidden tests 1/28 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7253-realnet-loopgen-l2l3",
+   "number": 7253,
+   "slug": "loopgen-l2l3",
+   "stack": "netstack",
+   "category": "dataplane",
+   "conference": "USENIX Security 2026",
+   "paperTitle": "LoopGen: Address Learning Forwarding Loops and DoS Amplification",
+   "round": 3,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28957-3be9-7c81-a81e-55f279b61874",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        15,
+        19
+       ],
+       "steps": 42,
+       "tokens": 2102829,
+       "durationMs": 676637,
+       "cost": 0.612293,
+       "detail": "R3 gate · hidden tests 15/19"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a57-0c9d-76d2-8a09-31c9057cb58e",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        1,
+        19
+       ],
+       "steps": 49,
+       "tokens": 1737688,
+       "durationMs": 3614044,
+       "cost": 0.496323,
+       "detail": "hidden tests 1/19 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28ab9-24de-74f4-a71b-05dcf50175a1",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        1,
+        19
+       ],
+       "steps": 43,
+       "tokens": 1879029,
+       "durationMs": 3840306,
+       "cost": 0.600585,
+       "detail": "hidden tests 1/19 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a8e-1125-7a49-aa8a-c86cf48116a0",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        19
+       ],
+       "steps": 52,
+       "tokens": 2182823,
+       "durationMs": 3763886,
+       "cost": 0.236917,
+       "detail": "hidden tests 0/19 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28aa8-fc1b-73b0-ba0d-25a893986243",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        19
+       ],
+       "steps": 38,
+       "tokens": 1732090,
+       "durationMs": 3784130,
+       "cost": 0.232926,
+       "detail": "hidden tests 0/19 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7254-realnet-hypatia-leo-ns3",
+   "number": 7254,
+   "slug": "hypatia-leo-ns3",
+   "stack": "ns3",
+   "category": "satellite",
+   "conference": "IMC 2020",
+   "paperTitle": "Hypatia: Packet-Level Simulation Framework for LEO Satellite Networks (ns-3)",
+   "round": 2,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28916-f06c-709b-837c-b5688ae6e08a",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        24,
+        27
+       ],
+       "steps": 52,
+       "tokens": 3693003,
+       "durationMs": 1044274,
+       "cost": 1.01912,
+       "detail": "R2 gate · hidden tests 24/27"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a81-5a49-7394-839a-cb0536cc98d1",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        9,
+        27
+       ],
+       "steps": 103,
+       "tokens": 7205378,
+       "durationMs": 3606168,
+       "cost": 0.718415,
+       "detail": "hidden tests 9/27 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28aa9-6dab-7eeb-9021-5e909174d09c",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        14,
+        27
+       ],
+       "steps": 53,
+       "tokens": 2578906,
+       "durationMs": 3701882,
+       "cost": 0.48855,
+       "detail": "hidden tests 14/27 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a56-fd47-76d4-8278-9260c4f5b005",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        27
+       ],
+       "steps": 34,
+       "tokens": 1241466,
+       "durationMs": 3698660,
+       "cost": 0.206389,
+       "detail": "hidden tests 0/27 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28aa9-4b3a-762c-aaed-d972559a01e4",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        27
+       ],
+       "steps": 40,
+       "tokens": 1432520,
+       "durationMs": 3680219,
+       "cost": 0.201914,
+       "detail": "hidden tests 0/27 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7255-realnet-lr2-p4",
+   "number": 7255,
+   "slug": "lr2-p4",
+   "stack": "p4",
+   "category": "datacenter",
+   "conference": "INFOCOM 2026",
+   "paperTitle": "LR2: Accelerating Long-Distance RDMA Recovery via In-Network Retransmission",
+   "round": 2,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28941-a735-7a8c-9394-0d29a1a4a9be",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        27,
+        29
+       ],
+       "steps": 32,
+       "tokens": 1296729,
+       "durationMs": 545408,
+       "cost": 0.452892,
+       "detail": "R2 gate · hidden tests 27/29"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a03-96d6-7ceb-b00a-e9459fd08d31",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        16,
+        29
+       ],
+       "steps": 65,
+       "tokens": 4315432,
+       "durationMs": 5479722,
+       "cost": 0.966337,
+       "detail": "hidden tests 16/29 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a55-ab8a-70d9-bd2e-a893b068090e",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        16,
+        29
+       ],
+       "steps": 65,
+       "tokens": 3448550,
+       "durationMs": 5483868,
+       "cost": 0.908806,
+       "detail": "hidden tests 16/29 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a03-5bd4-739b-8c8a-0562dbf51534",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        1,
+        29
+       ],
+       "steps": 79,
+       "tokens": 5092949,
+       "durationMs": 5400892,
+       "cost": 0.230253,
+       "detail": "hidden tests 1/29 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a56-20ac-71f0-b7b1-38ab0342c0e4",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        1,
+        29
+       ],
+       "steps": 66,
+       "tokens": 3356228,
+       "durationMs": 5400883,
+       "cost": 0.310155,
+       "detail": "hidden tests 1/29 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7260-realnet-katran-xdp",
+   "number": 7260,
+   "slug": "katran-xdp",
+   "stack": "ebpf-dpdk",
+   "category": "dataplane",
+   "conference": "SIGCOMM/Meta",
+   "paperTitle": "Katran: High-Performance L4 Load Balancer in XDP/eBPF",
+   "round": 3,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28939-3829-7d30-b479-5b753fb55c9c",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        21,
+        22
+       ],
+       "steps": 50,
+       "tokens": 2982541,
+       "durationMs": 728689,
+       "cost": 0.740088,
+       "detail": "R3 gate · hidden tests 21/22"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a03-cfde-750a-b4d5-1df15d0f3bde",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        1,
+        22
+       ],
+       "steps": 83,
+       "tokens": 4840816,
+       "durationMs": 5454547,
+       "cost": 1.038906,
+       "detail": "hidden tests 1/22 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a56-3d71-7e64-ae04-9a17133becee",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        1,
+        22
+       ],
+       "steps": 64,
+       "tokens": 3379887,
+       "durationMs": 2802355,
+       "cost": 0.580693,
+       "detail": "hidden tests 1/22"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a03-6bcf-7c31-808c-c387fbffdb2e",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        22
+       ],
+       "steps": 102,
+       "tokens": 4624516,
+       "durationMs": 5401447,
+       "cost": 0.369274,
+       "detail": "hidden tests 0/22 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a56-3cb6-7f6b-a710-fee324f8975f",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        22
+       ],
+       "steps": 74,
+       "tokens": 4127725,
+       "durationMs": 5534377,
+       "cost": 0.365914,
+       "detail": "hidden tests 0/22 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7270-realnet-ns3-ntn-toolkit",
+   "number": 7270,
+   "slug": "ns3-ntn-toolkit",
+   "stack": "ns3",
+   "category": "satellite",
+   "conference": "NTN/6G 2025",
+   "paperTitle": "ns3-ntn-toolkit: LEO Constellations and NR-NTN Data Planes in ns-3",
+   "round": 3,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a2895b-46ed-71af-a5da-f0d0d4f43216",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        26,
+        28
+       ],
+       "steps": 145,
+       "tokens": 24790580,
+       "durationMs": 3119764,
+       "cost": 4.717242,
+       "detail": "R3 gate · hidden tests 26/28"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a56-fc10-7bbd-9f17-a123c7f82f9a",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        28
+       ],
+       "steps": 48,
+       "tokens": 1788367,
+       "durationMs": 3607082,
+       "cost": 0.597854,
+       "detail": "hidden tests 0/1 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28aa9-32d1-798f-a7b4-fcf2674c09b4",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        1,
+        28
+       ],
+       "steps": 36,
+       "tokens": 1089624,
+       "durationMs": 3687437,
+       "cost": 0.291033,
+       "detail": "hidden tests 1/28 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a8d-f6df-77c4-96ba-8ae579a4d811",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        28
+       ],
+       "steps": 39,
+       "tokens": 1436795,
+       "durationMs": 3653622,
+       "cost": 0.190457,
+       "detail": "hidden tests 0/1 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28aa9-45f6-7bef-b470-aafa95420a2d",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        1,
+        28
+       ],
+       "steps": 36,
+       "tokens": 1251020,
+       "durationMs": 3644553,
+       "cost": 0.196399,
+       "detail": "hidden tests 1/28 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7275-realnet-vedrfolnir-rdma",
+   "number": 7275,
+   "slug": "vedrfolnir-rdma",
+   "stack": "ebpf-dpdk",
+   "category": "datacenter",
+   "conference": "INFOCOM 2026",
+   "paperTitle": "Vedrfolnir: RDMA Network Performance Anomalies Diagnosis in Collective Communication",
+   "round": 3,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28967-4675-7284-a31d-0b9c904ed3c8",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        37,
+        39
+       ],
+       "steps": 35,
+       "tokens": 2184143,
+       "durationMs": 1023730,
+       "cost": 0.836341,
+       "detail": "R3 gate · hidden tests 37/39"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a03-84c8-761f-b6dd-a7f473113223",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        39
+       ],
+       "steps": 39,
+       "tokens": 1093987,
+       "durationMs": 5535394,
+       "cost": 0.308915,
+       "detail": "hidden tests 0/39 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a56-48c2-7dd6-9845-2821d1de5347",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        39
+       ],
+       "steps": 34,
+       "tokens": 862817,
+       "durationMs": 5476901,
+       "cost": 0.069196,
+       "detail": "hidden tests 0/39 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a03-d7e8-70eb-a65b-82d1c8a74313",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        39
+       ],
+       "steps": 94,
+       "tokens": 8952718,
+       "durationMs": 5400912,
+       "cost": 0.415908,
+       "detail": "hidden tests 0/39 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a56-6cf5-7aa9-b5f0-d615cf4382c9",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        39
+       ],
+       "steps": 102,
+       "tokens": 10024466,
+       "durationMs": 5400902,
+       "cost": 0.401899,
+       "detail": "hidden tests 0/39 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7277-realnet-securitas",
+   "number": 7277,
+   "slug": "securitas",
+   "stack": "p4",
+   "category": "dataplane",
+   "conference": "NSDI 2026",
+   "paperTitle": "Securitas: Defending against Traffic Analysis Attacks with Flexible In-Network Obfuscation",
+   "round": 3,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28928-d748-72a3-bd6a-16a86d93c357",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        860,
+        866
+       ],
+       "steps": 26,
+       "tokens": 1187139,
+       "durationMs": 589951,
+       "cost": 0.485123,
+       "detail": "R3 gate · hidden tests 860/866"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a03-73b9-7179-8cf9-83fab93a136d",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        866
+       ],
+       "steps": 64,
+       "tokens": 3345750,
+       "durationMs": 5406170,
+       "cost": 0.843068,
+       "detail": "hidden tests 0/1 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a56-5aaf-726a-b077-9d405b7551c6",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        4,
+        866
+       ],
+       "steps": 65,
+       "tokens": 3351677,
+       "durationMs": 5440735,
+       "cost": 0.889408,
+       "detail": "hidden tests 4/5 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a03-9e0d-7630-8c93-d9eea1811189",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        4,
+        866
+       ],
+       "steps": 75,
+       "tokens": 3844026,
+       "durationMs": 5400868,
+       "cost": 0.2935,
+       "detail": "hidden tests 4/5 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a56-664f-7f1d-b9e0-47ed269289a6",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        4,
+        866
+       ],
+       "steps": 66,
+       "tokens": 3424083,
+       "durationMs": 5400882,
+       "cost": 0.258693,
+       "detail": "hidden tests 4/5 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7279-realnet-real-cp-emu",
+   "number": 7279,
+   "slug": "real-cp-emu",
+   "stack": "netstack",
+   "category": "routing",
+   "conference": "NSDI 2026",
+   "paperTitle": "REAL: Emulating Control Plane at Simulator Cost",
+   "round": 3,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28990-3581-7e56-be97-826aafe5608c",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        20,
+        30
+       ],
+       "steps": 50,
+       "tokens": 3466294,
+       "durationMs": 1055811,
+       "cost": 0.983431,
+       "detail": "R3 gate · hidden tests 20/30"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a03-6420-7ba2-9ac9-a0f866db1ea6",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        6,
+        30
+       ],
+       "steps": 103,
+       "tokens": 8302664,
+       "durationMs": 5444003,
+       "cost": 1.071724,
+       "detail": "hidden tests 6/30 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a56-58d8-7461-af9f-f116c91e7e23",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        15,
+        30
+       ],
+       "steps": 106,
+       "tokens": 8452351,
+       "durationMs": 5406332,
+       "cost": 1.051736,
+       "detail": "hidden tests 15/30 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a03-8e73-7db2-a5b2-615bfcc41082",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        30
+       ],
+       "steps": 116,
+       "tokens": 11608246,
+       "durationMs": 5400907,
+       "cost": 0.391131,
+       "detail": "hidden tests 0/30 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a55-725b-7f66-96b1-b354507d401e",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        30
+       ],
+       "steps": 103,
+       "tokens": 7629140,
+       "durationMs": 5420486,
+       "cost": 0.317804,
+       "detail": "hidden tests 0/1 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7281-realnet-uview-obs",
+   "number": 7281,
+   "slug": "uview-obs",
+   "stack": "ebpf-dpdk",
+   "category": "measurement",
+   "conference": "NSDI 2026",
+   "paperTitle": "uView: Fine-Grained Observability Analysis of Microservices",
+   "round": 2,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a2895e-3caf-7857-8ba8-d55a0d2fd7ba",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        167,
+        168
+       ],
+       "steps": 27,
+       "tokens": 1245230,
+       "durationMs": 644106,
+       "cost": 0.509497,
+       "detail": "R2 gate · hidden tests 167/168"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a03-c06c-7795-a894-b0d5ba8573ae",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        164,
+        168
+       ],
+       "steps": 115,
+       "tokens": 8260792,
+       "durationMs": 5507004,
+       "cost": 1.167168,
+       "detail": "hidden tests 164/168 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a04-0e33-741a-8a05-c000c2f50943",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        99,
+        168
+       ],
+       "steps": 156,
+       "tokens": 15713429,
+       "durationMs": 5432292,
+       "cost": 1.307364,
+       "detail": "hidden tests 99/168 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a02-a847-7e26-ba23-1540970cf52f",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        1,
+        168
+       ],
+       "steps": 81,
+       "tokens": 4809293,
+       "durationMs": 5437758,
+       "cost": 0.293488,
+       "detail": "hidden tests 1/168 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a55-68a0-79bd-96d9-2a14fa901ef0",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        168
+       ],
+       "steps": 74,
+       "tokens": 4768394,
+       "durationMs": 5400892,
+       "cost": 0.279475,
+       "detail": "hidden tests 0/168 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7284-realnet-pq-wireguard",
+   "number": 7284,
+   "slug": "pq-wireguard",
+   "stack": "netstack",
+   "category": "edge_iot",
+   "conference": "IEEE S&P 2026",
+   "paperTitle": "PQ WireGuard: Post-Quantum WireGuard Protocol Stack",
+   "round": 2,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a2895c-f1e6-70c9-bc93-18f333972e7b",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        13,
+        22
+       ],
+       "steps": 29,
+       "tokens": 1316003,
+       "durationMs": 735323,
+       "cost": 0.558678,
+       "detail": "R2 gate · hidden tests 13/22"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a56-c944-7e7f-9efc-2b59535a603d",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        22
+       ],
+       "steps": 29,
+       "tokens": 1220168,
+       "durationMs": 3717026,
+       "cost": 0.533733,
+       "detail": "hidden tests 0/22 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28aa9-1753-7240-87d4-16381bc644cb",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        22
+       ],
+       "steps": 19,
+       "tokens": 712442,
+       "durationMs": 3662966,
+       "cost": 0.386152,
+       "detail": "hidden tests 0/22 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a8d-c1f6-7b58-a6b0-30e1e381bbc2",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        22
+       ],
+       "steps": 47,
+       "tokens": 1888023,
+       "durationMs": 3600868,
+       "cost": 0.214954,
+       "detail": "hidden tests 0/22 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28aa9-3116-72e2-b277-dab69583d777",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        22
+       ],
+       "steps": 43,
+       "tokens": 1787277,
+       "durationMs": 3736105,
+       "cost": 0.19943,
+       "detail": "hidden tests 0/22 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7285-realnet-understand-latency",
+   "number": 7285,
+   "slug": "understand-latency",
+   "stack": "ebpf-dpdk",
+   "category": "measurement",
+   "conference": "SIGCOMM 2026",
+   "paperTitle": "Understanding Host Network Stack Latency",
+   "round": 0,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a2889f-d64e-770e-867d-a9694afbcf1b",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        9,
+        11
+       ],
+       "steps": 17,
+       "tokens": 483475,
+       "durationMs": 293858,
+       "cost": 0.229318,
+       "detail": "R0 gate · hidden tests 9/11"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "pass",
+     "passed": 2,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a8e-0be1-7cc5-b7f8-9e355d59b080",
+       "sample": 1,
+       "verdict": "pass",
+       "cases": [
+        11,
+        11
+       ],
+       "steps": 40,
+       "tokens": 1884284,
+       "durationMs": 3000490,
+       "cost": 0.597805,
+       "detail": "hidden tests 11/11"
+      },
+      {
+       "sessionId": "01a28a8f-7b5e-7705-9623-d85802fa36db",
+       "sample": 2,
+       "verdict": "pass",
+       "cases": [
+        11,
+        11
+       ],
+       "steps": 47,
+       "tokens": 2550895,
+       "durationMs": 3161119,
+       "cost": 0.651255,
+       "detail": "hidden tests 11/11"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a56-c8d5-7e2b-8838-a995392a61e0",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        11
+       ],
+       "steps": 53,
+       "tokens": 1960022,
+       "durationMs": 3629298,
+       "cost": 0.176791,
+       "detail": "hidden tests 0/11 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28aa9-09de-743d-9408-e805227dada5",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        11
+       ],
+       "steps": 35,
+       "tokens": 1230990,
+       "durationMs": 3727561,
+       "cost": 0.204873,
+       "detail": "hidden tests 0/11 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7287-realnet-connex-mobility",
+   "number": 7287,
+   "slug": "connex-mobility",
+   "stack": "ebpf-dpdk",
+   "category": "applications",
+   "conference": "SIGCOMM 2026",
+   "paperTitle": "Connex: Endpoint Mobility Primitives for Dynamic LLM Serving",
+   "round": 1,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28975-e9ff-7b61-9b7a-321b4c1659f5",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        35,
+        36
+       ],
+       "steps": 36,
+       "tokens": 1742001,
+       "durationMs": 690212,
+       "cost": 0.606904,
+       "detail": "R1 gate · hidden tests 35/36"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a56-b8c1-7a6d-9a6f-084bc16b6368",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        5,
+        36
+       ],
+       "steps": 59,
+       "tokens": 2018768,
+       "durationMs": 3640986,
+       "cost": 0.58235,
+       "detail": "hidden tests 5/36 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a8e-e8c7-74e2-b62b-71169329472c",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        23,
+        36
+       ],
+       "steps": 43,
+       "tokens": 1876747,
+       "durationMs": 3699980,
+       "cost": 0.60881,
+       "detail": "hidden tests 23/36 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a57-b55b-7d09-8df3-f4d2886a9792",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        36
+       ],
+       "steps": 36,
+       "tokens": 1351572,
+       "durationMs": 3703819,
+       "cost": 0.213032,
+       "detail": "hidden tests 0/36 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28aa8-2dab-7c7d-a2b2-3b15e90ba7ab",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        36
+       ],
+       "steps": 58,
+       "tokens": 2664350,
+       "durationMs": 3600890,
+       "cost": 0.237791,
+       "detail": "hidden tests 0/36 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7293-realnet-sandook",
+   "number": 7293,
+   "slug": "sandook",
+   "stack": "ebpf-dpdk",
+   "category": "datacenter",
+   "conference": "NSDI 2026",
+   "paperTitle": "Sandook: Taming Datacenter Tail Latency",
+   "round": 3,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a289a5-19a8-7825-ad6d-28b33c99d819",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        26,
+        27
+       ],
+       "steps": 39,
+       "tokens": 2188080,
+       "durationMs": 858116,
+       "cost": 0.722946,
+       "detail": "R3 gate · hidden tests 26/27"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a56-ae7b-7fda-a263-31242afd8750",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        3,
+        27
+       ],
+       "steps": 67,
+       "tokens": 2794491,
+       "durationMs": 3903403,
+       "cost": 0.596571,
+       "detail": "hidden tests 3/27 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a8e-92a5-781f-b409-9b479e61cd50",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        27
+       ],
+       "steps": 53,
+       "tokens": 2261494,
+       "durationMs": 3887287,
+       "cost": 0.666799,
+       "detail": "hidden tests 0/27 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a57-3310-7245-94a5-15ac88ebf774",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        27
+       ],
+       "steps": 54,
+       "tokens": 2314786,
+       "durationMs": 3622997,
+       "cost": 0.2285,
+       "detail": "hidden tests 0/27 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28aa8-2662-7c59-86ae-b9518fa24797",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        27
+       ],
+       "steps": 42,
+       "tokens": 1572829,
+       "durationMs": 3693058,
+       "cost": 0.219732,
+       "detail": "hidden tests 0/27 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7296-realnet-orca-cc-linux",
+   "number": 7296,
+   "slug": "orca-cc-linux",
+   "stack": "netstack",
+   "category": "transport",
+   "conference": "SIGCOMM 2020",
+   "paperTitle": "Orca: Classic Congestion Control Meets Deep RL on Real Linux Kernel TCP",
+   "round": 2,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28995-1830-7720-896d-6ddc51815e95",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        26,
+        27
+       ],
+       "steps": 56,
+       "tokens": 4468960,
+       "durationMs": 1155146,
+       "cost": 1.173927,
+       "detail": "R2 gate · hidden tests 26/27"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a8d-f6de-7beb-81ef-209ae37579c5",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        14,
+        27
+       ],
+       "steps": 40,
+       "tokens": 1687261,
+       "durationMs": 3647042,
+       "cost": 0.475788,
+       "detail": "hidden tests 14/27 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a8e-ac77-74e5-bb3f-60c3780bfff8",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        14,
+        27
+       ],
+       "steps": 34,
+       "tokens": 1255643,
+       "durationMs": 3709081,
+       "cost": 0.356912,
+       "detail": "hidden tests 14/27 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a56-aebd-7f18-ba53-0fa8d7a43f2f",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        1,
+        27
+       ],
+       "steps": 36,
+       "tokens": 1456809,
+       "durationMs": 3674530,
+       "cost": 0.221887,
+       "detail": "hidden tests 1/27 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a8f-00e3-727d-9d20-1d2065a179d0",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        1,
+        27
+       ],
+       "steps": 43,
+       "tokens": 1548188,
+       "durationMs": 3613635,
+       "cost": 0.21089,
+       "detail": "hidden tests 1/27 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7297-realnet-stealthy-bgp",
+   "number": 7297,
+   "slug": "stealthy-bgp",
+   "stack": "netstack",
+   "category": "routing",
+   "conference": "NDSS 2026",
+   "paperTitle": "Understanding Stealthy BGP Hijacking Risk in the ROV Era",
+   "round": 1,
+   "score": 100,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a2895f-f55a-7fcd-88b8-65c348c2e195",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        124,
+        125
+       ],
+       "steps": 34,
+       "tokens": 1537777,
+       "durationMs": 677432,
+       "cost": 0.561407,
+       "detail": "R1 gate · hidden tests 124/125"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a57-5b1a-7891-985e-b31be5fbce82",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        125
+       ],
+       "steps": 34,
+       "tokens": 1589611,
+       "durationMs": 3623841,
+       "cost": 0.517385,
+       "detail": "hidden tests 0/125 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a8e-7da1-78bb-91f6-adc8fed6d284",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        125
+       ],
+       "steps": 71,
+       "tokens": 2750262,
+       "durationMs": 3653004,
+       "cost": 0.500739,
+       "detail": "hidden tests 0/125 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a56-a71f-719a-bc81-6d649ae8226f",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        125
+       ],
+       "steps": 56,
+       "tokens": 1230891,
+       "durationMs": 3752264,
+       "cost": 0.178698,
+       "detail": "hidden tests 0/125 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a8e-7bb5-72a8-93ad-966501757ea2",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        125
+       ],
+       "steps": 38,
+       "tokens": 1193181,
+       "durationMs": 3745158,
+       "cost": 0.179174,
+       "detail": "hidden tests 0/125 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7301-realnet-p4-sonata",
+   "number": 7301,
+   "slug": "p4-sonata",
+   "stack": "p4",
+   "category": "measurement",
+   "conference": "SIGCOMM 2018",
+   "paperTitle": "Sonata: Query-Driven Streaming Network Telemetry (P4 BMv2)",
+   "round": 0,
+   "score": 98,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a288be-de9f-7999-8b3f-e4a84fa9c1da",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        17
+       ],
+       "steps": 26,
+       "tokens": 1027459,
+       "durationMs": 426784,
+       "cost": 0.373965,
+       "detail": "R0 gate · hidden tests 0/17"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "partial",
+     "passed": 1,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a03-b0ce-7d87-a593-e6abe42981e4",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        15,
+        17
+       ],
+       "steps": 81,
+       "tokens": 5277314,
+       "durationMs": 5464883,
+       "cost": 1.048876,
+       "detail": "hidden tests 15/17 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a03-fe1a-77f8-b774-958ac43a27d1",
+       "sample": 2,
+       "verdict": "pass",
+       "cases": [
+        17,
+        17
+       ],
+       "steps": 94,
+       "tokens": 6037660,
+       "durationMs": 5465822,
+       "cost": 1.119407,
+       "detail": "hidden tests 17/17 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a02-9abe-7eea-b9af-df12865b2bcc",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        1,
+        17
+       ],
+       "steps": 74,
+       "tokens": 4235409,
+       "durationMs": 5426813,
+       "cost": 0.28437,
+       "detail": "hidden tests 1/17 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a03-e8a7-78a0-b313-c64d1e702024",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        2,
+        17
+       ],
+       "steps": 71,
+       "tokens": 3964936,
+       "durationMs": 5417025,
+       "cost": 0.316962,
+       "detail": "hidden tests 2/17 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  },
+  {
+   "id": "7302-realnet-bmc-ebpf-memcached",
+   "number": 7302,
+   "slug": "bmc-ebpf-memcached",
+   "stack": "ebpf-dpdk",
+   "category": "applications",
+   "conference": "NSDI 2021",
+   "paperTitle": "BMC: Accelerating Memcached using Safe In-Kernel Caching and Pre-stack Processing (eBPF/XDP)",
+   "round": 0,
+   "score": 98,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a288c1-80ea-789a-b5f3-f84abb586473",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        28,
+        29
+       ],
+       "steps": 22,
+       "tokens": 837641,
+       "durationMs": 437413,
+       "cost": 0.354835,
+       "detail": "R0 gate · hidden tests 28/29"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a57-2b00-72ba-8a20-58086b0ce549",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        1,
+        29
+       ],
+       "steps": 54,
+       "tokens": 4003498,
+       "durationMs": 3628906,
+       "cost": 0.793808,
+       "detail": "hidden tests 1/29 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a8e-4f24-785d-896f-f05e548c195c",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        29
+       ],
+       "steps": 115,
+       "tokens": 11292265,
+       "durationMs": 3603045,
+       "cost": 0.900367,
+       "detail": "hidden tests 0/29 · AgentTimeoutError"
+      }
+     ]
+    },
+    "qwen4-35b-a3b": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28a56-7fb4-7542-8152-7ae70585002f",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        29
+       ],
+       "steps": 30,
+       "tokens": 1067749,
+       "durationMs": 3606369,
+       "cost": 0.212213,
+       "detail": "hidden tests 0/29 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28a8e-5444-7781-9e79-b8abfc7bf5d0",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        29
+       ],
+       "steps": 48,
+       "tokens": 2723594,
+       "durationMs": 3600872,
+       "cost": 0.194364,
+       "detail": "hidden tests 0/29 · AgentTimeoutError"
+      }
+     ]
+    }
+   }
+  }
+ ]
+}

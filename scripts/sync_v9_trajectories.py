@@ -17,10 +17,12 @@ EVAL_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-eval-v9-20261212")
 AGY40_EVAL_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-eval-v9-agy40-20261214")
 EVO_EVAL_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-eval-v9-qwen-evo-20261214")
 DS1214_EVAL_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-eval-v9-ds1214-20261217")
+V10_EVAL_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-eval-v10-realnet-20261219")
 PROJECT = "netbench-v9"
 AGY40_PROJECT = "netbench-v9-agy40"
 FINAL40_EVO_PROJECT = "netbench-v9-final40-evo"
 DS1214_PROJECT = "netbench-v9-ds1214"
+V10_PROJECT = "netbench-v10-realnet"
 BREAKTHROUGH_PROJECT = "netbench-v9-breakthroughs"
 V8_KEPT_PREFIXES = ("635-", "790-", "796-", "798-", "802-", "807-", "811-", "812-")
 
@@ -490,6 +492,61 @@ def export_ds1214_project(tasks_brief: dict[str, str]) -> tuple[dict[str, dict],
     return mswea_entries, extra_briefs
 
 
+def export_v10_realnet_project() -> tuple[dict[str, dict], dict[str, str]]:
+    """Ingest all pre-exported NetBench v10 Real-Systems sessions (sol62m + ds1214 avg@2 + qwen4-35b-a3b avg@2)
+    into netbench-v10-realnet."""
+    exporter = V10_EVAL_ROOT / "export_pika_v10.py"
+    if exporter.is_file():
+        subprocess.run([sys.executable, str(exporter)], check=True)
+    out_dir = V10_EVAL_ROOT / "pi-export" / V10_PROJECT
+    sdir = out_dir / "sessions"
+    meta_cache_path = out_dir / "sessions_meta.json"
+    if not (sdir.is_dir() and meta_cache_path.is_file()):
+        return {}, {}
+
+    raw_meta = json.loads(meta_cache_path.read_text(encoding="utf-8"))
+    jsonl_files = sorted(sdir.glob("*.jsonl"))
+    if not jsonl_files:
+        return {}, {}
+
+    subprocess.run([
+        sys.executable,
+        str(REPO / "scripts" / "pika_ingest.py"),
+        "--server", "http://127.0.0.1:7171",
+        "--token-file", "/data/shared/benchmarks/pika-data-dgx/ingest.token",
+        "--project", V10_PROJECT,
+        "--publish",
+        *[str(f) for f in jsonl_files],
+    ], check=True)
+
+    mswea_entries = {
+        sid: {
+            "project": V10_PROJECT,
+            "task": info["task"],
+            "model": info["model"],
+            "harness": info.get("harness") or "harbor-terminus-2",
+            "verdict": info["verdict"],
+            "detail": info.get("detail") or "",
+            "sample": info.get("sample", 1),
+            "steps": info.get("steps"),
+            "failedRequests": info.get("failedRequests", 0),
+            "toolCalls": info.get("toolCalls"),
+            "tokens": info.get("tokens"),
+            "cost": info.get("cost"),
+            "durationMs": info.get("durationMs"),
+        }
+        for sid, info in raw_meta.items()
+    }
+    v10_briefs: dict[str, str] = {}
+    v10_cat_p = REPO / "netbench-site" / "netbench-v10-tasks.json"
+    if v10_cat_p.is_file():
+        v10_cat = json.loads(v10_cat_p.read_text(encoding="utf-8"))
+        for t in v10_cat.get("tasks", []):
+            v10_briefs[t["id"]] = f"[{t.get('stack', '')}] {t.get('title', '')} ({t.get('conference', '')})"
+    print(f"Exported & ingested {len(mswea_entries)} NetBench v10 Real-Systems sessions into {V10_PROJECT}")
+    return mswea_entries, v10_briefs
+
+
 def find_sol62m_trial(tid: str, rnd: int) -> pathlib.Path | None:
     hdir = V9_ROOT / "harbor-jobs"
     stem = tid[:28]
@@ -565,6 +622,31 @@ def find_bailian_trials(finalized_ids: set[str]) -> list[tuple[str, pathlib.Path
 
 
 def main() -> None:
+    v10_only = "--v10-only" in sys.argv[1:]
+    if v10_only:
+        subprocess.run(["bash", str(REPO / "scripts" / "pika_serve.sh")], check=True)
+        subprocess.run([sys.executable, str(REPO / "scripts" / "netbench_v10_export.py")], check=True)
+        v10_sessions, v10_briefs = export_v10_realnet_project()
+        mswea_path = REPO / "mswea-projects.json"
+        mswea = json.loads(mswea_path.read_text(encoding="utf-8")) if mswea_path.is_file() else {"projects": [], "sessions": {}, "tasks": {}}
+        projs = list(mswea.get("projects") or [])
+        if v10_sessions and V10_PROJECT not in projs:
+            projs.append(V10_PROJECT)
+        mswea["projects"] = projs
+        sessions = {
+            sid: info for sid, info in (mswea.get("sessions") or {}).items()
+            if info.get("project") != V10_PROJECT
+        }
+        sessions.update(v10_sessions)
+        mswea["sessions"] = sessions
+        tasks_map = dict(mswea.get("tasks") or {})
+        tasks_map.update(v10_briefs)
+        mswea["tasks"] = tasks_map
+        mswea_path.write_text(json.dumps(mswea, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
+        print(f"Updated {len(v10_sessions)} {V10_PROJECT} sessions in {mswea_path} (total sessions={len(sessions)})")
+        subprocess.run([sys.executable, str(REPO / "scripts" / "netbench_v10_export.py")], check=True)
+        return
+
     fin_path = V9_ROOT / "V9-FINALIZED.jsonl"
     by_tid = {}
     for line in fin_path.read_text(encoding="utf-8").splitlines():
@@ -647,7 +729,11 @@ def main() -> None:
     # Also export & ingest 132 Full-Pika deepseek-v4.1-flash-1214 avg@2 trajectories into netbench-v9-ds1214
     ds1214_sessions, ds1214_briefs = export_ds1214_project(tasks_brief)
 
-    # Merge project_meta.json + agy40 + final40-evo + ds1214 + breakthrough sessions cleanly into mswea-projects.json
+    # Also export & ingest NetBench v10 Real-Systems (19 tasks: sol62m + ds1214 avg@2 + qwen4-35b-a3b avg@2)
+    subprocess.run([sys.executable, str(REPO / "scripts" / "netbench_v10_export.py")], check=True)
+    v10_sessions, v10_briefs = export_v10_realnet_project()
+
+    # Merge project_meta.json + agy40 + final40-evo + ds1214 + v10 + breakthrough sessions cleanly into mswea-projects.json
     meta = json.loads((out_dir / "project_meta.json").read_text(encoding="utf-8"))
     mswea_path = REPO / "mswea-projects.json"
     mswea = json.loads(mswea_path.read_text(encoding="utf-8")) if mswea_path.is_file() else {"projects": [], "sessions": {}, "tasks": {}}
@@ -655,6 +741,8 @@ def main() -> None:
     projs = list(mswea.get("projects") or [])
     if PROJECT not in projs:
         projs.append(PROJECT)
+    if v10_sessions and V10_PROJECT not in projs:
+        projs.append(V10_PROJECT)
     if ds1214_sessions and DS1214_PROJECT not in projs:
         projs.append(DS1214_PROJECT)
     if evo_sessions and FINAL40_EVO_PROJECT not in projs:
@@ -666,11 +754,11 @@ def main() -> None:
     mswea["projects"] = projs
 
     sessions = dict(mswea.get("sessions") or {})
-    # Remove any superseded sessions previously belonging to managed v9 projects before inserting fresh sets
+    # Remove any superseded sessions previously belonging to managed v9/v10 projects before inserting fresh sets
     sessions = {
         sid: info
         for sid, info in sessions.items()
-        if info.get("project") not in (PROJECT, DS1214_PROJECT, FINAL40_EVO_PROJECT, AGY40_PROJECT, BREAKTHROUGH_PROJECT)
+        if info.get("project") not in (PROJECT, V10_PROJECT, DS1214_PROJECT, FINAL40_EVO_PROJECT, AGY40_PROJECT, BREAKTHROUGH_PROJECT)
     }
     for sid, info in (meta.get("sessions") or {}).items():
         sessions[sid] = {
@@ -687,6 +775,8 @@ def main() -> None:
             "cost": info.get("cost"),
             "durationMs": info.get("durationMs"),
         }
+    for sid, info in v10_sessions.items():
+        sessions[sid] = info
     for sid, info in ds1214_sessions.items():
         sessions[sid] = info
     for sid, info in evo_sessions.items():
@@ -702,15 +792,20 @@ def main() -> None:
     tasks_map.update(evo_briefs)
     tasks_map.update(ds1214_briefs)
     tasks_map.update(tasks_brief)
+    tasks_map.update(v10_briefs)
     mswea["tasks"] = tasks_map
 
     mswea_path.write_text(json.dumps(mswea, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
     print(
-        f"Merged {len(meta.get('sessions') or {})} {PROJECT} + {len(ds1214_sessions)} {DS1214_PROJECT} "
+        f"Merged {len(meta.get('sessions') or {})} {PROJECT} + {len(v10_sessions)} {V10_PROJECT} "
+        f"+ {len(ds1214_sessions)} {DS1214_PROJECT} "
         f"+ {len(evo_sessions)} {FINAL40_EVO_PROJECT} "
         f"+ {len(agy40_sessions)} {AGY40_PROJECT} + {len(bt_sessions)} {BREAKTHROUGH_PROJECT} "
         f"sessions into {mswea_path} (total sessions={len(sessions)})"
     )
+
+    # Refresh benchmark-v10.json with live merged session IDs
+    subprocess.run([sys.executable, str(REPO / "scripts" / "netbench_v10_export.py")], check=True)
 
     # Export NetBench Evolution Explorer catalog + 40 multi-version task JSONs with live session IDs
     subprocess.run([sys.executable, str(REPO / "scripts" / "netbench_evolution_export.py")], check=True)

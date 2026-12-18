@@ -15,7 +15,7 @@ import { cx, EmptyState, Page, PageTitle, Pill } from "../components/ui";
 import { readBasePath, withBase } from "../lib/base";
 import { useMsweaData } from "../lib/mswea";
 import { useEvolutionCatalog } from "./EvolutionExplorer";
-import { FinalTaskCatalog, FinalTaskDetail, V9TaskCatalog } from "./FinalNetbenchTasks";
+import { FinalTaskCatalog, FinalTaskDetail, V9TaskCatalog, V10TaskCatalog } from "./FinalNetbenchTasks";
 
 interface TaskFile {
 	path: string;
@@ -98,6 +98,7 @@ export function NetbenchTasksPage() {
 	const [params] = useSearchParams();
 	const collection = params.get("collection");
 	if (collection === "archive") return <EarlierTasksPage />;
+	if (collection === "v10") return <V10TaskCatalog />;
 	if (collection === "v9") return <V9TaskCatalog />;
 	return <FinalTaskCatalog />;
 }
@@ -317,17 +318,21 @@ function TaskTrajectories({ taskId }: { taskId: string }) {
 	);
 }
 
-function TaskDetails({ task, category, collection }: { task: NetbenchTask; category?: string; collection?: "final" | "v9" }) {
+function TaskDetails({ task, category, collection }: { task: NetbenchTask; category?: string; collection?: "final" | "v9" | "v10" }) {
 	const [params, setParams] = useSearchParams();
 	const evoCatalog = useEvolutionCatalog();
 	const evoTask = evoCatalog.data?.tasks.find((entry) => entry.id === task.id);
 	const tab = TABS.some((item) => item.id === params.get("tab")) ? params.get("tab") as Tab : "readme";
-	const backTo = collection === "v9"
-		? (category ? `/tasks?collection=v9&category=${category}` : "/tasks?collection=v9")
-		: (category ? `/tasks?category=${category}` : "/tasks?collection=archive");
-	const backLabel = collection === "v9"
-		? `NetBench v9 · ${task.category}`
-		: (category ? task.category : "Earlier task catalog");
+	const backTo = collection === "v10"
+		? (category ? `/tasks?collection=v10&category=${category}` : "/tasks?collection=v10")
+		: collection === "v9"
+			? (category ? `/tasks?collection=v9&category=${category}` : "/tasks?collection=v9")
+			: (category ? `/tasks?category=${category}` : "/tasks?collection=archive");
+	const backLabel = collection === "v10"
+		? `NetBench v10 Real-Systems · ${task.category}`
+		: collection === "v9"
+			? `NetBench v9 · ${task.category}`
+			: (category ? task.category : "Earlier task catalog");
 	return (
 		<Page className="pb-16">
 			<div className="text-[13px] text-muted">
