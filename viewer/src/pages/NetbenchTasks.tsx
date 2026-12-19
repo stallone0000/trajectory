@@ -14,7 +14,7 @@ import { Icon } from "../components/icons";
 import { cx, EmptyState, Page, PageTitle, Pill } from "../components/ui";
 import { readBasePath, withBase } from "../lib/base";
 import { useMsweaData } from "../lib/mswea";
-import { useEvolutionCatalog } from "./EvolutionExplorer";
+import { useEvolutionCatalog, useV10EvolutionCatalog } from "./EvolutionExplorer";
 import { FinalTaskCatalog, FinalTaskDetail, V9TaskCatalog, V10TaskCatalog } from "./FinalNetbenchTasks";
 
 interface TaskFile {
@@ -321,7 +321,12 @@ function TaskTrajectories({ taskId }: { taskId: string }) {
 function TaskDetails({ task, category, collection }: { task: NetbenchTask; category?: string; collection?: "final" | "v9" | "v10" }) {
 	const [params, setParams] = useSearchParams();
 	const evoCatalog = useEvolutionCatalog();
-	const evoTask = evoCatalog.data?.tasks.find((entry) => entry.id === task.id);
+	const v10EvoCatalog = useV10EvolutionCatalog();
+	const evoTask =
+		(collection === "v10"
+			? v10EvoCatalog.data?.tasks.find((entry) => entry.id === task.id)
+			: evoCatalog.data?.tasks.find((entry) => entry.id === task.id)) ??
+		v10EvoCatalog.data?.tasks.find((entry) => entry.id === task.id);
 	const tab = TABS.some((item) => item.id === params.get("tab")) ? params.get("tab") as Tab : "readme";
 	const backTo = collection === "v10"
 		? (category ? `/tasks?collection=v10&category=${category}` : "/tasks?collection=v10")
@@ -353,9 +358,11 @@ function TaskDetails({ task, category, collection }: { task: NetbenchTask; categ
 						<span className="font-semibold text-ink">
 							{evoTask.evolved
 								? `Evolution history available: ${evoTask.versions.length} versions (R0 → R${evoTask.finalRound})`
-								: "Part of the Finalized 40 Evolution Explorer (1-shot R0)"}
+								: evoTask.sourcePool === "v10-realnet"
+									? "Part of the NetBench v10 Evolution Explorer (1-shot R0)"
+									: "Part of the Finalized 40 Evolution Explorer (1-shot R0)"}
 						</span>
-						<span className="ml-2 text-muted">Compare public specs/diffs and all 3 models&apos; trajectories side-by-side.</span>
+						<span className="ml-2 text-muted">Compare public specs/diffs and model trajectories side-by-side.</span>
 					</div>
 					<Link
 						to={`/evolution/${encodeURIComponent(evoTask.id)}`}

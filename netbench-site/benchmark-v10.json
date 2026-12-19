@@ -1,7 +1,7 @@
 {
- "name": "NetBench v10 Real-Systems (19 Tasks)",
+ "name": "NetBench v10 Real-Systems (55 Tasks)",
  "project": "netbench-v10-realnet",
- "generatedUtc": "2026-12-18T21:07:26+00:00",
+ "generatedUtc": "2026-12-19T14:54:59+00:00",
  "stacks": [
   {
    "id": "ebpf-dpdk",
@@ -68,39 +68,39 @@
    "label": "gpt-6.2-sol (medium)",
    "protocol": "avg@1 gate",
    "provider": "OpenAI / Codex",
-   "trialsTotal": 19,
+   "trialsTotal": 55,
    "trialsPassed": 0,
    "avgRate": 0.0,
-   "tasksEvaluated": 19,
+   "tasksEvaluated": 55,
    "tasksPassed": 0,
    "passAtK": 0.0,
-   "meanSubcheckRate": 0.8403,
-   "avgSteps": 41.7,
-   "avgTokens": 3222771.0,
-   "avgDurationMs": 833786.0,
-   "totalCost": 16.1503,
+   "meanSubcheckRate": 0.7961,
+   "avgSteps": 42.6,
+   "avgTokens": 2714654.0,
+   "avgDurationMs": 797691.0,
+   "totalCost": 41.8977,
    "byStack": {
-    "ns3": {
-     "tasks": 3,
-     "trials": 3,
-     "passed": 0,
-     "tasksPassed": 0
-    },
     "p4": {
-     "tasks": 4,
-     "trials": 4,
+     "tasks": 12,
+     "trials": 12,
      "passed": 0,
      "tasksPassed": 0
     },
     "netstack": {
-     "tasks": 5,
-     "trials": 5,
+     "tasks": 19,
+     "trials": 19,
+     "passed": 0,
+     "tasksPassed": 0
+    },
+    "ns3": {
+     "tasks": 12,
+     "trials": 12,
      "passed": 0,
      "tasksPassed": 0
     },
     "ebpf-dpdk": {
-     "tasks": 7,
-     "trials": 7,
+     "tasks": 12,
+     "trials": 12,
      "passed": 0,
      "tasksPassed": 0
     }
@@ -123,26 +123,26 @@
    "avgDurationMs": 4431575.0,
    "totalCost": 27.9298,
    "byStack": {
-    "ns3": {
-     "tasks": 3,
-     "trials": 6,
-     "passed": 0,
-     "tasksPassed": 0
-    },
     "p4": {
-     "tasks": 4,
+     "tasks": 12,
      "trials": 8,
      "passed": 1,
      "tasksPassed": 1
     },
     "netstack": {
-     "tasks": 5,
+     "tasks": 19,
      "trials": 10,
      "passed": 0,
      "tasksPassed": 0
     },
+    "ns3": {
+     "tasks": 12,
+     "trials": 6,
+     "passed": 0,
+     "tasksPassed": 0
+    },
     "ebpf-dpdk": {
-     "tasks": 7,
+     "tasks": 12,
      "trials": 14,
      "passed": 2,
      "tasksPassed": 1
@@ -166,26 +166,26 @@
    "avgDurationMs": 4505978.0,
    "totalCost": 9.9835,
    "byStack": {
-    "ns3": {
-     "tasks": 3,
-     "trials": 6,
-     "passed": 0,
-     "tasksPassed": 0
-    },
     "p4": {
-     "tasks": 4,
+     "tasks": 12,
      "trials": 8,
      "passed": 0,
      "tasksPassed": 0
     },
     "netstack": {
-     "tasks": 5,
+     "tasks": 19,
      "trials": 10,
      "passed": 0,
      "tasksPassed": 0
     },
+    "ns3": {
+     "tasks": 12,
+     "trials": 6,
+     "passed": 0,
+     "tasksPassed": 0
+    },
     "ebpf-dpdk": {
-     "tasks": 7,
+     "tasks": 12,
      "trials": 14,
      "passed": 0,
      "tasksPassed": 0
@@ -194,6 +194,147 @@
   }
  ],
  "tasks": [
+  {
+   "id": "7243-realnet-omnipath-ping",
+   "number": 7243,
+   "slug": "omnipath-ping",
+   "stack": "p4",
+   "category": "measurement",
+   "conference": "SIGCOMM 2026",
+   "paperTitle": "OmniPath Ping: Active Network Measurement in the Era of Packet Spraying",
+   "round": 4,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28ddf-79c9-7a6a-a9ce-9396ca96f09a",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        32,
+        35
+       ],
+       "steps": 72,
+       "tokens": 5148839,
+       "durationMs": 1029525,
+       "cost": 1.124429,
+       "detail": "R4 gate · hidden tests 32/35"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7247-realnet-morp4",
+   "number": 7247,
+   "slug": "morp4",
+   "stack": "p4",
+   "category": "measurement",
+   "conference": "NSDI 2026",
+   "paperTitle": "MORP4: A Dynamic Network Telescope",
+   "round": 2,
+   "score": 98,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e16-4e2c-7690-91f0-4e812e9d37de",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        615,
+        643
+       ],
+       "steps": 50,
+       "tokens": 3394977,
+       "durationMs": 977133,
+       "cost": 0.940762,
+       "detail": "R2 gate · hidden tests 615/643"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7249-realnet-batfish-explain",
+   "number": 7249,
+   "slug": "batfish-explain",
+   "stack": "netstack",
+   "category": "routing",
+   "conference": "SIGCOMM 2026",
+   "paperTitle": "Explainable Network Verification via Localized Subspecifications",
+   "round": 4,
+   "score": 100,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28dfd-3608-7eb9-b976-7963f45127ec",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        624,
+        626
+       ],
+       "steps": 37,
+       "tokens": 2173198,
+       "durationMs": 915284,
+       "cost": 0.771845,
+       "detail": "R4 gate · hidden tests 624/626"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
   {
    "id": "7250-realnet-conweave-official",
    "number": 7250,
@@ -204,6 +345,7 @@
    "paperTitle": "ConWeave: Load-Balanced In-Network Packet Reordering (ns-3)",
    "round": 1,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -308,6 +450,7 @@
    "paperTitle": "OpenOptics: Enabling Open Research and Implementation of Optical Data Center Networks",
    "round": 2,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -412,6 +555,7 @@
    "paperTitle": "LoopGen: Address Learning Forwarding Loops and DoS Amplification",
    "round": 3,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -516,6 +660,7 @@
    "paperTitle": "Hypatia: Packet-Level Simulation Framework for LEO Satellite Networks (ns-3)",
    "round": 2,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -620,6 +765,7 @@
    "paperTitle": "LR2: Accelerating Long-Distance RDMA Recovery via In-Network Retransmission",
    "round": 2,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -715,6 +861,53 @@
    }
   },
   {
+   "id": "7259-realnet-sonic-dash",
+   "number": 7259,
+   "slug": "sonic-dash",
+   "stack": "p4",
+   "category": "dataplane",
+   "conference": "NSDI 2026",
+   "paperTitle": "Offloading Cloud Network Services at Production Scale with SONiC DASH",
+   "round": 4,
+   "score": 100,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28dcc-6548-781e-add6-7fea2a9e4712",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        49,
+        59
+       ],
+       "steps": 26,
+       "tokens": 1229050,
+       "durationMs": 650741,
+       "cost": 0.520169,
+       "detail": "R4 gate · hidden tests 49/59"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
    "id": "7260-realnet-katran-xdp",
    "number": 7260,
    "slug": "katran-xdp",
@@ -724,6 +917,7 @@
    "paperTitle": "Katran: High-Performance L4 Load Balancer in XDP/eBPF",
    "round": 3,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -819,6 +1013,53 @@
    }
   },
   {
+   "id": "7268-realnet-turboretry-quic",
+   "number": 7268,
+   "slug": "turboretry-quic",
+   "stack": "ebpf-dpdk",
+   "category": "applications",
+   "conference": "CCS 2026",
+   "paperTitle": "TurboRetry: Mitigating Large-Scale QUIC Handshake Floods",
+   "round": 4,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28dd9-754e-76cd-9df6-aac39f065cb9",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        33,
+        35
+       ],
+       "steps": 43,
+       "tokens": 2438908,
+       "durationMs": 919358,
+       "cost": 0.785382,
+       "detail": "R4 gate · hidden tests 33/35"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
    "id": "7270-realnet-ns3-ntn-toolkit",
    "number": 7270,
    "slug": "ns3-ntn-toolkit",
@@ -828,6 +1069,7 @@
    "paperTitle": "ns3-ntn-toolkit: LEO Constellations and NR-NTN Data Planes in ns-3",
    "round": 3,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -923,6 +1165,53 @@
    }
   },
   {
+   "id": "7274-realnet-procurator",
+   "number": 7274,
+   "slug": "procurator",
+   "stack": "p4",
+   "category": "dataplane",
+   "conference": "SIGCOMM 2026",
+   "paperTitle": "Procurator: Towards Efficient Verification of Distributed In-Network Computing",
+   "round": 3,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28978-f4f7-7c7b-895d-df4cf66902a3",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        1,
+        65
+       ],
+       "steps": 23,
+       "tokens": 920444,
+       "durationMs": 486507,
+       "cost": 0.384582,
+       "detail": "R3 gate · hidden tests 1/65"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
    "id": "7275-realnet-vedrfolnir-rdma",
    "number": 7275,
    "slug": "vedrfolnir-rdma",
@@ -932,6 +1221,7 @@
    "paperTitle": "Vedrfolnir: RDMA Network Performance Anomalies Diagnosis in Collective Communication",
    "round": 3,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -1036,6 +1326,7 @@
    "paperTitle": "Securitas: Defending against Traffic Analysis Attacks with Flexible In-Network Obfuscation",
    "round": 3,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -1131,6 +1422,53 @@
    }
   },
   {
+   "id": "7278-realnet-krakenguard",
+   "number": 7278,
+   "slug": "krakenguard",
+   "stack": "ebpf-dpdk",
+   "category": "dataplane",
+   "conference": "NSDI 2026",
+   "paperTitle": "KrakenGuard: Towards Fine-Grained eBPF Isolation",
+   "round": 4,
+   "score": 100,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28de1-d1ac-7e38-a853-a2cf391b4d79",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        34,
+        37
+       ],
+       "steps": 48,
+       "tokens": 3150125,
+       "durationMs": 1045228,
+       "cost": 0.950689,
+       "detail": "R4 gate · hidden tests 34/37"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
    "id": "7279-realnet-real-cp-emu",
    "number": 7279,
    "slug": "real-cp-emu",
@@ -1140,6 +1478,7 @@
    "paperTitle": "REAL: Emulating Control Plane at Simulator Cost",
    "round": 3,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -1244,6 +1583,7 @@
    "paperTitle": "uView: Fine-Grained Observability Analysis of Microservices",
    "round": 2,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -1348,6 +1688,7 @@
    "paperTitle": "PQ WireGuard: Post-Quantum WireGuard Protocol Stack",
    "round": 2,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -1452,6 +1793,7 @@
    "paperTitle": "Understanding Host Network Stack Latency",
    "round": 0,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -1556,6 +1898,7 @@
    "paperTitle": "Connex: Endpoint Mobility Primitives for Dynamic LLM Serving",
    "round": 1,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -1660,6 +2003,7 @@
    "paperTitle": "Sandook: Taming Datacenter Tail Latency",
    "round": 3,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -1755,6 +2099,53 @@
    }
   },
   {
+   "id": "7295-realnet-ccp-linux-cc",
+   "number": 7295,
+   "slug": "ccp-linux-cc",
+   "stack": "ebpf-dpdk",
+   "category": "transport",
+   "conference": "SIGCOMM 2018",
+   "paperTitle": "CCP: Congestion Control Plane (Linux Kernel + Datapath)",
+   "round": 3,
+   "score": 100,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28dd3-9c3c-7aaf-9ef8-556e3ef3babe",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        34,
+        35
+       ],
+       "steps": 57,
+       "tokens": 4720113,
+       "durationMs": 1666666,
+       "cost": 1.422682,
+       "detail": "R3 gate · hidden tests 34/35"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
    "id": "7296-realnet-orca-cc-linux",
    "number": 7296,
    "slug": "orca-cc-linux",
@@ -1764,6 +2155,7 @@
    "paperTitle": "Orca: Classic Congestion Control Meets Deep RL on Real Linux Kernel TCP",
    "round": 2,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -1868,6 +2260,7 @@
    "paperTitle": "Understanding Stealthy BGP Hijacking Risk in the ROV Era",
    "round": 1,
    "score": 100,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -1963,6 +2356,53 @@
    }
   },
   {
+   "id": "7298-realnet-parade-bgp",
+   "number": 7298,
+   "slug": "parade-bgp",
+   "stack": "netstack",
+   "category": "routing",
+   "conference": "CCS 2026",
+   "paperTitle": "Parade: Unified Prefix-AS Semantics for BGP Anomaly Detection",
+   "round": 4,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28de4-7659-7721-ba25-57b2c55abf79",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        26,
+        27
+       ],
+       "steps": 42,
+       "tokens": 2123002,
+       "durationMs": 748864,
+       "cost": 0.642659,
+       "detail": "R4 gate · hidden tests 26/27"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
    "id": "7301-realnet-p4-sonata",
    "number": 7301,
    "slug": "p4-sonata",
@@ -1972,6 +2412,7 @@
    "paperTitle": "Sonata: Query-Driven Streaming Network Telemetry (P4 BMv2)",
    "round": 0,
    "score": 98,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -2076,6 +2517,7 @@
    "paperTitle": "BMC: Accelerating Memcached using Safe In-Kernel Caching and Pre-stack Processing (eBPF/XDP)",
    "round": 0,
    "score": 98,
+   "wave": 1,
    "cells": {
     "gpt-6.2-sol": {
      "status": "fail",
@@ -2167,6 +2609,1275 @@
        "detail": "hidden tests 0/29 · AgentTimeoutError"
       }
      ]
+    }
+   }
+  },
+  {
+   "id": "7303-realnet-ebpf-xdp-ddos",
+   "number": 7303,
+   "slug": "ebpf-xdp-ddos",
+   "stack": "ebpf-dpdk",
+   "category": "dataplane",
+   "conference": "CoNEXT/NDSS",
+   "paperTitle": "PolyCube: Modular eBPF/XDP Network Functions (Router/NAT/LB/DDoS)",
+   "round": 3,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28dd5-34ba-76c6-9a86-846f9c0f1813",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        39,
+        40
+       ],
+       "steps": 54,
+       "tokens": 4299022,
+       "durationMs": 1008692,
+       "cost": 1.045329,
+       "detail": "R3 gate · hidden tests 39/40"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7305-realnet-5g-lena-ns3",
+   "number": 7305,
+   "slug": "5g-lena-ns3",
+   "stack": "ns3",
+   "category": "wireless",
+   "conference": "MobiCom/WNS3",
+   "paperTitle": "5G-LENA: 3GPP NR Module for ns-3 Packet-Level Simulation",
+   "round": 1,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28df8-9122-7c96-8fa9-e29a4d4d4e2f",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        16
+       ],
+       "steps": 53,
+       "tokens": 3348142,
+       "durationMs": 945294,
+       "cost": 0.92618,
+       "detail": "R1 gate · hidden tests 0/16"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7306-realnet-mixnet-htsim-optical",
+   "number": 7306,
+   "slug": "mixnet-htsim-optical",
+   "stack": "ns3",
+   "category": "optical",
+   "conference": "SIGCOMM",
+   "paperTitle": "MixNet: Runtime Reconfigurable Optical-Electronic Datacenter Network",
+   "round": 1,
+   "score": 95,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e02-519d-7526-a9ac-25a05848ce0b",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        19,
+        20
+       ],
+       "steps": 69,
+       "tokens": 4399734,
+       "durationMs": 1055685,
+       "cost": 1.090757,
+       "detail": "R1 gate · hidden tests 19/20"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7307-realnet-ns3-gym-wireless",
+   "number": 7307,
+   "slug": "ns3-gym-wireless",
+   "stack": "ns3",
+   "category": "wireless",
+   "conference": "MobiCom/WNS3",
+   "paperTitle": "ns3-gym: Real-Time Reinforcement Learning Interface for ns-3 Wi-Fi/Cellular",
+   "round": 1,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e06-53e9-7928-8d0a-4a6ef7e69551",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        20,
+        23
+       ],
+       "steps": 70,
+       "tokens": 5344932,
+       "durationMs": 1035197,
+       "cost": 1.192676,
+       "detail": "R1 gate · hidden tests 20/23"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7327-realnet-ns3-leo-dadada",
+   "number": 7327,
+   "slug": "ns3-leo-dadada",
+   "stack": "ns3",
+   "category": "satellite",
+   "conference": "WNS3",
+   "paperTitle": "ns-3-leo: Packet-Level LEO Satellite Constellation & ISL Mobility Simulator",
+   "round": 1,
+   "score": 98,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e12-5645-7201-a13a-f7eca414a047",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        15,
+        22
+       ],
+       "steps": 38,
+       "tokens": 1836945,
+       "durationMs": 575977,
+       "cost": 0.548895,
+       "detail": "R1 gate · hidden tests 15/22"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7329-realnet-p4-netpaxos",
+   "number": 7329,
+   "slug": "p4-netpaxos",
+   "stack": "p4",
+   "category": "applications",
+   "conference": "SIGCOMM/EuroSys",
+   "paperTitle": "NetPaxos / P4xos: Consensus as a Network Service in P4 BMv2",
+   "round": 1,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e2e-7794-7983-bbb1-8a97625ea500",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        19,
+        20
+       ],
+       "steps": 39,
+       "tokens": 2015117,
+       "durationMs": 821609,
+       "cost": 0.703194,
+       "detail": "R1 gate · hidden tests 19/20"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7333-realnet-switchpointer-p4-mon",
+   "number": 7333,
+   "slug": "switchpointer-p4-mon",
+   "stack": "p4",
+   "category": "measurement",
+   "conference": "NSDI",
+   "paperTitle": "SwitchPointer: Distributed In-Network Monitoring & End-Host Telemetry",
+   "round": 0,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28df8-77e3-7aa9-9293-b7b6b7d680ab",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        3514,
+        3534
+       ],
+       "steps": 19,
+       "tokens": 543942,
+       "durationMs": 343629,
+       "cost": 0.258405,
+       "detail": "R0 gate · hidden tests 3514/3534"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7335-realnet-radiosight-mmwave",
+   "number": 7335,
+   "slug": "radiosight-mmwave",
+   "stack": "netstack",
+   "category": "wireless",
+   "conference": "MobiCom",
+   "paperTitle": "RadioSight: Predictive mmWave Wireless Network Optimization",
+   "round": 1,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e0a-ff95-7f8a-ad10-8c0c2b897241",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        17,
+        18
+       ],
+       "steps": 34,
+       "tokens": 1417296,
+       "durationMs": 647837,
+       "cost": 0.520232,
+       "detail": "R1 gate · hidden tests 17/18"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7337-realnet-optical-rl-gym-rmsa",
+   "number": 7337,
+   "slug": "optical-rl-gym-rmsa",
+   "stack": "netstack",
+   "category": "optical",
+   "conference": "JOCN/OFC",
+   "paperTitle": "Optical-RL-Gym: Routing, Modulation and Spectrum Assignment in Elastic Optical Networks",
+   "round": 0,
+   "score": 97,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28df0-7e50-7e46-acba-cc56e567d2c3",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        80,
+        83
+       ],
+       "steps": 39,
+       "tokens": 1720896,
+       "durationMs": 567260,
+       "cost": 0.524163,
+       "detail": "R0 gate · hidden tests 80/83"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7340-realnet-rascal-smart-space",
+   "number": 7340,
+   "slug": "rascal-smart-space",
+   "stack": "netstack",
+   "category": "edge_iot",
+   "conference": "NSDI",
+   "paperTitle": "RASC: Programmable Observability & Actuation Control in Smart Edge Spaces",
+   "round": 1,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e0a-8e09-7457-a8a1-54640dbe4d60",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        77,
+        104
+       ],
+       "steps": 34,
+       "tokens": 1458618,
+       "durationMs": 683075,
+       "cost": 0.556249,
+       "detail": "R1 gate · hidden tests 77/104"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7353-realnet-ns3-mptcp",
+   "number": 7353,
+   "slug": "ns3-mptcp",
+   "stack": "ns3",
+   "category": "transport",
+   "conference": "CoNEXT/WNS3",
+   "paperTitle": "ns-3 Multipath TCP (MPTCP) Packet-Level Simulator",
+   "round": 0,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28df1-2aaa-73d9-817f-10e2f9943920",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        12,
+        13
+       ],
+       "steps": 78,
+       "tokens": 5368337,
+       "durationMs": 1178840,
+       "cost": 1.222403,
+       "detail": "R0 gate · hidden tests 12/13"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7354-realnet-bolt-subrtt-ns3",
+   "number": 7354,
+   "slug": "bolt-subrtt-ns3",
+   "stack": "ns3",
+   "category": "transport",
+   "conference": "SIGCOMM",
+   "paperTitle": "Bolt: Sub-RTT Congestion Control via SRC Signals in C++ ns-3",
+   "round": 0,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28dff-7872-7d4d-9f2f-971fa1c8a850",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        14,
+        23
+       ],
+       "steps": 60,
+       "tokens": 3227384,
+       "durationMs": 839250,
+       "cost": 0.818311,
+       "detail": "R0 gate · hidden tests 14/23"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7362-realnet-planb-ipv6-lpm",
+   "number": 7362,
+   "slug": "planb-ipv6-lpm",
+   "stack": "ebpf-dpdk",
+   "category": "routing",
+   "conference": "NSDI",
+   "paperTitle": "PlanB: High-Speed Software IPv6 Longest-Prefix-Match with Linearized B+-Trees",
+   "round": 0,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e09-b232-70e6-bbf4-6a45f02eedb9",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        7,
+        20
+       ],
+       "steps": 17,
+       "tokens": 455574,
+       "durationMs": 283601,
+       "cost": 0.219122,
+       "detail": "R0 gate · hidden tests 7/20"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7363-realnet-horizon-starlink-pred",
+   "number": 7363,
+   "slug": "horizon-starlink-pred",
+   "stack": "netstack",
+   "category": "satellite",
+   "conference": "IMC",
+   "paperTitle": "Horizon: Predicting Starlink LEO Link Dynamics & Handover Performance",
+   "round": 1,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e22-a401-780e-99b7-a28bf4548539",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        87,
+        118
+       ],
+       "steps": 16,
+       "tokens": 462743,
+       "durationMs": 358290,
+       "cost": 0.262252,
+       "detail": "R1 gate · hidden tests 87/118"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7364-realnet-ns3-sparkrtc-cc",
+   "number": 7364,
+   "slug": "ns3-sparkrtc-cc",
+   "stack": "ns3",
+   "category": "transport",
+   "conference": "INFOCOM",
+   "paperTitle": "SparkRTC / Confucius: Real-Time Congestion Control & Router Qdisc Interaction in ns-3",
+   "round": 0,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e0f-b8f7-7f45-8a35-920f50a0cf96",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        10,
+        13
+       ],
+       "steps": 53,
+       "tokens": 3264719,
+       "durationMs": 914672,
+       "cost": 0.895336,
+       "detail": "R0 gate · hidden tests 10/13"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7365-realnet-cliffhanger-memcached",
+   "number": 7365,
+   "slug": "cliffhanger-memcached",
+   "stack": "netstack",
+   "category": "applications",
+   "conference": "NSDI",
+   "paperTitle": "Cliffhanger: Online Shadow-Queue Hit-Rate Allocation for Live Memcached",
+   "round": 0,
+   "score": 95,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e06-b7ad-76df-a099-850c366d5daf",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        14,
+        27
+       ],
+       "steps": 32,
+       "tokens": 1176362,
+       "durationMs": 564853,
+       "cost": 0.462663,
+       "detail": "R0 gate · hidden tests 14/27"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7368-realnet-aether-ran-cc",
+   "number": 7368,
+   "slug": "aether-ran-cc",
+   "stack": "netstack",
+   "category": "wireless",
+   "conference": "SIGCOMM",
+   "paperTitle": "Aether: Responsive Congestion Control over Cellular & Wireless Links",
+   "round": 0,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e20-3eea-70f7-923a-172d98a82b94",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        6,
+        19
+       ],
+       "steps": 47,
+       "tokens": 2568528,
+       "durationMs": 759998,
+       "cost": 0.731008,
+       "detail": "R0 gate · hidden tests 6/19"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7371-realnet-specpaxos-net-cons",
+   "number": 7371,
+   "slug": "specpaxos-net-cons",
+   "stack": "netstack",
+   "category": "applications",
+   "conference": "OSDI",
+   "paperTitle": "SpecPaxos: Network-Ordered Speculative Consensus Over Live UDP/Switch Links",
+   "round": 1,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e32-ddde-7b28-b906-3a599730ef1c",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        167,
+        174
+       ],
+       "steps": 53,
+       "tokens": 2989231,
+       "durationMs": 1098681,
+       "cost": 0.937331,
+       "detail": "R1 gate · hidden tests 167/174"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7377-realnet-p4-aifo",
+   "number": 7377,
+   "slug": "p4-aifo",
+   "stack": "p4",
+   "category": "dataplane",
+   "conference": "SIGCOMM 2021",
+   "paperTitle": "AIFO: Admission-In First-Out Programmable Packet Scheduling (P4)",
+   "round": 1,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e6e-7a68-7475-8aad-4b57e736fe34",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        167,
+        169
+       ],
+       "steps": 25,
+       "tokens": 874713,
+       "durationMs": 443854,
+       "cost": 0.357574,
+       "detail": "R1 gate · hidden tests 167/169"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7385-realnet-jetstream-stream-agg",
+   "number": 7385,
+   "slug": "jetstream-stream-agg",
+   "stack": "netstack",
+   "category": "applications",
+   "conference": "NSDI",
+   "paperTitle": "JetStream: Wide-Area Streaming Data Aggregation & Adaptive Degradation",
+   "round": 0,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e32-6f50-70aa-b5ce-9a8f84c4f22a",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        8,
+        21
+       ],
+       "steps": 38,
+       "tokens": 1662808,
+       "durationMs": 672932,
+       "cost": 0.567168,
+       "detail": "R0 gate · hidden tests 8/21"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7386-realnet-contra-p4-routing",
+   "number": 7386,
+   "slug": "contra-p4-routing",
+   "stack": "p4",
+   "category": "routing",
+   "conference": "NSDI",
+   "paperTitle": "Contra: Performance-Aware Programmable Distance-Vector Routing in P4",
+   "round": 1,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e6a-6ed4-763d-b162-cce68b768388",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        938,
+        943
+       ],
+       "steps": 40,
+       "tokens": 1604682,
+       "durationMs": 595897,
+       "cost": 0.499254,
+       "detail": "R1 gate · hidden tests 938/943"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7389-realnet-horus-innet-sched",
+   "number": 7389,
+   "slug": "horus-innet-sched",
+   "stack": "ns3",
+   "category": "datacenter",
+   "conference": "SIGCOMM",
+   "paperTitle": "Horus: Granular In-Network Microsecond Task Scheduler for Datacenters",
+   "round": 0,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e32-bd7b-76a4-bf17-03ed643901c3",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        16,
+        26
+       ],
+       "steps": 51,
+       "tokens": 2857935,
+       "durationMs": 824304,
+       "cost": 0.815211,
+       "detail": "R0 gate · hidden tests 16/26"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7396-realnet-opensand-sat-emu",
+   "number": 7396,
+   "slug": "opensand-sat-emu",
+   "stack": "netstack",
+   "category": "satellite",
+   "conference": "ESA/ETSI",
+   "paperTitle": "OpenSAND: Real-Time DVB-S2/RCS2 Satellite Network Emulation Platform",
+   "round": 0,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e37-ac4d-7b90-9871-0cc40bc277fe",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        8,
+        17
+       ],
+       "steps": 26,
+       "tokens": 1014529,
+       "durationMs": 476827,
+       "cost": 0.399207,
+       "detail": "R0 gate · hidden tests 8/17"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7397-realnet-leoem-ucsd-sat",
+   "number": 7397,
+   "slug": "leoem-ucsd-sat",
+   "stack": "netstack",
+   "category": "satellite",
+   "conference": "MobiCom/IMC",
+   "paperTitle": "LeoEM: Live Mininet LEO Satellite Constellation Emulator & SaTCP",
+   "round": 1,
+   "score": 95,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e73-f9da-7fb5-b003-ae7a00c0b029",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        16,
+        17
+       ],
+       "steps": 31,
+       "tokens": 1365608,
+       "durationMs": 669790,
+       "cost": 0.540757,
+       "detail": "R1 gate · hidden tests 16/17"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7399-realnet-days-net-sim",
+   "number": 7399,
+   "slug": "days-net-sim",
+   "stack": "ns3",
+   "category": "datacenter",
+   "conference": "INFOCOM",
+   "paperTitle": "Days: High-Speed Packet-Level Discrete-Event Datacenter Network Simulator",
+   "round": 1,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e65-1449-71da-85b9-62eff52e819c",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        16,
+        18
+       ],
+       "steps": 57,
+       "tokens": 3807752,
+       "durationMs": 942393,
+       "cost": 0.979366,
+       "detail": "R1 gate · hidden tests 16/18"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7401-realnet-mae-video-lowlat",
+   "number": 7401,
+   "slug": "mae-video-lowlat",
+   "stack": "netstack",
+   "category": "applications",
+   "conference": "NSDI",
+   "paperTitle": "MAE: Real-Time Adaptive Video Bitrate & Pacing Control for Low Tail Latency",
+   "round": 0,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e3e-b70b-78ee-a064-45aca00aaf63",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        12,
+        13
+       ],
+       "steps": 47,
+       "tokens": 2464197,
+       "durationMs": 744646,
+       "cost": 0.69765,
+       "detail": "R0 gate · hidden tests 12/13"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    }
+   }
+  },
+  {
+   "id": "7417-realnet-crosscheck-wan-val",
+   "number": 7417,
+   "slug": "crosscheck-wan-val",
+   "stack": "netstack",
+   "category": "routing",
+   "conference": "NSDI",
+   "paperTitle": "CrossCheck: Control-Plane Input Validation for WAN Traffic Engineering",
+   "round": 0,
+   "score": 96,
+   "wave": 2,
+   "cells": {
+    "gpt-6.2-sol": {
+     "status": "fail",
+     "passed": 0,
+     "total": 1,
+     "runs": [
+      {
+       "sessionId": "01a28e9e-e173-7f50-937c-a53556fc7515",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        12,
+        14
+       ],
+       "steps": 31,
+       "tokens": 1224915,
+       "durationMs": 538713,
+       "cost": 0.43345,
+       "detail": "R0 gate · hidden tests 12/14"
+      }
+     ]
+    },
+    "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "qwen4-35b-a3b": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
     }
    }
   }

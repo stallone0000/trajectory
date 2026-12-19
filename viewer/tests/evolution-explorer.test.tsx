@@ -511,4 +511,77 @@ describe("EvolutionExplorer helpers and views", () => {
 		expect(screen.getByText(/Solve fixed contact planning\./)).toBeTruthy();
 		expect(screen.getByText(/Solve RF field \+ battery recovery\./)).toBeTruthy();
 	});
+
+	it("supports v10 Real-Systems Evolution Explorer (?track=v10) with R3+ depth and stack filters", async () => {
+		const v10Task: EvolutionTaskSummary = {
+			...SAMPLE_TASKS[0],
+			id: "7259-realnet-sonic-dash",
+			number: 7259,
+			title: "SONiC DASH programmable P4 data plane",
+			subdomain: "dataplane",
+			categoryLabel: "Switching, programmable data planes, and network hardware",
+			sourcePool: "v10-realnet",
+			origin: "v10-realnet",
+			stack: "p4",
+			stackLabel: "P4_16 / BMv2 / P4Runtime",
+			conference: "SIGCOMM",
+			wave: 2,
+			finalRound: 4,
+			evolved: true,
+			deepseekSolvedEvo: false,
+			deepseek1214SolvedEvo: false,
+		};
+		const v10Catalog: EvolutionCatalog = {
+			...SAMPLE_CATALOG,
+			name: "NetBench v10 Real-Systems (55 Tasks) · Task Evolution Explorer",
+			track: "v10",
+			stacks: [{ id: "p4", label: "P4_16 / BMv2 / P4Runtime", count: 1 }],
+			summary: {
+				...SAMPLE_CATALOG.summary,
+				totalTasks: 1,
+				totalVersions: 2,
+				evoVersions: 1,
+				evolvedTasks: 1,
+				oneShotTasks: 0,
+				oneRoundTasks: 0,
+				twoRoundTasks: 0,
+				threePlusRoundTasks: 1,
+				coveredSubdomains: 1,
+				stackCounts: { p4: 1 },
+			},
+			tasks: [v10Task],
+		};
+		expect(filterEvolutionTasks([v10Task], { query: "", category: "", depth: "r3+", pool: "p4" }).map((t) => t.number)).toEqual([7259]);
+		expect(filterEvolutionTasks([v10Task], { query: "", category: "", depth: "r3+", pool: "ns3" })).toEqual([]);
+
+		const fixtures: Record<string, unknown> = {
+			"/data/netbench-evolution.json": SAMPLE_CATALOG,
+			"/data/netbench-v10-evolution.json": v10Catalog,
+			"/data/mswea-projects.json": { projects: [], sessions: {}, tasks: {} },
+		};
+		vi.stubGlobal(
+			"fetch",
+			vi.fn(async (input: RequestInfo | URL) => {
+				const raw = typeof input === "string" ? input : input instanceof URL ? input.href : input.url;
+				const path = new URL(raw, "http://localhost").pathname;
+				if (path in fixtures) {
+					return new Response(JSON.stringify(fixtures[path]), { status: 200, headers: { "Content-Type": "application/json" } });
+				}
+				return new Response("{}", { status: 404 });
+			}),
+		);
+
+		const api = new PikaApi("/");
+		render(
+			<AppProviders api={api} queryClient={createQueryClient()}>
+				<MemoryRouter initialEntries={["/public/evolution?track=v10"]}>
+					<AppRoutes />
+				</MemoryRouter>
+			</AppProviders>,
+		);
+
+		await waitFor(() => expect(screen.getByText("SONiC DASH programmable P4 data plane")).toBeTruthy());
+		expect(screen.getByText("v10 Real-Systems Evolution Explorer")).toBeTruthy();
+		expect(screen.getByText("R0 → R1 → R2 → R3 → R4")).toBeTruthy();
+	});
 });

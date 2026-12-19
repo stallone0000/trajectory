@@ -385,11 +385,12 @@ def build_benchmark_v10_json(
             "paperTitle": row.get("title", ""),
             "round": int(row.get("round", 0) or 0),
             "score": row.get("score"),
+            "wave": 1 if (cells["deepseek-v4.1-flash-1214"]["total"] > 0 or cells["qwen4-35b-a3b"]["total"] > 0) else 2,
             "cells": cells,
         })
 
     payload = {
-        "name": "NetBench v10 Real-Systems (19 Tasks)",
+        "name": f"NetBench v10 Real-Systems ({len(task_rows)} Tasks)",
         "project": V10_PROJECT,
         "generatedUtc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "stacks": [{"id": sid, "label": slabel} for sid, slabel in STACK_ORDER],
@@ -495,6 +496,10 @@ def export_v10(
         assert_clean_export(detail_text, f"netbench-v10/{tid}.json")
         (out_details_dir / f"{tid}.json").write_text(detail_text, encoding="utf-8")
 
+        evo_dirs = sorted(
+            p for p in (bench_root / "easy-pool").glob(f"{tid}__round-*")
+            if p.is_dir() and int(p.name.split("__round-")[1]) < rnd
+        )
         catalog_tasks.append({
             "id": tid,
             "category": sd,
@@ -509,6 +514,8 @@ def export_v10(
             "hardware": "cpu",
             "reviewScore": score,
             "hardeningRound": rnd,
+            "evolutionCount": len(evo_dirs) + 1,
+            "hasEvolution": len(evo_dirs) > 0,
             "agentTimeoutSec": int(float(agent.get("timeout_sec", 3600))),
             "gateLabel": row.get("difficulty_label") or "sol62-medium-unsolved-0of1",
             "finalizedUtc": row.get("utc") or "",

@@ -97,8 +97,14 @@ export interface EvolutionTaskSummary {
 	title: string;
 	subdomain: string;
 	categoryLabel: string;
-	sourcePool: "v9" | "v8-kept";
+	sourcePool: "v9" | "v8-kept" | "v10-realnet";
 	origin: string;
+	stack?: string;
+	stackLabel?: string;
+	conference?: string;
+	repoUrl?: string;
+	paperTitle?: string;
+	wave?: number;
 	hardware: "cpu" | "gpu";
 	gpuRequired: boolean;
 	reviewScore: number | null;
@@ -133,7 +139,9 @@ export interface ModelSummaryStats {
 
 export interface EvolutionCatalog {
 	name: string;
+	track?: "v9" | "v10";
 	generatedUtc: string;
+	stacks?: { id: string; label: string; count: number }[];
 	summary: {
 		totalTasks: number;
 		v9Tasks: number;
@@ -144,10 +152,15 @@ export interface EvolutionCatalog {
 		oneShotTasks: number;
 		oneRoundTasks: number;
 		twoRoundTasks: number;
+		threePlusRoundTasks?: number;
+		coveredSubdomains?: number;
 		gpuTasks: number;
 		cpuTasks: number;
 		deepseekEvoSolvedTasks: number;
 		deepseek1214EvoSolvedTasks?: number;
+		sol62mEvoPassed?: number;
+		sol62mEvoTotal?: number;
+		stackCounts?: Record<string, number>;
 		totalTrajectories: number;
 		modelStats?: {
 			deepseek?: ModelSummaryStats;
@@ -208,9 +221,39 @@ interface EvolutionTaskDetail extends EvolutionTaskSummary {
 	}[];
 }
 
-export type DepthFilter = "" | "evolved" | "r2" | "r1" | "r0";
-export type PoolFilter = "" | "v9" | "v8-kept" | "ds1214-evo" | "ds-evo" | "gpu" | "cpu";
+export type DepthFilter = "" | "evolved" | "r3+" | "r2" | "r1" | "r0";
+export type PoolFilter =
+	| ""
+	| "v9"
+	| "v8-kept"
+	| "ds1214-evo"
+	| "ds-evo"
+	| "gpu"
+	| "cpu"
+	| "netstack"
+	| "ebpf-dpdk"
+	| "p4"
+	| "ns3"
+	| "wave1"
+	| "wave2";
 export type ViewMode = "cards" | "matrix";
+export type EvolutionTrack = "v9" | "v10";
+
+const V10_STACK_TONES: Record<string, string> = {
+	"ebpf-dpdk": "bg-[#edf2ff] text-[#2b4cb0] dark:bg-[#19284c] dark:text-[#9dbbff]",
+	netstack: "bg-[#e6fcf5] text-[#096b52] dark:bg-[#10382e] dark:text-[#63e6be]",
+	p4: "bg-[#fff4e6] text-[#9c4221] dark:bg-[#3e2214] dark:text-[#ffc078]",
+	ns3: "bg-[#f3f0ff] text-[#5f3dc4] dark:bg-[#2a1f4b] dark:text-[#d0bfff]",
+};
+
+export function isV10EvolutionTaskId(id: string | undefined): boolean {
+	return !!id && id.includes("-realnet-");
+}
+
+function formatRoundChain(finalRound: number): string {
+	if (finalRound <= 0) return "1-shot R0";
+	return Array.from({ length: finalRound + 1 }, (_, i) => `R${i}`).join(" → ");
+}
 
 export function filterEvolutionTasks(
 	tasks: EvolutionTaskSummary[],
@@ -225,6 +268,7 @@ export function filterEvolutionTasks(
 	return tasks.filter((t) => {
 		if (opts.category && t.subdomain !== opts.category) return false;
 		if (opts.depth === "evolved" && !t.evolved) return false;
+		if (opts.depth === "r3+" && t.finalRound < 3) return false;
 		if (opts.depth === "r2" && t.finalRound !== 2) return false;
 		if (opts.depth === "r1" && t.finalRound !== 1) return false;
 		if (opts.depth === "r0" && t.finalRound !== 0) return false;
@@ -234,6 +278,11 @@ export function filterEvolutionTasks(
 		if (opts.pool === "ds-evo" && !t.deepseekSolvedEvo) return false;
 		if (opts.pool === "gpu" && !t.gpuRequired) return false;
 		if (opts.pool === "cpu" && t.gpuRequired) return false;
+		if ((opts.pool === "netstack" || opts.pool === "ebpf-dpdk" || opts.pool === "p4" || opts.pool === "ns3") && t.stack !== opts.pool) {
+			return false;
+		}
+		if (opts.pool === "wave1" && t.wave !== 1) return false;
+		if (opts.pool === "wave2" && t.wave !== 2) return false;
 		if (term) {
 			const hay = [
 				t.id,
@@ -242,6 +291,10 @@ export function filterEvolutionTasks(
 				t.subdomain,
 				t.categoryLabel,
 				t.sourcePool,
+				t.stack ?? "",
+				t.stackLabel ?? "",
+				t.conference ?? "",
+				t.paperTitle ?? "",
 				t.hardware,
 				t.parentA,
 				t.parentB,
@@ -315,13 +368,26 @@ export function useEvolutionCatalog() {
 	});
 }
 
-function useEvolutionTaskDetail(id: string | undefined) {
+export function useV10EvolutionCatalog() {
 	return useQuery({
-		queryKey: ["netbench-evolution-detail", id],
+		queryKey: ["netbench-v10-evolution-catalog"],
+		queryFn: async ({ signal }): Promise<EvolutionCatalog | null> => {
+			const res = await fetch(withBase(readBasePath(), "data/netbench-v10-evolution.json"), { signal });
+			if (!res.ok) return null;
+			return res.json();
+		},
+	});
+}
+
+function useEvolutionTaskDetail(id: string | undefined, track?: EvolutionTrack) {
+	const isV10 = track === "v10" || isV10EvolutionTaskId(id);
+	return useQuery({
+		queryKey: ["netbench-evolution-detail", isV10 ? "v10" : "v9", id],
 		enabled: !!id,
 		queryFn: async ({ signal }): Promise<EvolutionTaskDetail> => {
 			if (!id) throw new Error("Missing task id");
-			const res = await fetch(withBase(readBasePath(), `data/netbench-evolution/${encodeURIComponent(id)}.json`), { signal });
+			const dir = isV10 ? "data/netbench-v10-evolution" : "data/netbench-evolution";
+			const res = await fetch(withBase(readBasePath(), `${dir}/${encodeURIComponent(id)}.json`), { signal });
 			if (!res.ok) throw new Error("Could not load task evolution details");
 			return res.json();
 		},
@@ -463,10 +529,14 @@ function SolChip({ sol, compact = false }: { sol: Sol62mVersionSummary; compact?
 }
 
 function VersionRoundCard({ task, version }: { task: EvolutionTaskSummary; version: EvolutionVersionSummary }) {
+	const isV10 = task.sourcePool === "v10-realnet";
 	const isBreakthrough = !version.isFinal && version.sol62m.verdict === "pass";
 	const dsPassed = version.deepseek.passAvg2 > 0;
 	const ds1214 = version.deepseek1214;
 	const ds1214Passed = (ds1214?.passAvg2 ?? 0) > 0;
+	const showDs1214 = !!ds1214 && (!isV10 || ds1214.totalAll > 0);
+	const showDs1017 = !isV10;
+	const showQwen4 = !isV10 || version.qwen4.totalAll > 0;
 	return (
 		<div
 			className={cx(
@@ -510,7 +580,7 @@ function VersionRoundCard({ task, version }: { task: EvolutionTaskSummary; versi
 				</div>
 
 				{/* DeepSeek V4.1 Flash 1214 */}
-				{ds1214 && (
+				{showDs1214 && ds1214 && (
 					<div className="flex items-center justify-between gap-2">
 						<div className="flex min-w-0 items-center gap-1.5">
 							<span className="shrink-0 font-medium text-[#0284c7] dark:text-[#38bdf8]">DS-1214</span>
@@ -539,56 +609,69 @@ function VersionRoundCard({ task, version }: { task: EvolutionTaskSummary; versi
 				)}
 
 				{/* DeepSeek V4.1 Flash 1017 */}
-				<div className="flex items-center justify-between gap-2">
-					<div className="flex min-w-0 items-center gap-1.5">
-						<span className="shrink-0 font-medium text-model-deepseek">DS-1017</span>
-						<span
-							className={cx(
-								"tnum rounded px-1 py-0.25 text-[10.5px] font-semibold",
-								dsPassed
-									? "bg-[#0f9480]/15 text-[#0b7a6a] dark:text-[#5fd3c4]"
-									: "bg-soft text-muted",
-							)}
-							title={`DeepSeek V4.1 Flash 1017 avg@2: ${version.deepseek.passAvg2}/${version.deepseek.totalAvg2}${version.deepseek.totalAll > 2 ? ` (avg@3: ${version.deepseek.passAll}/${version.deepseek.totalAll})` : ""}`}
-						>
-							{version.deepseek.passAvg2}/{version.deepseek.totalAvg2}
-						</span>
-						<SubcheckBar pct={version.deepseek.meanSubcheckPct} passCount={version.deepseek.passAvg2} tone="deepseek" />
-						<span className="tnum text-[10.5px] text-muted">
-							{version.deepseek.meanSubcheckPct != null ? `${version.deepseek.meanSubcheckPct.toFixed(0)}%` : "—"}
-						</span>
+				{showDs1017 && (
+					<div className="flex items-center justify-between gap-2">
+						<div className="flex min-w-0 items-center gap-1.5">
+							<span className="shrink-0 font-medium text-model-deepseek">DS-1017</span>
+							<span
+								className={cx(
+									"tnum rounded px-1 py-0.25 text-[10.5px] font-semibold",
+									dsPassed
+										? "bg-[#0f9480]/15 text-[#0b7a6a] dark:text-[#5fd3c4]"
+										: "bg-soft text-muted",
+								)}
+								title={`DeepSeek V4.1 Flash 1017 avg@2: ${version.deepseek.passAvg2}/${version.deepseek.totalAvg2}${version.deepseek.totalAll > 2 ? ` (avg@3: ${version.deepseek.passAll}/${version.deepseek.totalAll})` : ""}`}
+							>
+								{version.deepseek.passAvg2}/{version.deepseek.totalAvg2}
+							</span>
+							<SubcheckBar pct={version.deepseek.meanSubcheckPct} passCount={version.deepseek.passAvg2} tone="deepseek" />
+							<span className="tnum text-[10.5px] text-muted">
+								{version.deepseek.meanSubcheckPct != null ? `${version.deepseek.meanSubcheckPct.toFixed(0)}%` : "—"}
+							</span>
+						</div>
+						<div className="flex shrink-0 items-center gap-1">
+							{version.deepseek.runs.map((r) => (
+								<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash 1017" compact />
+							))}
+						</div>
 					</div>
-					<div className="flex shrink-0 items-center gap-1">
-						{version.deepseek.runs.map((r) => (
-							<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash 1017" compact />
-						))}
-					</div>
-				</div>
+				)}
 
 				{/* Qwen4-35B-A3B */}
-				<div className="flex items-center justify-between gap-2">
-					<div className="flex min-w-0 items-center gap-1.5">
-						<span className="shrink-0 font-medium text-model-qwen">Qwen4</span>
-						<span className="tnum rounded bg-soft px-1 py-0.25 text-[10.5px] font-semibold text-muted">
-							{version.qwen4.passAvg2}/{version.qwen4.totalAvg2}
-						</span>
-						<SubcheckBar pct={version.qwen4.meanSubcheckPct} passCount={version.qwen4.passAvg2} tone="qwen4" />
-						<span className="tnum text-[10.5px] text-muted">
-							{version.qwen4.meanSubcheckPct != null ? `${version.qwen4.meanSubcheckPct.toFixed(0)}%` : "—"}
-						</span>
+				{showQwen4 && (
+					<div className="flex items-center justify-between gap-2">
+						<div className="flex min-w-0 items-center gap-1.5">
+							<span className="shrink-0 font-medium text-model-qwen">Qwen4</span>
+							<span className="tnum rounded bg-soft px-1 py-0.25 text-[10.5px] font-semibold text-muted">
+								{version.qwen4.passAvg2}/{version.qwen4.totalAvg2}
+							</span>
+							<SubcheckBar pct={version.qwen4.meanSubcheckPct} passCount={version.qwen4.passAvg2} tone="qwen4" />
+							<span className="tnum text-[10.5px] text-muted">
+								{version.qwen4.meanSubcheckPct != null ? `${version.qwen4.meanSubcheckPct.toFixed(0)}%` : "—"}
+							</span>
+						</div>
+						<div className="flex shrink-0 items-center gap-1">
+							{version.qwen4.runs.map((r) => (
+								<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="Qwen4-35B-A3B" compact />
+							))}
+						</div>
 					</div>
-					<div className="flex shrink-0 items-center gap-1">
-						{version.qwen4.runs.map((r) => (
-							<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="Qwen4-35B-A3B" compact />
-						))}
+				)}
+
+				{isV10 && !showDs1214 && !showQwen4 && (
+					<div className="tnum flex items-center justify-between text-[11px] text-muted">
+						<span>{version.publicFileCount} public files · {version.instructionLines}L instr</span>
+						{version.sol62m.turns != null && <span>{version.sol62m.turns}t · {formatMinutes(version.sol62m.durationSec)}</span>}
 					</div>
-				</div>
+				)}
 			</div>
 		</div>
 	);
 }
 
 function EvolutionTaskCard({ task }: { task: EvolutionTaskSummary }) {
+	const isV10 = task.sourcePool === "v10-realnet";
+	const denseChain = task.versions.length >= 4;
 	return (
 		<article className="rounded-xl border border-line bg-raised p-4 shadow-card transition-colors hover:border-line-strong">
 			{/* Card Header */}
@@ -598,26 +681,36 @@ function EvolutionTaskCard({ task }: { task: EvolutionTaskSummary }) {
 						<span className="tnum rounded bg-ink px-1.5 py-0.5 font-mono text-[11px] font-bold text-page">
 							#{task.number}
 						</span>
-						<span
-							className={cx(
-								"rounded px-1.5 py-0.5 uppercase tracking-[0.03em]",
-								task.sourcePool === "v9"
-									? "bg-accent-soft text-accent"
-									: "bg-blue-soft text-blue",
-							)}
-						>
-							{task.sourcePool === "v9" ? "v9" : "v8-kept"}
-						</span>
-						<span
-							className={cx(
-								"rounded px-1.5 py-0.5 uppercase tracking-[0.03em]",
-								task.gpuRequired
-									? "bg-[#fff3bf] text-[#664100] dark:bg-[#3d2e00] dark:text-[#ffd43b]"
-									: "bg-soft text-muted",
-							)}
-						>
-							{task.gpuRequired ? "GPU" : "CPU"}
-						</span>
+						{isV10 && task.stack ? (
+							<span className={cx("rounded px-1.5 py-0.5 font-mono", V10_STACK_TONES[task.stack] ?? "bg-soft text-muted")}>
+								{task.stack}
+							</span>
+						) : (
+							<span
+								className={cx(
+									"rounded px-1.5 py-0.5 uppercase tracking-[0.03em]",
+									task.sourcePool === "v9"
+										? "bg-accent-soft text-accent"
+										: "bg-blue-soft text-blue",
+								)}
+							>
+								{task.sourcePool === "v9" ? "v9" : "v8-kept"}
+							</span>
+						)}
+						{isV10 && task.conference ? (
+							<span className="rounded bg-soft px-1.5 py-0.5 text-muted">{task.conference}</span>
+						) : (
+							<span
+								className={cx(
+									"rounded px-1.5 py-0.5 uppercase tracking-[0.03em]",
+									task.gpuRequired
+										? "bg-[#fff3bf] text-[#664100] dark:bg-[#3d2e00] dark:text-[#ffd43b]"
+										: "bg-soft text-muted",
+								)}
+							>
+								{task.gpuRequired ? "GPU" : "CPU"}
+							</span>
+						)}
 						{task.reviewScore != null && (
 							<span className="tnum rounded bg-soft px-1.5 py-0.5 text-muted">
 								Audit {task.reviewScore}/100
@@ -626,14 +719,14 @@ function EvolutionTaskCard({ task }: { task: EvolutionTaskSummary }) {
 						<span
 							className={cx(
 								"tnum rounded px-1.5 py-0.5 font-semibold",
-								task.finalRound === 2
+								task.finalRound >= 2
 									? "bg-yellow-soft text-yellow"
 									: task.finalRound === 1
 										? "bg-blue-soft text-blue"
 										: "bg-green-soft text-green",
 							)}
 						>
-							{task.finalRound === 2 ? "R0 → R1 → R2" : task.finalRound === 1 ? "R0 → R1" : "1-shot R0"}
+							{formatRoundChain(task.finalRound)}
 						</span>
 						{task.deepseek1214SolvedEvo && (
 							<span
@@ -690,11 +783,17 @@ function EvolutionTaskCard({ task }: { task: EvolutionTaskSummary }) {
 			<div
 				className={cx(
 					"mt-3.5 flex flex-col gap-2.5",
-					task.versions.length > 1 && "lg:flex-row lg:items-stretch lg:gap-0",
+					task.versions.length > 1 && (denseChain ? "overflow-x-auto pb-1 lg:flex-row lg:items-stretch lg:gap-0" : "lg:flex-row lg:items-stretch lg:gap-0"),
 				)}
 			>
 				{task.versions.map((ver, idx) => (
-					<div key={ver.roundId} className={cx("flex min-w-0 flex-1 flex-col lg:flex-row lg:items-stretch")}>
+					<div
+						key={ver.roundId}
+						className={cx(
+							"flex min-w-0 flex-1 flex-col lg:flex-row lg:items-stretch",
+							denseChain && "lg:min-w-[235px]",
+						)}
+					>
 						{idx > 0 && ver.diffFromPrev && (
 							<div className="flex shrink-0 flex-row items-center justify-center gap-1.5 py-0.5 lg:w-[92px] lg:flex-col lg:px-1.5">
 								<div className="hidden h-px w-full bg-line-strong lg:block" aria-hidden="true" />
@@ -725,18 +824,18 @@ function EvolutionTaskCard({ task }: { task: EvolutionTaskSummary }) {
 	);
 }
 
-function EvolutionMatrixTable({ tasks }: { tasks: EvolutionTaskSummary[] }) {
+function EvolutionMatrixTable({ tasks, isV10 = false }: { tasks: EvolutionTaskSummary[]; isV10?: boolean }) {
 	return (
 		<div className="mt-5 overflow-x-auto rounded-xl border border-line bg-raised shadow-card">
 			<table className="w-full border-collapse text-left text-[12.5px]">
 				<thead>
 					<tr className="border-b border-line bg-sidebar/75 text-[11px] font-semibold tracking-wide text-muted uppercase">
 						<th className="px-3 py-2.5">Task & Round</th>
-						<th className="px-3 py-2.5">Subdomain / Pool</th>
+						<th className="px-3 py-2.5">{isV10 ? "Subdomain / Stack" : "Subdomain / Pool"}</th>
 						<th className="px-3 py-2.5">Diff vs Prev</th>
 						<th className="px-3 py-2.5">gpt-6.2-sol (m)</th>
 						<th className="px-3 py-2.5 text-[#0284c7] dark:text-[#38bdf8]">DeepSeek 1214 (avg@2)</th>
-						<th className="px-3 py-2.5">DeepSeek 1017 (avg@2)</th>
+						{!isV10 && <th className="px-3 py-2.5">DeepSeek 1017 (avg@2)</th>}
 						<th className="px-3 py-2.5">Qwen4-35B-A3B (avg@2)</th>
 						<th className="px-3 py-2.5 text-right">Action</th>
 					</tr>
@@ -785,14 +884,20 @@ function EvolutionMatrixTable({ tasks }: { tasks: EvolutionTaskSummary[] }) {
 									{idx === 0 ? (
 										<div className="flex flex-wrap items-center gap-1">
 											<span className="rounded bg-soft px-1.5 py-0.5 text-[11px] text-ink/85">{task.subdomain}</span>
-											<span
-												className={cx(
-													"rounded px-1.5 py-0.5 text-[10.5px] font-medium",
-													task.sourcePool === "v9" ? "bg-accent-soft text-accent" : "bg-blue-soft text-blue",
-												)}
-											>
-												{task.sourcePool}
-											</span>
+											{isV10 && task.stack ? (
+												<span className={cx("rounded px-1.5 py-0.5 font-mono text-[10.5px] font-medium", V10_STACK_TONES[task.stack] ?? "bg-soft text-muted")}>
+													{task.stack}
+												</span>
+											) : (
+												<span
+													className={cx(
+														"rounded px-1.5 py-0.5 text-[10.5px] font-medium",
+														task.sourcePool === "v9" ? "bg-accent-soft text-accent" : "bg-blue-soft text-blue",
+													)}
+												>
+													{task.sourcePool}
+												</span>
+											)}
 											{task.gpuRequired && (
 												<span className="rounded bg-[#fff3bf] px-1 py-0.5 text-[10px] font-semibold text-[#664100] dark:bg-[#3d2e00] dark:text-[#ffd43b]">
 													GPU
@@ -819,7 +924,7 @@ function EvolutionMatrixTable({ tasks }: { tasks: EvolutionTaskSummary[] }) {
 									<SolChip sol={ver.sol62m} />
 								</td>
 								<td className="px-3 py-2 whitespace-nowrap">
-									{ver.deepseek1214 ? (
+									{ver.deepseek1214 && ver.deepseek1214.totalAll > 0 ? (
 										<div className="flex items-center gap-2">
 											<span
 												className={cx(
@@ -843,42 +948,48 @@ function EvolutionMatrixTable({ tasks }: { tasks: EvolutionTaskSummary[] }) {
 										<span className="text-[11px] text-subtle">—</span>
 									)}
 								</td>
-								<td className="px-3 py-2 whitespace-nowrap">
-									<div className="flex items-center gap-2">
-										<span
-											className={cx(
-												"tnum w-8 font-semibold",
-												ver.deepseek.passAvg2 > 0 ? "text-[#0b7a6a] dark:text-[#5fd3c4]" : "text-muted",
-											)}
-										>
-											{ver.deepseek.passAvg2}/{ver.deepseek.totalAvg2}
-										</span>
-										<SubcheckBar pct={ver.deepseek.meanSubcheckPct} passCount={ver.deepseek.passAvg2} tone="deepseek" />
-										<span className="tnum w-9 text-[11px] text-muted">
-											{ver.deepseek.meanSubcheckPct != null ? `${ver.deepseek.meanSubcheckPct.toFixed(0)}%` : "—"}
-										</span>
-										<div className="flex items-center gap-1">
-											{ver.deepseek.runs.map((r) => (
-												<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash 1017" compact />
-											))}
+								{!isV10 && (
+									<td className="px-3 py-2 whitespace-nowrap">
+										<div className="flex items-center gap-2">
+											<span
+												className={cx(
+													"tnum w-8 font-semibold",
+													ver.deepseek.passAvg2 > 0 ? "text-[#0b7a6a] dark:text-[#5fd3c4]" : "text-muted",
+												)}
+											>
+												{ver.deepseek.passAvg2}/{ver.deepseek.totalAvg2}
+											</span>
+											<SubcheckBar pct={ver.deepseek.meanSubcheckPct} passCount={ver.deepseek.passAvg2} tone="deepseek" />
+											<span className="tnum w-9 text-[11px] text-muted">
+												{ver.deepseek.meanSubcheckPct != null ? `${ver.deepseek.meanSubcheckPct.toFixed(0)}%` : "—"}
+											</span>
+											<div className="flex items-center gap-1">
+												{ver.deepseek.runs.map((r) => (
+													<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash 1017" compact />
+												))}
+											</div>
 										</div>
-									</div>
-								</td>
+									</td>
+								)}
 								<td className="px-3 py-2 whitespace-nowrap">
-									<div className="flex items-center gap-2">
-										<span className="tnum w-8 font-semibold text-muted">
-											{ver.qwen4.passAvg2}/{ver.qwen4.totalAvg2}
-										</span>
-										<SubcheckBar pct={ver.qwen4.meanSubcheckPct} passCount={ver.qwen4.passAvg2} tone="qwen4" />
-										<span className="tnum w-9 text-[11px] text-muted">
-											{ver.qwen4.meanSubcheckPct != null ? `${ver.qwen4.meanSubcheckPct.toFixed(0)}%` : "—"}
-										</span>
-										<div className="flex items-center gap-1">
-											{ver.qwen4.runs.map((r) => (
-												<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="Qwen4-35B-A3B" compact />
-											))}
+									{ver.qwen4.totalAll > 0 || !isV10 ? (
+										<div className="flex items-center gap-2">
+											<span className="tnum w-8 font-semibold text-muted">
+												{ver.qwen4.passAvg2}/{ver.qwen4.totalAvg2}
+											</span>
+											<SubcheckBar pct={ver.qwen4.meanSubcheckPct} passCount={ver.qwen4.passAvg2} tone="qwen4" />
+											<span className="tnum w-9 text-[11px] text-muted">
+												{ver.qwen4.meanSubcheckPct != null ? `${ver.qwen4.meanSubcheckPct.toFixed(0)}%` : "—"}
+											</span>
+											<div className="flex items-center gap-1">
+												{ver.qwen4.runs.map((r) => (
+													<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="Qwen4-35B-A3B" compact />
+												))}
+											</div>
 										</div>
-									</div>
+									) : (
+										<span className="text-[11px] text-subtle">—</span>
+									)}
 								</td>
 								<td className="px-3 py-2 text-right whitespace-nowrap">
 									<Link
@@ -898,9 +1009,14 @@ function EvolutionMatrixTable({ tasks }: { tasks: EvolutionTaskSummary[] }) {
 }
 
 export function EvolutionExplorerPage() {
-	const catalog = useEvolutionCatalog();
+	const v9Catalog = useEvolutionCatalog();
+	const v10Catalog = useV10EvolutionCatalog();
 	const [params, setParams] = useSearchParams();
 	const [search, setSearch] = useState(params.get("q") ?? "");
+
+	const track: EvolutionTrack = params.get("track") === "v10" ? "v10" : "v9";
+	const isV10 = track === "v10";
+	const catalog = isV10 ? v10Catalog : v9Catalog;
 
 	const selectedCategory = params.get("category") ?? "";
 	const depth = (params.get("depth") ?? "") as DepthFilter;
@@ -914,9 +1030,20 @@ export function EvolutionExplorerPage() {
 		setParams(next, { replace: true });
 	}
 
+	function selectTrack(nextTrack: EvolutionTrack) {
+		if (nextTrack === track) return;
+		setSearch("");
+		const next = new URLSearchParams();
+		if (nextTrack === "v10") next.set("track", "v10");
+		if (viewMode === "matrix") next.set("view", "matrix");
+		setParams(next, { replace: true });
+	}
+
 	const data = catalog.data;
 	const allTasks = data?.tasks ?? [];
 	const categories = data?.categories ?? [];
+	const v9Sum = v9Catalog.data?.summary;
+	const v10Sum = v10Catalog.data?.summary;
 
 	const filteredTasks = useMemo(
 		() => filterEvolutionTasks(allTasks, { query: search, category: selectedCategory, depth, pool }),
@@ -949,48 +1076,118 @@ export function EvolutionExplorerPage() {
 	return (
 		<Page className="pb-20">
 			{/* Hero Header */}
-			<header className="rounded-xl border border-line bg-linear-to-br from-[#eef4ff] via-page to-[#edf8f4] px-6 py-7 dark:from-[#162238] dark:via-page dark:to-[#132924] sm:px-8">
+			<header
+				className={cx(
+					"rounded-xl border border-line bg-linear-to-br px-6 py-7 sm:px-8",
+					isV10
+						? "from-[#e8faf4] via-page to-[#eef4ff] dark:from-[#102b26] dark:via-page dark:to-[#162238]"
+						: "from-[#eef4ff] via-page to-[#edf8f4] dark:from-[#162238] dark:via-page dark:to-[#132924]",
+				)}
+			>
 				<div className="flex flex-wrap items-start justify-between gap-4">
 					<div className="max-w-[780px]">
-						<div className="text-[12px] font-semibold uppercase tracking-[0.06em] text-accent">
-							NetBench · Finalized 40 Pool · 10 Subdomains × 4
+						<div className="mb-2.5 flex flex-wrap items-center gap-2" role="group" aria-label="Evolution track">
+							<button
+								type="button"
+								aria-pressed={isV10}
+								onClick={() => selectTrack("v10")}
+								className={cx(
+									"rounded-md border px-3 py-1 text-[12.5px] font-semibold transition-colors",
+									isV10
+										? "border-[#0f9480] bg-[#0f9480] text-white"
+										: "border-line bg-raised text-ink hover:border-ink hover:bg-hover",
+								)}
+							>
+								v10 Real-Systems{v10Sum ? ` (${v10Sum.totalTasks} · ${v10Sum.totalVersions} vers)` : ""}
+							</button>
+							<button
+								type="button"
+								aria-pressed={!isV10}
+								onClick={() => selectTrack("v9")}
+								className={cx(
+									"rounded-md border px-3 py-1 text-[12.5px] font-semibold transition-colors",
+									!isV10
+										? "border-ink bg-ink text-page"
+										: "border-line bg-raised text-ink hover:border-ink hover:bg-hover",
+								)}
+							>
+								v9 Tree-Merge{v9Sum ? ` (${v9Sum.totalTasks} · ${v9Sum.totalVersions} vers)` : ""}
+							</button>
 						</div>
-						<PageTitle>Task Evolution Explorer</PageTitle>
+						<div className={cx("text-[12px] font-semibold uppercase tracking-[0.06em]", isV10 ? "text-[#0b7a6a] dark:text-[#5fd3c4]" : "text-accent")}>
+							{isV10
+								? "NetBench v10 · Real-Systems Pure Single-Task · 4 Live Stacks × 10 Subdomains"
+								: "NetBench · Finalized 40 Pool · 10 Subdomains × 4"}
+						</div>
+						<PageTitle>{isV10 ? "v10 Real-Systems Evolution Explorer" : "Task Evolution Explorer"}</PageTitle>
 						<p className="mt-2 text-[14px] leading-relaxed text-muted">
 							{s
-								? `${s.totalTasks} gpt-6.2-sol medium-gated tasks (${s.v9Tasks} v9 + ${s.v8KeptTasks} v8-kept) and all ${s.evoVersions} pre-hardening evolutionary rounds (${s.totalVersions} versions · ${s.totalTrajectories} Harbor 0.28.0 trajectories). Inspect every round's task spec, public diffs, and Full-Pika SSE trajectories.`
+								? isV10
+									? `${s.totalTasks} finalized gpt-6.2-sol medium-gated real-systems tasks and all ${s.evoVersions} pre-hardening evolutionary snapshots (${s.totalVersions} versions · ${s.totalTrajectories} Harbor 0.28.0 trajectories across 4 live stacks & ${s.coveredSubdomains ?? 10}/10 subdomains). Inspect every round's public spec, round-to-round diffs, and trajectories.`
+									: `${s.totalTasks} gpt-6.2-sol medium-gated tasks (${s.v9Tasks} v9 + ${s.v8KeptTasks} v8-kept) and all ${s.evoVersions} pre-hardening evolutionary rounds (${s.totalVersions} versions · ${s.totalTrajectories} Harbor 0.28.0 trajectories). Inspect every round's task spec, public diffs, and Full-Pika SSE trajectories.`
 								: "Loading NetBench task evolution dataset…"}
 						</p>
 					</div>
 					<div className="flex flex-wrap items-center gap-2 text-[12.5px]">
-						<Link
-							to="/mswea?project=netbench-v9-ds1214"
-							className="rounded-md border border-[#0284c7]/45 bg-[#0284c7]/10 px-3 py-1.5 font-medium text-[#0369a1] shadow-card hover:border-[#0284c7] hover:bg-[#0284c7]/15 dark:border-[#38bdf8]/45 dark:bg-[#38bdf8]/15 dark:text-[#7dd3fc]"
-						>
-							DS-1214 Trajectories
-						</Link>
-						<Link
-							to="/mswea?project=netbench-v9-final40-evo"
-							className="rounded-md border border-line bg-raised px-3 py-1.5 font-medium text-ink shadow-card hover:border-ink hover:bg-hover"
-						>
-							Evo & v8 Trajectories
-						</Link>
-						<Link
-							to="/mswea?project=netbench-v9"
-							className="rounded-md border border-line bg-raised px-3 py-1.5 font-medium text-ink shadow-card hover:border-ink hover:bg-hover"
-						>
-							v9 Final Trajectories
-						</Link>
-						<Link
-							to="/tasks?collection=v9"
-							className="rounded-md border border-line bg-raised px-3 py-1.5 text-muted shadow-card hover:border-ink hover:text-ink"
-						>
-							All v9 + agy Tasks
-						</Link>
+						{isV10 ? (
+							<>
+								<Link
+									to="/tasks?collection=v10"
+									className="rounded-md border border-[#0f9480] bg-[#0f9480] px-3 py-1.5 font-medium text-white shadow-card hover:opacity-90"
+								>
+									v10 Task Catalog ({s?.totalTasks ?? 55})
+								</Link>
+								<Link
+									to="/benchmark?set=v10"
+									className="rounded-md border border-line bg-raised px-3 py-1.5 font-medium text-ink shadow-card hover:border-ink hover:bg-hover"
+								>
+									v10 Leaderboard
+								</Link>
+								<Link
+									to="/mswea?project=netbench-v10-realnet"
+									className="rounded-md border border-line bg-raised px-3 py-1.5 font-medium text-ink shadow-card hover:border-ink hover:bg-hover"
+								>
+									v10 Final Trajectories
+								</Link>
+								<Link
+									to="/mswea?project=netbench-v10-evo"
+									className="rounded-md border border-line bg-raised px-3 py-1.5 text-muted shadow-card hover:border-ink hover:text-ink"
+								>
+									v10 Evo Breakthroughs ({s?.evoVersions ?? 84})
+								</Link>
+							</>
+						) : (
+							<>
+								<Link
+									to="/mswea?project=netbench-v9-ds1214"
+									className="rounded-md border border-[#0284c7]/45 bg-[#0284c7]/10 px-3 py-1.5 font-medium text-[#0369a1] shadow-card hover:border-[#0284c7] hover:bg-[#0284c7]/15 dark:border-[#38bdf8]/45 dark:bg-[#38bdf8]/15 dark:text-[#7dd3fc]"
+								>
+									DS-1214 Trajectories
+								</Link>
+								<Link
+									to="/mswea?project=netbench-v9-final40-evo"
+									className="rounded-md border border-line bg-raised px-3 py-1.5 font-medium text-ink shadow-card hover:border-ink hover:bg-hover"
+								>
+									Evo & v8 Trajectories
+								</Link>
+								<Link
+									to="/mswea?project=netbench-v9"
+									className="rounded-md border border-line bg-raised px-3 py-1.5 font-medium text-ink shadow-card hover:border-ink hover:bg-hover"
+								>
+									v9 Final Trajectories
+								</Link>
+								<Link
+									to="/tasks?collection=v9"
+									className="rounded-md border border-line bg-raised px-3 py-1.5 text-muted shadow-card hover:border-ink hover:text-ink"
+								>
+									All v9 + agy Tasks
+								</Link>
+							</>
+						)}
 					</div>
 				</div>
 
-				{/* 5 KPI Summary Cards (4 Models + Evolution Depth) */}
+				{/* KPI Summary Cards */}
 				{s && (() => {
 					const m1214 = s.modelStats?.deepseek1214;
 					const m1017 = s.modelStats?.deepseek;
@@ -998,6 +1195,101 @@ export function EvolutionExplorerPage() {
 					const fmtPct = (p: number, n: number) => (n > 0 ? `${((100 * p) / n).toFixed(1)}%` : "—");
 					const ds1214EvoCount = s.deepseek1214EvoSolvedTasks ?? m1214?.evoSolvedTaskNumbers.length ?? 0;
 					const ds1017EvoCount = s.deepseekEvoSolvedTasks ?? m1017?.evoSolvedTaskNumbers.length ?? 3;
+					if (isV10) {
+						const r3p = s.threePlusRoundTasks ?? 0;
+						const sc = s.stackCounts ?? {};
+						return (
+							<div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+								<div className="rounded-lg border border-line/90 bg-raised/90 p-3.5 shadow-card">
+									<div className="text-[11.5px] font-medium text-muted">Versions & Evolution Depth</div>
+									<div className="tnum mt-1 flex items-baseline gap-2">
+										<span className="text-[22px] font-bold tracking-tight text-ink">{s.totalVersions}</span>
+										<span className="text-[12px] text-muted">
+											({s.totalTasks} final + {s.evoVersions} evo)
+										</span>
+									</div>
+									<div className="mt-2.5 flex h-2 overflow-hidden rounded-full bg-soft">
+										<button
+											type="button"
+											onClick={() => updateParam("depth", depth === "r0" ? "" : "r0")}
+											title={`${s.oneShotTasks} tasks finalized at R0 (1-shot)`}
+											className="bg-[#0f9480] transition-opacity hover:opacity-80"
+											style={{ width: `${(100 * s.oneShotTasks) / Math.max(1, s.totalTasks)}%` }}
+										/>
+										<button
+											type="button"
+											onClick={() => updateParam("depth", depth === "r1" ? "" : "r1")}
+											title={`${s.oneRoundTasks} tasks hardened R0 → R1`}
+											className="bg-blue-glyph transition-opacity hover:opacity-80"
+											style={{ width: `${(100 * s.oneRoundTasks) / Math.max(1, s.totalTasks)}%` }}
+										/>
+										<button
+											type="button"
+											onClick={() => updateParam("depth", depth === "r2" ? "" : "r2")}
+											title={`${s.twoRoundTasks} tasks hardened R0 → R2`}
+											className="bg-yellow-glyph transition-opacity hover:opacity-80"
+											style={{ width: `${(100 * s.twoRoundTasks) / Math.max(1, s.totalTasks)}%` }}
+										/>
+										{r3p > 0 && (
+											<button
+												type="button"
+												onClick={() => updateParam("depth", depth === "r3+" ? "" : "r3+")}
+												title={`${r3p} tasks hardened R0 → R3/R4`}
+												className="bg-[#c92a2a] transition-opacity hover:opacity-80"
+												style={{ width: `${(100 * r3p) / Math.max(1, s.totalTasks)}%` }}
+											/>
+										)}
+									</div>
+									<div className="tnum mt-1.5 flex flex-wrap gap-x-2 text-[11px] text-muted">
+										<span><b className="text-[#0b7a6a] dark:text-[#5fd3c4]">{s.oneShotTasks}</b> R0</span>
+										<span><b className="text-blue">{s.oneRoundTasks}</b> R1</span>
+										<span><b className="text-yellow">{s.twoRoundTasks}</b> R2</span>
+										<span><b className="text-red">{r3p}</b> R3–R4</span>
+									</div>
+								</div>
+
+								<div className="rounded-lg border border-line/90 bg-raised/90 p-3.5 shadow-card">
+									<div className="text-[11.5px] font-medium text-model-openai">gpt-6.2-sol (medium) Gate</div>
+									<div className="tnum mt-1 flex items-baseline gap-1.5">
+										<span className="text-[22px] font-bold tracking-tight text-[#0b7a6a] dark:text-[#5fd3c4]">
+											{s.sol62mEvoPassed ?? s.evoVersions}/{s.sol62mEvoTotal ?? s.evoVersions}
+										</span>
+										<span className="text-[14px] text-muted">→</span>
+										<span className="text-[22px] font-bold tracking-tight text-red">0/{s.totalTasks}</span>
+									</div>
+									<p className="mt-1.5 text-[11.5px] leading-snug text-muted">
+										All {s.evoVersions} pre-hardening rounds solved → 0/{s.totalTasks} on hardened finals ({s.totalTrajectories} trajectories live).
+									</p>
+								</div>
+
+								<div className="rounded-lg border border-[#0f9480]/40 bg-raised/90 p-3.5 shadow-card">
+									<div className="text-[11.5px] font-medium text-[#0b7a6a] dark:text-[#5fd3c4]">4 Live Networking Stacks</div>
+									<div className="tnum mt-1 flex items-baseline gap-2">
+										<span className="text-[22px] font-bold tracking-tight text-ink">{s.coveredSubdomains ?? 10}/10</span>
+										<span className="text-[12px] text-muted">subdomains covered</span>
+									</div>
+									<p className="tnum mt-1.5 text-[11.5px] leading-snug text-muted">
+										netstack {sc.netstack ?? 0} · ebpf-dpdk {sc["ebpf-dpdk"] ?? 0} · p4 {sc.p4 ?? 0} · ns3 {sc.ns3 ?? 0}
+									</p>
+								</div>
+
+								<div className="rounded-lg border border-[#0284c7]/40 bg-raised/90 p-3.5 shadow-card">
+									<div className="text-[11.5px] font-medium text-[#0284c7] dark:text-[#38bdf8]">Wave-1 19-Task avg@2 Eval</div>
+									<div className="tnum mt-1 flex items-baseline gap-2">
+										<span className="text-[20px] font-bold tracking-tight text-ink">
+											DS1214 {m1214 ? `${m1214.finalPass}/${m1214.finalTotal}` : "—"}
+										</span>
+										<span className="text-[12px] text-muted">
+											· Q4 {mq4 ? `${mq4.finalPass}/${mq4.finalTotal}` : "—"}
+										</span>
+									</div>
+									<p className="tnum mt-1.5 text-[11.5px] leading-snug text-muted">
+										Mean sub-check: DS-1214 {m1214?.finalMeanSubcheckPct != null ? `${m1214.finalMeanSubcheckPct.toFixed(1)}%` : "—"} vs Qwen4 {mq4?.finalMeanSubcheckPct != null ? `${mq4.finalMeanSubcheckPct.toFixed(1)}%` : "—"}.
+									</p>
+								</div>
+							</div>
+						);
+					}
 					return (
 						<div className="mt-6 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
 							<div className="rounded-lg border border-line/90 bg-raised/90 p-3.5 shadow-card">
@@ -1200,6 +1492,9 @@ export function EvolutionExplorerPage() {
 							[
 								["", `All (${s?.totalTasks ?? 40})`],
 								["evolved", `Evolved (${s?.evolvedTasks ?? 19})`],
+								...(isV10 && (s?.threePlusRoundTasks ?? 0) > 0
+									? ([["r3+", `R0→R3–R4 (${s?.threePlusRoundTasks ?? 0})`]] as [DepthFilter, string][])
+									: []),
 								["r2", `R0→R1→R2 (${s?.twoRoundTasks ?? 7})`],
 								["r1", `R0→R1 (${s?.oneRoundTasks ?? 12})`],
 								["r0", `1-shot R0 (${s?.oneShotTasks ?? 21})`],
@@ -1219,19 +1514,25 @@ export function EvolutionExplorerPage() {
 							</button>
 						))}
 
-						<span className="ml-2 text-muted">Slice:</span>
-						{(
-							[
-								["", "All"],
-								["v9", `v9 (${s?.v9Tasks ?? 32})`],
-								["v8-kept", `v8-kept (${s?.v8KeptTasks ?? 8})`],
-								...(s?.deepseek1214EvoSolvedTasks
-									? ([["ds1214-evo", `DS-1214 Evo (${s.deepseek1214EvoSolvedTasks})`]] as [PoolFilter, string][])
-									: []),
-								["ds-evo", `DS-1017 Evo (${s?.deepseekEvoSolvedTasks ?? 3})`],
-								["gpu", `GPU (${s?.gpuTasks ?? 10})`],
-								["cpu", `CPU (${s?.cpuTasks ?? 30})`],
-							] as [PoolFilter, string][]
+						<span className="ml-2 text-muted">{isV10 ? "Stack / Wave:" : "Slice:"}</span>
+						{(isV10
+							? ([
+									["", "All"],
+									...(data.stacks ?? []).map((st) => [st.id as PoolFilter, `${st.id} (${st.count})`] as [PoolFilter, string]),
+									["wave1", `Wave 1 Eval (${allTasks.filter((t) => t.wave === 1).length})`],
+									["wave2", `Wave 2 New (${allTasks.filter((t) => t.wave === 2).length})`],
+								] as [PoolFilter, string][])
+							: ([
+									["", "All"],
+									["v9", `v9 (${s?.v9Tasks ?? 32})`],
+									["v8-kept", `v8-kept (${s?.v8KeptTasks ?? 8})`],
+									...(s?.deepseek1214EvoSolvedTasks
+										? ([["ds1214-evo", `DS-1214 Evo (${s.deepseek1214EvoSolvedTasks})`]] as [PoolFilter, string][])
+										: []),
+									["ds-evo", `DS-1017 Evo (${s?.deepseekEvoSolvedTasks ?? 3})`],
+									["gpu", `GPU (${s?.gpuTasks ?? 10})`],
+									["cpu", `CPU (${s?.cpuTasks ?? 30})`],
+								] as [PoolFilter, string][])
 						).map(([val, lbl]) => (
 							<button
 								key={val || "all-pool"}
@@ -1252,7 +1553,10 @@ export function EvolutionExplorerPage() {
 								type="button"
 								onClick={() => {
 									setSearch("");
-									setParams(viewMode === "matrix" ? { view: "matrix" } : {}, { replace: true });
+									const next: Record<string, string> = {};
+									if (isV10) next.track = "v10";
+									if (viewMode === "matrix") next.view = "matrix";
+									setParams(next, { replace: true });
 								}}
 								className="ml-auto text-[12px] text-muted underline underline-offset-4 hover:text-ink"
 							>
@@ -1291,7 +1595,7 @@ export function EvolutionExplorerPage() {
 					{filteredTasks.length === 0 ? (
 						<EmptyState title="No tasks match your current filters" />
 					) : viewMode === "matrix" ? (
-						<EvolutionMatrixTable tasks={filteredTasks} />
+						<EvolutionMatrixTable tasks={filteredTasks} isV10={isV10} />
 					) : (
 						<div className="mt-7 space-y-9">
 							{visibleGroups.map((group) => (
@@ -1605,14 +1909,20 @@ function RoundComparePane({
 export function EvolutionTaskDetailPage() {
 	const { id } = useParams();
 	const [params, setParams] = useSearchParams();
-	const catalog = useEvolutionCatalog();
-	const detail = useEvolutionTaskDetail(id);
+	const isV10 = params.get("track") === "v10" || isV10EvolutionTaskId(id);
+	const v9Catalog = useEvolutionCatalog();
+	const v10Catalog = useV10EvolutionCatalog();
+	const catalog = isV10 ? v10Catalog : v9Catalog;
+	const detail = useEvolutionTaskDetail(id, isV10 ? "v10" : "v9");
 
 	const task = detail.data;
 	const allTasks = catalog.data?.tasks ?? [];
 	const currentIdx = allTasks.findIndex((t) => t.id === id);
 	const prevTask = currentIdx > 0 ? allTasks[currentIdx - 1] : null;
 	const nextTask = currentIdx >= 0 && currentIdx < allTasks.length - 1 ? allTasks[currentIdx + 1] : null;
+	const backRoot = isV10 ? "/evolution?track=v10" : "/evolution";
+	const backCat = (sd: string) =>
+		isV10 ? `/evolution?track=v10&category=${encodeURIComponent(sd)}` : `/evolution?category=${encodeURIComponent(sd)}`;
 
 	const rawRound = params.get("round");
 	const selectedRound = useMemo(() => {
@@ -1667,7 +1977,7 @@ export function EvolutionTaskDetailPage() {
 		return (
 			<Page>
 				<EmptyState title="Task not found in Evolution Explorer">
-					<Link to="/evolution" className="underline">
+					<Link to={backRoot} className="underline">
 						Back to Evolution Explorer
 					</Link>
 				</EmptyState>
@@ -1680,11 +1990,11 @@ export function EvolutionTaskDetailPage() {
 			{/* Breadcrumb + Prev/Next */}
 			<div className="flex flex-wrap items-center justify-between gap-2 text-[12.5px] text-muted">
 				<div className="flex flex-wrap items-center gap-1.5">
-					<Link to="/evolution" className="font-medium text-ink hover:underline">
-						Evolution Explorer
+					<Link to={backRoot} className="font-medium text-ink hover:underline">
+						{isV10 ? "v10 Evolution Explorer" : "Evolution Explorer"}
 					</Link>
 					<span>/</span>
-					<Link to={`/evolution?category=${encodeURIComponent(task.subdomain)}`} className="hover:underline">
+					<Link to={backCat(task.subdomain)} className="hover:underline">
 						{task.categoryLabel}
 					</Link>
 					<span>/</span>
@@ -1717,10 +2027,20 @@ export function EvolutionTaskDetailPage() {
 						<div className="flex flex-wrap items-center gap-1.5 text-[11.5px] font-medium">
 							<span className="tnum rounded bg-ink px-1.5 py-0.5 font-mono font-bold text-page">#{task.number}</span>
 							<Pill tone="accent">{task.categoryLabel}</Pill>
-							<Pill tone={task.sourcePool === "v9" ? "accent" : "neutral"}>
-								{task.sourcePool === "v9" ? "v9 Tree-Merge" : "v8 Kept Base"}
-							</Pill>
-							<Pill tone={task.gpuRequired ? "yellow" : "neutral"}>{task.gpuRequired ? "GPU" : "CPU"}</Pill>
+							{isV10 && task.stack ? (
+								<span className={cx("rounded px-2 py-0.5 font-mono text-[11px] font-semibold", V10_STACK_TONES[task.stack] ?? "bg-soft text-muted")}>
+									{task.stack}
+								</span>
+							) : (
+								<Pill tone={task.sourcePool === "v9" ? "accent" : "neutral"}>
+									{task.sourcePool === "v9" ? "v9 Tree-Merge" : "v8 Kept Base"}
+								</Pill>
+							)}
+							{isV10 && task.conference ? (
+								<Pill>{task.conference}</Pill>
+							) : (
+								<Pill tone={task.gpuRequired ? "yellow" : "neutral"}>{task.gpuRequired ? "GPU" : "CPU"}</Pill>
+							)}
 							{task.reviewScore != null && <Pill>Audit {task.reviewScore}/100</Pill>}
 							<Pill tone={task.evolved ? "yellow" : "accent"}>
 								{task.evolved ? `${task.versions.length} versions (R0 → R${task.finalRound})` : "1-shot R0 Final"}
@@ -1728,7 +2048,7 @@ export function EvolutionTaskDetailPage() {
 						</div>
 						<PageTitle>{task.title}</PageTitle>
 						<div className="mt-1 font-mono text-[12.5px] text-muted">{task.id}</div>
-						{task.couplingTheme && (
+						{task.couplingTheme && !isV10 && (
 							<p className="mt-2.5 max-w-[920px] text-[13.5px] leading-relaxed text-ink/90">
 								<span className="font-semibold text-muted">Coupling Theme: </span>
 								{task.couplingTheme}
@@ -1754,11 +2074,12 @@ export function EvolutionTaskDetailPage() {
 							<div className="mt-2 text-[12px] text-muted">
 								<span className="font-medium text-ink/80">Research lineage: </span>
 								{task.inspiredBy.title} ({task.inspiredBy.venue})
+								{task.repoUrl && <span className="ml-1.5 font-mono text-[11.5px]">· {task.repoUrl}</span>}
 							</div>
 						)}
 					</div>
 					<Link
-						to={`/tasks/${encodeURIComponent(task.id)}?collection=v9`}
+						to={`/tasks/${encodeURIComponent(task.id)}?collection=${isV10 ? "v10" : "v9"}`}
 						className="shrink-0 rounded-md border border-line bg-page px-2.5 py-1.5 text-[12px] text-muted hover:border-ink hover:text-ink"
 					>
 						Standard Task Page ↗
@@ -1782,11 +2103,11 @@ export function EvolutionTaskDetailPage() {
 							</button>
 						)}
 					</div>
-					<div className="flex flex-col gap-2 lg:flex-row lg:items-center">
+					<div className={cx("flex flex-col gap-2 lg:flex-row lg:items-center", task.versions.length >= 4 && "overflow-x-auto pb-1")}>
 						{task.versions.map((ver, idx) => {
 							const active = ver.round === activeVersion.round && activeTab !== "diff";
 							return (
-								<div key={ver.roundId} className="flex min-w-0 flex-1 flex-col lg:flex-row lg:items-center">
+								<div key={ver.roundId} className={cx("flex min-w-0 flex-1 flex-col lg:flex-row lg:items-center", task.versions.length >= 4 && "lg:min-w-[215px]")}>
 									{idx > 0 && ver.diffFromPrev && (
 										<button
 											type="button"
@@ -1830,8 +2151,11 @@ export function EvolutionTaskDetailPage() {
 											</div>
 											<div className={cx("tnum mt-0.5 text-[11px]", active ? "text-page/80" : "text-muted")}>
 												sol62m {ver.sol62m.verdict === "pass" ? "✓ 1/1" : "✗ 0/1"}
-												{ver.deepseek1214 ? ` · DS1214 ${ver.deepseek1214.passAvg2}/${ver.deepseek1214.totalAvg2}` : ""} · DS1017{" "}
-												{ver.deepseek.passAvg2}/{ver.deepseek.totalAvg2} · Q4 {ver.qwen4.passAvg2}/{ver.qwen4.totalAvg2}
+												{isV10
+													? (ver.deepseek1214 && ver.deepseek1214.totalAll > 0
+														? ` · DS1214 ${ver.deepseek1214.passAvg2}/${ver.deepseek1214.totalAvg2} · Q4 ${ver.qwen4.passAvg2}/${ver.qwen4.totalAvg2}`
+														: "")
+													: `${ver.deepseek1214 ? ` · DS1214 ${ver.deepseek1214.passAvg2}/${ver.deepseek1214.totalAvg2}` : ""} · DS1017 ${ver.deepseek.passAvg2}/${ver.deepseek.totalAvg2} · Q4 ${ver.qwen4.passAvg2}/${ver.qwen4.totalAvg2}`}
 											</div>
 										</div>
 										<span className={cx("tnum shrink-0 font-mono text-[11px]", active ? "text-page/80" : "text-muted")}>
@@ -1845,11 +2169,11 @@ export function EvolutionTaskDetailPage() {
 				</div>
 			</header>
 
-			{/* Cross-Round 4-Model Evaluation & Trajectory Comparison Matrix */}
+			{/* Cross-Round Evaluation & Trajectory Comparison Matrix */}
 			<section className="mt-6 rounded-xl border border-line bg-raised p-4 shadow-card">
 				<div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
 					<h2 className="text-[14.5px] font-semibold text-ink">
-						Cross-Round Model Outcomes & Full-Pika Trajectories
+						Cross-Round Model Outcomes &amp; Full-Pika Trajectories
 					</h2>
 					<span className="text-[12px] text-muted">Click any run badge to open its 3-phase SSE Trajectory Viewer</span>
 				</div>
@@ -1860,7 +2184,7 @@ export function EvolutionTaskDetailPage() {
 								<th className="py-2 pr-3">Version</th>
 								<th className="py-2 pr-3 text-model-openai">gpt-6.2-sol (medium)</th>
 								<th className="py-2 pr-3 text-[#0284c7] dark:text-[#38bdf8]">DeepSeek 1214</th>
-								<th className="py-2 pr-3 text-model-deepseek">DeepSeek 1017</th>
+								{!isV10 && <th className="py-2 pr-3 text-model-deepseek">DeepSeek 1017</th>}
 								<th className="py-2 pr-0 text-model-qwen">Qwen4-35B-A3B</th>
 							</tr>
 						</thead>
@@ -1908,7 +2232,7 @@ export function EvolutionTaskDetailPage() {
 											</div>
 										</td>
 										<td className="py-2.5 pr-3">
-											{ver.deepseek1214 ? (
+											{ver.deepseek1214 && ver.deepseek1214.totalAll > 0 ? (
 												<div className="space-y-1.5">
 													<div className="flex items-center gap-2">
 														<span
@@ -1934,46 +2258,52 @@ export function EvolutionTaskDetailPage() {
 												<span className="text-[11.5px] text-subtle">—</span>
 											)}
 										</td>
-										<td className="py-2.5 pr-3">
-											<div className="space-y-1.5">
-												<div className="flex items-center gap-2">
-													<span
-														className={cx(
-															"tnum font-semibold",
-															ver.deepseek.passAvg2 > 0 ? "text-[#0b7a6a] dark:text-[#5fd3c4]" : "text-ink",
-														)}
-													>
-														{ver.deepseek.passAvg2}/{ver.deepseek.totalAvg2} avg@2
-													</span>
-													<SubcheckBar pct={ver.deepseek.meanSubcheckPct} passCount={ver.deepseek.passAvg2} tone="deepseek" />
-													<span className="tnum text-[11.5px] text-muted">
-														mean {ver.deepseek.meanSubcheckPct != null ? `${ver.deepseek.meanSubcheckPct.toFixed(1)}%` : "—"}
-													</span>
+										{!isV10 && (
+											<td className="py-2.5 pr-3">
+												<div className="space-y-1.5">
+													<div className="flex items-center gap-2">
+														<span
+															className={cx(
+																"tnum font-semibold",
+																ver.deepseek.passAvg2 > 0 ? "text-[#0b7a6a] dark:text-[#5fd3c4]" : "text-ink",
+															)}
+														>
+															{ver.deepseek.passAvg2}/{ver.deepseek.totalAvg2} avg@2
+														</span>
+														<SubcheckBar pct={ver.deepseek.meanSubcheckPct} passCount={ver.deepseek.passAvg2} tone="deepseek" />
+														<span className="tnum text-[11.5px] text-muted">
+															mean {ver.deepseek.meanSubcheckPct != null ? `${ver.deepseek.meanSubcheckPct.toFixed(1)}%` : "—"}
+														</span>
+													</div>
+													<div className="flex flex-wrap gap-1.5">
+														{ver.deepseek.runs.map((r) => (
+															<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash 1017" />
+														))}
+													</div>
 												</div>
-												<div className="flex flex-wrap gap-1.5">
-													{ver.deepseek.runs.map((r) => (
-														<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash 1017" />
-													))}
-												</div>
-											</div>
-										</td>
+											</td>
+										)}
 										<td className="py-2.5 pr-0">
-											<div className="space-y-1.5">
-												<div className="flex items-center gap-2">
-													<span className="tnum font-semibold text-ink">
-														{ver.qwen4.passAvg2}/{ver.qwen4.totalAvg2} avg@2
-													</span>
-													<SubcheckBar pct={ver.qwen4.meanSubcheckPct} passCount={ver.qwen4.passAvg2} tone="qwen4" />
-													<span className="tnum text-[11.5px] text-muted">
-														mean {ver.qwen4.meanSubcheckPct != null ? `${ver.qwen4.meanSubcheckPct.toFixed(1)}%` : "—"}
-													</span>
+											{ver.qwen4.totalAll > 0 || !isV10 ? (
+												<div className="space-y-1.5">
+													<div className="flex items-center gap-2">
+														<span className="tnum font-semibold text-ink">
+															{ver.qwen4.passAvg2}/{ver.qwen4.totalAvg2} avg@2
+														</span>
+														<SubcheckBar pct={ver.qwen4.meanSubcheckPct} passCount={ver.qwen4.passAvg2} tone="qwen4" />
+														<span className="tnum text-[11.5px] text-muted">
+															mean {ver.qwen4.meanSubcheckPct != null ? `${ver.qwen4.meanSubcheckPct.toFixed(1)}%` : "—"}
+														</span>
+													</div>
+													<div className="flex flex-wrap gap-1.5">
+														{ver.qwen4.runs.map((r) => (
+															<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="Qwen4-35B-A3B" />
+														))}
+													</div>
 												</div>
-												<div className="flex flex-wrap gap-1.5">
-													{ver.qwen4.runs.map((r) => (
-														<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="Qwen4-35B-A3B" />
-													))}
-												</div>
-											</div>
+											) : (
+												<span className="text-[11.5px] text-subtle">—</span>
+											)}
 										</td>
 									</tr>
 								);

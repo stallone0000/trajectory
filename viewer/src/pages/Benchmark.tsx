@@ -106,6 +106,7 @@ interface V10Benchmark {
 		paperTitle: string;
 		round: number;
 		score: number | null;
+		wave?: number;
 		cells: Record<string, {
 			status: "pass" | "partial" | "fail" | "ungraded";
 			passed: number;
@@ -141,7 +142,7 @@ export function BenchmarkPage() {
 				{([
 					["20", "20 tasks"],
 					["120", "120 tasks"],
-					["v10", "v10 Real-Systems (19)"],
+					["v10", "v10 Real-Systems"],
 				] as const).map(([key, label]) => (
 					<button
 						key={key}
@@ -161,6 +162,7 @@ export function BenchmarkPage() {
 
 function V10BenchmarkResults() {
 	const [stack, setStack] = useState("");
+	const [wave, setWave] = useState<"" | "1" | "2">("");
 	const [search, setSearch] = useState("");
 	const query = useQuery({
 		queryKey: ["netbench-v10-benchmark"],
@@ -176,15 +178,19 @@ function V10BenchmarkResults() {
 		<button className="underline" type="button" onClick={() => void query.refetch()}>Try again</button>
 	</EmptyState>;
 	const term = search.trim().toLowerCase();
+	const wave1Count = data.tasks.filter((t) => (t.wave ?? 1) === 1).length;
+	const wave2Count = data.tasks.length - wave1Count;
 	const filteredTasks = data.tasks.filter((t) =>
 		(!stack || t.stack === stack) &&
+		(!wave || String(t.wave ?? 1) === wave) &&
 		(!term || `${t.id} ${t.stack} ${t.category} ${t.conference} ${t.paperTitle}`.toLowerCase().includes(term)),
 	);
 	return (
 		<>
-			<p className="mt-3 max-w-[900px] text-[14px] leading-[1.6] text-muted">
-				<span className="font-medium text-ink">NetBench v10 Real-Systems</span> · 19 pure single-task benchmarks grounded in top-venue papers and real open-source repos across 4 live stacks (Linux 7.0 eBPF/XDP · netns/BIRD/FRR/WireGuard · P4/BMv2 · ns-3.41).{" "}
-				<Link to="/tasks?collection=v10" className="text-ink underline underline-offset-4">Browse all 19 tasks →</Link>
+			<p className="mt-3 max-w-[920px] text-[14px] leading-[1.6] text-muted">
+				<span className="font-medium text-ink">NetBench v10 Real-Systems</span> · {data.tasks.length} finalized pure single-task benchmarks grounded in top-venue papers and real open-source repos across 4 live stacks (Linux 7.0 eBPF/XDP · netns/BIRD/FRR/WireGuard · P4/BMv2 · ns-3.41).{" "}
+				<Link to="/tasks?collection=v10" className="text-ink underline underline-offset-4">Browse all {data.tasks.length} tasks →</Link>{" · "}
+				<Link to="/evolution?track=v10" className="text-ink underline underline-offset-4">v10 Evolution Explorer →</Link>
 			</p>
 			<div className="mt-6 overflow-x-auto">
 				<table className="w-full min-w-[780px] border-collapse text-left text-[13px]">
@@ -233,6 +239,23 @@ function V10BenchmarkResults() {
 			</div>
 			<div className="mt-8 flex flex-wrap items-center justify-between gap-3">
 				<div className="flex flex-wrap items-center gap-1.5 text-[12.5px]">
+					{wave2Count > 0 && (
+						<>
+							<button type="button" aria-pressed={!wave} onClick={() => setWave("")}
+								className={cx("rounded-md border px-2.5 py-1.5", !wave ? "border-[#0f9480] bg-[#0f9480] text-white" : "border-line hover:bg-hover")}>
+								All ({data.tasks.length})
+							</button>
+							<button type="button" aria-pressed={wave === "1"} onClick={() => setWave(wave === "1" ? "" : "1")}
+								className={cx("rounded-md border px-2.5 py-1.5", wave === "1" ? "border-[#0f9480] bg-[#0f9480] text-white" : "border-line hover:bg-hover")}>
+								Wave 1 Eval ({wave1Count})
+							</button>
+							<button type="button" aria-pressed={wave === "2"} onClick={() => setWave(wave === "2" ? "" : "2")}
+								className={cx("rounded-md border px-2.5 py-1.5", wave === "2" ? "border-[#0f9480] bg-[#0f9480] text-white" : "border-line hover:bg-hover")}>
+								Wave 2 New ({wave2Count})
+							</button>
+							<span className="mx-1 text-line">|</span>
+						</>
+					)}
 					<button type="button" aria-pressed={!stack} onClick={() => setStack("")}
 						className={cx("rounded-md border px-2.5 py-1.5", !stack ? "border-ink bg-ink text-page" : "border-line hover:bg-hover")}>
 						All stacks ({data.tasks.length})
@@ -248,7 +271,7 @@ function V10BenchmarkResults() {
 					})}
 				</div>
 				<input type="search" value={search} onChange={(e) => setSearch(e.target.value)}
-					placeholder="Filter 19 tasks by id, paper, stack, subdomain"
+					placeholder={`Filter ${data.tasks.length} tasks by id, paper, stack, subdomain`}
 					className="h-9 w-full max-w-[320px] rounded-md border border-line bg-page px-3 text-[13px] outline-none focus:border-ink" />
 			</div>
 			<div className="mt-4 overflow-x-auto">

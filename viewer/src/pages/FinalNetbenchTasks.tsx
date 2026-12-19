@@ -6,6 +6,7 @@ import { Icon } from "../components/icons";
 import { cx, EmptyState, Page, PageTitle } from "../components/ui";
 import { readBasePath, withBase } from "../lib/base";
 import { useMsweaData } from "../lib/mswea";
+import { useV10EvolutionCatalog } from "./EvolutionExplorer";
 import type { NetbenchTask } from "./NetbenchTasks";
 
 interface FinalTask {
@@ -52,6 +53,8 @@ interface V10Task extends FinalTask {
 	hardware: string;
 	reviewScore?: number | null;
 	hardeningRound?: number;
+	evolutionCount?: number;
+	hasEvolution?: boolean;
 	agentTimeoutSec?: number;
 	gateLabel?: string;
 	finalizedUtc?: string;
@@ -143,9 +146,13 @@ export function FinalTaskCatalog() {
 								v10 Real-Systems ({v10Count})
 							</Link>
 						)}
+						<Link to="/evolution?track=v10"
+							className="rounded-md border border-[#0f9480]/55 bg-[#0f9480]/10 px-3 py-1 font-medium text-[#0b7a6a] hover:opacity-90 dark:text-[#5fd3c4]">
+							v10 Evolution
+						</Link>
 						<Link to="/evolution"
 							className="rounded-md border border-accent bg-accent px-3 py-1 font-medium text-on-accent hover:opacity-90">
-							Evolution Explorer (40 · 66 vers)
+							v9 Evolution (40 · 66 vers)
 						</Link>
 						{v9Count > 0 && (
 							<Link to="/tasks?collection=v9"
@@ -219,6 +226,8 @@ export function FinalTaskCatalog() {
 
 export function V9TaskCatalog() {
 	const catalog = useV9Catalog();
+	const v10Catalog = useV10Catalog();
+	const v10Count = v10Catalog.data?.tasks.length ?? 0;
 	const mswea = useMsweaData();
 	const [params, setParams] = useSearchParams();
 	const [search, setSearch] = useState("");
@@ -292,11 +301,15 @@ export function V9TaskCatalog() {
 					<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
 						<Link to="/tasks?collection=v10"
 							className="rounded-md border border-[#0f9480] bg-[#0f9480] px-3 py-1 font-medium text-white hover:opacity-90">
-							v10 Real-Systems (19)
+							v10 Real-Systems{v10Count > 0 ? ` (${v10Count})` : ""}
+						</Link>
+						<Link to="/evolution?track=v10"
+							className="rounded-md border border-[#0f9480]/55 bg-[#0f9480]/10 px-3 py-1 font-medium text-[#0b7a6a] hover:opacity-90 dark:text-[#5fd3c4]">
+							v10 Evolution
 						</Link>
 						<Link to="/evolution"
 							className="rounded-md border border-accent bg-accent px-3 py-1 font-medium text-on-accent hover:opacity-90">
-							Evolution Explorer (40 · 66 vers)
+							v9 Evolution (40 · 66 vers)
 						</Link>
 						<Link to="/tasks" className="font-medium underline underline-offset-4">Final 120 tasks</Link>
 						<Link to="/benchmark?set=120" className="text-muted underline underline-offset-4 hover:text-ink">Benchmark results</Link>
@@ -451,6 +464,7 @@ const STACK_TONES: Record<string, string> = {
 
 export function V10TaskCatalog() {
 	const catalog = useV10Catalog();
+	const v10Evo = useV10EvolutionCatalog();
 	const mswea = useMsweaData();
 	const [params, setParams] = useSearchParams();
 	const [search, setSearch] = useState("");
@@ -512,6 +526,10 @@ export function V10TaskCatalog() {
 						)}
 					</div>
 					<div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[13px]">
+						<Link to="/evolution?track=v10"
+							className="rounded-md border border-accent bg-accent px-3 py-1 font-medium text-on-accent hover:opacity-90">
+							v10 Evolution ({allTasks.length} · {v10Evo.data?.summary.totalVersions ?? allTasks.length} vers)
+						</Link>
 						<Link to="/benchmark?set=v10"
 							className="rounded-md border border-[#0f9480] bg-[#0f9480] px-3 py-1 font-medium text-white hover:opacity-90">
 							v10 Leaderboard ({allTasks.length})
@@ -520,7 +538,7 @@ export function V10TaskCatalog() {
 							className="rounded-md border border-ink bg-ink px-3 py-1 font-medium text-page hover:opacity-90">
 							v9 Tree-Merge
 						</Link>
-						<Link to="/evolution" className="font-medium underline underline-offset-4">Evolution Explorer</Link>
+						<Link to="/evolution" className="font-medium underline underline-offset-4">v9 Evolution</Link>
 						<Link to="/tasks" className="text-muted underline underline-offset-4 hover:text-ink">Final 120 tasks</Link>
 					</div>
 				</div>
@@ -613,23 +631,30 @@ export function V10TaskCatalog() {
 												)}
 											</Link>
 											<div className="space-y-1.5">
-												{runs.length > 0 && (
-													<div className="flex flex-wrap items-center gap-1.5 pt-1">
-														{runs.map(([sid, run]) => (
-															<Link key={sid} to={`/s/${sid}`}
-																title={`Open trajectory: ${run.model} (${run.verdict}${run.detail ? ` · ${run.detail}` : ""})`}
-																className={cx("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium hover:underline",
-																	run.verdict === "pass"
-																		? "border-[#0f9480]/50 bg-[#0f9480]/10 text-[#0b7a6a] dark:text-[#5fd3c4]"
-																		: run.verdict === "fail"
-																			? "border-red/40 bg-red-soft text-red"
-																			: "border-line bg-soft text-muted")}>
-																<span>{run.verdict === "pass" ? "✓" : run.verdict === "fail" ? "✗" : "–"}</span>
-																<span>{run.model.split("/").pop()}</span>
-															</Link>
-														))}
-													</div>
-												)}
+												<div className="flex flex-wrap items-center gap-1.5 pt-1">
+													<Link to={`/evolution/${encodeURIComponent(task.id)}`}
+														title={task.hasEvolution ? `Inspect all ${task.evolutionCount} versions (R0 → R${task.hardeningRound}) & public diffs` : "Inspect in v10 Evolution Explorer"}
+														className={cx("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium hover:underline",
+															task.hasEvolution
+																? "border-accent/45 bg-accent-soft text-accent"
+																: "border-line bg-soft text-muted")}>
+														<Icon name="branch" size={11} />
+														<span>{task.hasEvolution ? `R0→R${task.hardeningRound} (${task.evolutionCount} vers)` : "1-shot R0"}</span>
+													</Link>
+													{runs.map(([sid, run]) => (
+														<Link key={sid} to={`/s/${sid}`}
+															title={`Open trajectory: ${run.model} (${run.verdict}${run.detail ? ` · ${run.detail}` : ""})`}
+															className={cx("inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-[11px] font-medium hover:underline",
+																run.verdict === "pass"
+																	? "border-[#0f9480]/50 bg-[#0f9480]/10 text-[#0b7a6a] dark:text-[#5fd3c4]"
+																	: run.verdict === "fail"
+																		? "border-red/40 bg-red-soft text-red"
+																		: "border-line bg-soft text-muted")}>
+															<span>{run.verdict === "pass" ? "✓" : run.verdict === "fail" ? "✗" : "–"}</span>
+															<span>{run.model.split("/").pop()}</span>
+														</Link>
+													))}
+												</div>
 												<div className="break-words font-mono text-[11.5px] text-muted">{task.id}</div>
 											</div>
 										</div>

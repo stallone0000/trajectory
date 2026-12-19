@@ -154,7 +154,7 @@ def main() -> None:
     request_ids: set[str] = set()
     # Only expose scrubbed Context Drawer requests for explicitly opted-in Harbor benchmark projects
     # (never expose legacy personal/trial sessions' raw owner requests).
-    req_projects = {p.strip() for p in os.environ.get("PIKA_PUBLIC_REQUEST_PROJECTS", "netbench-v9,netbench-v9-ds1214,netbench-v9-agy40,netbench-v9-final40-evo,netbench-v9-evo,netbench-v9-breakthroughs,netbench-v10-realnet").split(",") if p.strip()}
+    req_projects = {p.strip() for p in os.environ.get("PIKA_PUBLIC_REQUEST_PROJECTS", "netbench-v9,netbench-v9-ds1214,netbench-v9-agy40,netbench-v9-final40-evo,netbench-v9-evo,netbench-v9-breakthroughs,netbench-v10-realnet,netbench-v10-evo").split(",") if p.strip()}
     for s in sessions:
         sid = s["id"]
         d = f"s/{sid}/"

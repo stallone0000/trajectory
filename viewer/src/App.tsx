@@ -81,6 +81,7 @@ export function AppRoutes() {
 				<Route path="tasks/evolution" element={<Navigate to="/public/evolution" replace />} />
 				<Route path="tasks/:id" element={<NetbenchTaskPage />} />
 				<Route path="evolution" element={<EvolutionExplorerPage />} />
+				<Route path="evolution/v10" element={<Navigate to="/public/evolution?track=v10" replace />} />
 				<Route path="evolution/:id" element={<EvolutionTaskDetailPage />} />
 				<Route path="s/:id" element={<Suspense fallback={<SessionPageLoading />}><SessionViewPage /></Suspense>} />
 				<Route path="statistics" element={<Suspense fallback={<SessionPageLoading />}><StatisticsPage /></Suspense>} />

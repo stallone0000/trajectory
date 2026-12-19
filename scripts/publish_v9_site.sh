@@ -56,6 +56,7 @@ if ! curl -fsS --noproxy "*" -m 2 http://127.0.0.1:7171/api/health >/dev/null 2>
     "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v9-breakthroughs --yes >/dev/null 2>&1 || true
   fi
   "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v10-realnet --yes >/dev/null 2>&1 || true
+  "$PIKA_BIN" --data-dir "$PIKA_DATA" delete project netbench-v10-evo --yes >/dev/null 2>&1 || true
   python3 -c 'import sqlite3, sys; c=sqlite3.connect(sys.argv[1]); c.execute("DELETE FROM deleted_streams WHERE deleted_at >= ?", (int(sys.argv[2])-5000,)); c.commit()' "$PIKA_DATA/pika.db" "$BEFORE_TS"
   "$PIKA_BIN" --data-dir "$PIKA_DATA" serve --bind 127.0.0.1:7171 --auth none --visitor-analytics off >> "$PIKA_DATA/serve.log" 2>&1 &
   PIKA_PID=$!
@@ -83,19 +84,21 @@ fi
 git add netbench-site/netbench-v9-tasks.json netbench-site/netbench-v9 \
   netbench-site/netbench-v10-tasks.json netbench-site/netbench-v10 netbench-site/benchmark-v10.json \
   netbench-site/netbench-evolution.json netbench-site/netbench-evolution \
+  netbench-site/netbench-v10-evolution.json netbench-site/netbench-v10-evolution \
   mswea-projects.json site scripts viewer
 
-if git diff --cached -- ':(exclude)scripts/publish_v9_site.sh' ':(exclude)scripts/pika_snapshot.py' ':(exclude)scripts/netbench_v9_export.py' ':(exclude)scripts/netbench_v10_export.py' | grep -E '^\+[^+]' | grep -qE 'github_pat_|-----BEGIN .*PRIVATE KEY|api\.render\.com/deploy|pkn_[A-Za-z0-9_-]{16,}'; then
+if git diff --cached -- ':(exclude)scripts/publish_v9_site.sh' ':(exclude)scripts/pika_snapshot.py' ':(exclude)scripts/netbench_v9_export.py' ':(exclude)scripts/netbench_v10_export.py' ':(exclude)scripts/netbench_v10_evolution_export.py' | grep -E '^\+[^+]' | grep -qE 'github_pat_|-----BEGIN .*PRIVATE KEY|api\.render\.com/deploy|pkn_[A-Za-z0-9_-]{16,}'; then
   echo "ABORT: secret pattern detected in staged diff!" >&2
   exit 1
 fi
 
 V10_TASKS="$(python3 -c 'import json; print(len(json.load(open("netbench-site/netbench-v10-tasks.json"))["tasks"]))')"
-V10_TRAJS="$(python3 -c 'import json; s=json.load(open("mswea-projects.json"))["sessions"]; print(sum(1 for v in s.values() if v.get("project")=="netbench-v10-realnet"))')"
+V10_VERS="$(python3 -c 'import json; print(json.load(open("netbench-site/netbench-v10-evolution.json"))["summary"]["totalVersions"])')"
+V10_TRAJS="$(python3 -c 'import json; s=json.load(open("mswea-projects.json"))["sessions"]; print(sum(1 for v in s.values() if v.get("project") in ("netbench-v10-realnet", "netbench-v10-evo")))')"
 TOTAL_TRAJS="$(python3 -c 'import json; print(len(json.load(open("mswea-projects.json"))["sessions"]))')"
 if ! git diff --cached --quiet; then
   git -c user.name="trajectory-bot" -c user.email="trajectory-bot@users.noreply.github.com" \
-    commit -m "Publish NetBench v10 Real-Systems (${V10_TASKS} tasks, ${V10_TRAJS} trajectories: sol62m + ds1214 & qwen4-35b-a3b avg@2; ${TOTAL_TRAJS} total benchmark trajectories)"
+    commit -m "Publish NetBench v10 Real-Systems (${V10_TASKS} tasks, ${V10_VERS} versions incl. evo, ${V10_TRAJS} v10 trajectories; ${TOTAL_TRAJS} total benchmark trajectories)"
 fi
 
 PAT_FILE="$HOME/.config/trajectory-render/github_pat"
