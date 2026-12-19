@@ -1,7 +1,7 @@
 {
  "name": "NetBench v10 Real-Systems (55 Tasks)",
  "project": "netbench-v10-realnet",
- "generatedUtc": "2026-12-19T14:54:59+00:00",
+ "generatedUtc": "2026-12-19T15:45:45+00:00",
  "stacks": [
   {
    "id": "ebpf-dpdk",
@@ -150,6 +150,49 @@
    }
   },
   {
+   "id": "minimax-m4",
+   "label": "minimax-m4",
+   "protocol": "avg@2",
+   "provider": "XHS-MaaS",
+   "trialsTotal": 38,
+   "trialsPassed": 2,
+   "avgRate": 0.0526,
+   "tasksEvaluated": 19,
+   "tasksPassed": 2,
+   "passAtK": 0.1053,
+   "meanSubcheckRate": 0.348,
+   "avgSteps": 67.6,
+   "avgTokens": 4475755.0,
+   "avgDurationMs": 4404157.0,
+   "totalCost": 0.0,
+   "byStack": {
+    "p4": {
+     "tasks": 12,
+     "trials": 8,
+     "passed": 0,
+     "tasksPassed": 0
+    },
+    "netstack": {
+     "tasks": 19,
+     "trials": 10,
+     "passed": 0,
+     "tasksPassed": 0
+    },
+    "ns3": {
+     "tasks": 12,
+     "trials": 6,
+     "passed": 0,
+     "tasksPassed": 0
+    },
+    "ebpf-dpdk": {
+     "tasks": 12,
+     "trials": 14,
+     "passed": 2,
+     "tasksPassed": 2
+    }
+   }
+  },
+  {
    "id": "qwen4-35b-a3b",
    "label": "qwen4-35b-a3b",
    "protocol": "avg@2",
@@ -233,6 +276,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -280,6 +329,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -322,6 +377,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -400,6 +461,41 @@
        "durationMs": 5461427,
        "cost": 1.00536,
        "detail": "hidden tests 0/37 · AgentTimeoutError"
+      }
+     ]
+    },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28e53-1449-74e1-bc35-9de16dd53b63",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        28,
+        37
+       ],
+       "steps": 98,
+       "tokens": 8112033,
+       "durationMs": 5452828,
+       "cost": 0.0,
+       "detail": "hidden tests 28/37 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28e53-7719-7d26-92d8-523bf05bebd8",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        27,
+        37
+       ],
+       "steps": 101,
+       "tokens": 9026397,
+       "durationMs": 5400873,
+       "cost": 0.0,
+       "detail": "hidden tests 27/37 · AgentTimeoutError"
       }
      ]
     },
@@ -508,6 +604,41 @@
       }
      ]
     },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28e53-1e82-7bd3-80a8-05ffff6f6737",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        24,
+        28
+       ],
+       "steps": 90,
+       "tokens": 6770269,
+       "durationMs": 5400870,
+       "cost": 0.0,
+       "detail": "hidden tests 24/28 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28e53-8005-7876-9f50-4e46339d6293",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        20,
+        28
+       ],
+       "steps": 75,
+       "tokens": 4120386,
+       "durationMs": 5445050,
+       "cost": 0.0,
+       "detail": "hidden tests 20/28 · AgentTimeoutError"
+      }
+     ]
+    },
     "qwen4-35b-a3b": {
      "status": "fail",
      "passed": 0,
@@ -610,6 +741,41 @@
        "durationMs": 3840306,
        "cost": 0.600585,
        "detail": "hidden tests 1/19 · AgentTimeoutError"
+      }
+     ]
+    },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28ea5-e852-7f92-a05f-58000fd5942c",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        6,
+        19
+       ],
+       "steps": 60,
+       "tokens": 3687859,
+       "durationMs": 3601452,
+       "cost": 0.0,
+       "detail": "hidden tests 6/19 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28ea6-678d-7039-bdc1-3b55b34b0afd",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        5,
+        19
+       ],
+       "steps": 52,
+       "tokens": 2288668,
+       "durationMs": 3621486,
+       "cost": 0.0,
+       "detail": "hidden tests 5/19 · AgentTimeoutError"
       }
      ]
     },
@@ -718,6 +884,41 @@
       }
      ]
     },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28ea6-2bdf-7c35-a22e-5ad4c2fa72de",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        8,
+        27
+       ],
+       "steps": 41,
+       "tokens": 1564362,
+       "durationMs": 3600852,
+       "cost": 0.0,
+       "detail": "hidden tests 8/27 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28ea6-97ff-7821-ac3d-7287f6720607",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        8,
+        27
+       ],
+       "steps": 65,
+       "tokens": 3098029,
+       "durationMs": 4145515,
+       "cost": 0.0,
+       "detail": "hidden tests 8/27 · AgentTimeoutError"
+      }
+     ]
+    },
     "qwen4-35b-a3b": {
      "status": "fail",
      "passed": 0,
@@ -823,6 +1024,41 @@
       }
      ]
     },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28e53-2887-767a-8453-4fabe087ab3e",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        16,
+        29
+       ],
+       "steps": 62,
+       "tokens": 3437894,
+       "durationMs": 5478033,
+       "cost": 0.0,
+       "detail": "hidden tests 16/29 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28e53-873a-7452-8cf2-7f6eec1735b9",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        17,
+        29
+       ],
+       "steps": 69,
+       "tokens": 3555720,
+       "durationMs": 5400890,
+       "cost": 0.0,
+       "detail": "hidden tests 17/29 · AgentTimeoutError"
+      }
+     ]
+    },
     "qwen4-35b-a3b": {
      "status": "fail",
      "passed": 0,
@@ -894,6 +1130,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -975,6 +1217,41 @@
       }
      ]
     },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28e53-2bea-7742-aef1-6610525a17e5",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        1,
+        22
+       ],
+       "steps": 158,
+       "tokens": 13384326,
+       "durationMs": 5411510,
+       "cost": 0.0,
+       "detail": "hidden tests 1/22 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28e53-8f31-7427-9a03-d5d2e99ece47",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        1,
+        22
+       ],
+       "steps": 220,
+       "tokens": 18782770,
+       "durationMs": 5424527,
+       "cost": 0.0,
+       "detail": "hidden tests 1/22 · AgentTimeoutError"
+      }
+     ]
+    },
     "qwen4-35b-a3b": {
      "status": "fail",
      "passed": 0,
@@ -1046,6 +1323,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -1127,6 +1410,41 @@
       }
      ]
     },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28ea6-3329-7654-ae7b-864bd7a22485",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        1,
+        28
+       ],
+       "steps": 70,
+       "tokens": 4227509,
+       "durationMs": 3762674,
+       "cost": 0.0,
+       "detail": "hidden tests 1/28 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28ea6-b070-76c5-a7da-49ffa5531db0",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        1,
+        28
+       ],
+       "steps": 33,
+       "tokens": 995242,
+       "durationMs": 3643987,
+       "cost": 0.0,
+       "detail": "hidden tests 1/28 · AgentTimeoutError"
+      }
+     ]
+    },
     "qwen4-35b-a3b": {
      "status": "fail",
      "passed": 0,
@@ -1198,6 +1516,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -1275,6 +1599,41 @@
        "tokens": 862817,
        "durationMs": 5476901,
        "cost": 0.069196,
+       "detail": "hidden tests 0/39 · AgentTimeoutError"
+      }
+     ]
+    },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28e53-33a6-7fdd-ab22-dae6fbf2af05",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        39
+       ],
+       "steps": 46,
+       "tokens": 1643217,
+       "durationMs": 5555641,
+       "cost": 0.0,
+       "detail": "hidden tests 0/39 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28e53-96c7-773f-9d87-49ba5ec9d5c6",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        39
+       ],
+       "steps": 41,
+       "tokens": 1505257,
+       "durationMs": 5472766,
+       "cost": 0.0,
        "detail": "hidden tests 0/39 · AgentTimeoutError"
       }
      ]
@@ -1384,6 +1743,41 @@
       }
      ]
     },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28e53-5adc-7c54-86cc-7e5aff23f221",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        866
+       ],
+       "steps": 75,
+       "tokens": 3977194,
+       "durationMs": 5569391,
+       "cost": 0.0,
+       "detail": "hidden tests 0/1 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28e53-c2b4-71ff-b17c-fb2a2cca9202",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        7,
+        866
+       ],
+       "steps": 66,
+       "tokens": 3372232,
+       "durationMs": 5430878,
+       "cost": 0.0,
+       "detail": "hidden tests 7/8 · AgentTimeoutError"
+      }
+     ]
+    },
     "qwen4-35b-a3b": {
      "status": "fail",
      "passed": 0,
@@ -1455,6 +1849,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -1533,6 +1933,41 @@
        "durationMs": 5406332,
        "cost": 1.051736,
        "detail": "hidden tests 15/30 · AgentTimeoutError"
+      }
+     ]
+    },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28e53-52fc-7664-9379-c7927b4829c9",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        7,
+        30
+       ],
+       "steps": 52,
+       "tokens": 2622409,
+       "durationMs": 5511887,
+       "cost": 0.0,
+       "detail": "hidden tests 7/30 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28e53-ba6b-7c81-905f-6b1193e0a52e",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        0,
+        30
+       ],
+       "steps": 91,
+       "tokens": 5846005,
+       "durationMs": 5545904,
+       "cost": 0.0,
+       "detail": "hidden tests 0/30 · AgentTimeoutError"
       }
      ]
     },
@@ -1641,6 +2076,41 @@
       }
      ]
     },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28e53-4b29-7f61-9118-95a09cb22578",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        164,
+        168
+       ],
+       "steps": 100,
+       "tokens": 9166059,
+       "durationMs": 5533512,
+       "cost": 0.0,
+       "detail": "hidden tests 164/168 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28e53-b264-761f-88d2-ec7b5e1b069a",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        164,
+        168
+       ],
+       "steps": 88,
+       "tokens": 6153235,
+       "durationMs": 5493983,
+       "cost": 0.0,
+       "detail": "hidden tests 164/168 · AgentTimeoutError"
+      }
+     ]
+    },
     "qwen4-35b-a3b": {
      "status": "fail",
      "passed": 0,
@@ -1743,6 +2213,41 @@
        "durationMs": 3662966,
        "cost": 0.386152,
        "detail": "hidden tests 0/22 · AgentTimeoutError"
+      }
+     ]
+    },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28ea6-4355-7a5e-b22e-66090db10d21",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        22
+       ],
+       "steps": 18,
+       "tokens": 599292,
+       "durationMs": 3613019,
+       "cost": 0.0,
+       "detail": "hidden tests 0/22 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28ea6-cc3b-73d5-9285-02b1f6c9d863",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        6,
+        22
+       ],
+       "steps": 37,
+       "tokens": 1875347,
+       "durationMs": 3600876,
+       "cost": 0.0,
+       "detail": "hidden tests 6/22 · AgentTimeoutError"
       }
      ]
     },
@@ -1851,6 +2356,41 @@
       }
      ]
     },
+    "minimax-m4": {
+     "status": "partial",
+     "passed": 1,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28eb5-efc4-7687-81e4-095b1b062d90",
+       "sample": 1,
+       "verdict": "pass",
+       "cases": [
+        11,
+        11
+       ],
+       "steps": 34,
+       "tokens": 1493011,
+       "durationMs": 3602661,
+       "cost": 0.0,
+       "detail": "hidden tests 11/11 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28ea7-2765-7f43-956f-17cb0a33d478",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        1,
+        11
+       ],
+       "steps": 34,
+       "tokens": 1867270,
+       "durationMs": 3600883,
+       "cost": 0.0,
+       "detail": "hidden tests 1/11 · AgentTimeoutError"
+      }
+     ]
+    },
     "qwen4-35b-a3b": {
      "status": "fail",
      "passed": 0,
@@ -1953,6 +2493,41 @@
        "durationMs": 3699980,
        "cost": 0.60881,
        "detail": "hidden tests 23/36 · AgentTimeoutError"
+      }
+     ]
+    },
+    "minimax-m4": {
+     "status": "partial",
+     "passed": 1,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28ea5-fdbe-75aa-b12d-6a9975f57d25",
+       "sample": 1,
+       "verdict": "pass",
+       "cases": [
+        36,
+        36
+       ],
+       "steps": 62,
+       "tokens": 4077682,
+       "durationMs": 3639883,
+       "cost": 0.0,
+       "detail": "hidden tests 36/36 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28ea8-0c58-7723-ae33-7fa110e27be5",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        34,
+        36
+       ],
+       "steps": 47,
+       "tokens": 2130201,
+       "durationMs": 3603524,
+       "cost": 0.0,
+       "detail": "hidden tests 34/36 · AgentTimeoutError"
       }
      ]
     },
@@ -2061,6 +2636,41 @@
       }
      ]
     },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28e97-5c0b-7198-bd0e-a628c57c460b",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        2,
+        27
+       ],
+       "steps": 59,
+       "tokens": 3566888,
+       "durationMs": 3608496,
+       "cost": 0.0,
+       "detail": "hidden tests 2/27 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28ea6-e165-73af-a51d-547e96953ef9",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        2,
+        27
+       ],
+       "steps": 64,
+       "tokens": 3488276,
+       "durationMs": 3736061,
+       "cost": 0.0,
+       "detail": "hidden tests 2/27 · AgentTimeoutError"
+      }
+     ]
+    },
     "qwen4-35b-a3b": {
      "status": "fail",
      "passed": 0,
@@ -2132,6 +2742,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -2210,6 +2826,41 @@
        "durationMs": 3709081,
        "cost": 0.356912,
        "detail": "hidden tests 14/27 · AgentTimeoutError"
+      }
+     ]
+    },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28e8b-1d95-7927-bb77-24b9b2adbdd1",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        11,
+        27
+       ],
+       "steps": 56,
+       "tokens": 3289512,
+       "durationMs": 3636822,
+       "cost": 0.0,
+       "detail": "hidden tests 11/27 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28ea6-9efc-7f49-b7fc-e9a695f32eef",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        13,
+        27
+       ],
+       "steps": 83,
+       "tokens": 8317647,
+       "durationMs": 3600895,
+       "cost": 0.0,
+       "detail": "hidden tests 13/27 · AgentTimeoutError"
       }
      ]
     },
@@ -2318,6 +2969,41 @@
       }
      ]
     },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28e53-d229-7e56-90fe-5cbdc3a989fd",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        125
+       ],
+       "steps": 36,
+       "tokens": 1021822,
+       "durationMs": 3620295,
+       "cost": 0.0,
+       "detail": "hidden tests 0/125 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28ea6-4c5d-7346-98af-9d7783d8c705",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        121,
+        125
+       ],
+       "steps": 69,
+       "tokens": 5637184,
+       "durationMs": 3603022,
+       "cost": 0.0,
+       "detail": "hidden tests 121/125 · AgentTimeoutError"
+      }
+     ]
+    },
     "qwen4-35b-a3b": {
      "status": "fail",
      "passed": 0,
@@ -2389,6 +3075,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -2467,6 +3159,41 @@
        "durationMs": 5465822,
        "cost": 1.119407,
        "detail": "hidden tests 17/17 · AgentTimeoutError"
+      }
+     ]
+    },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28e53-4316-7db4-8fa4-ec28174023c2",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        0,
+        17
+       ],
+       "steps": 70,
+       "tokens": 4850015,
+       "durationMs": 5426117,
+       "cost": 0.0,
+       "detail": "hidden tests 0/17 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28e53-62da-7239-b0a8-f67945c1a0e6",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        2,
+        17
+       ],
+       "steps": 64,
+       "tokens": 4321926,
+       "durationMs": 4428686,
+       "cost": 0.0,
+       "detail": "hidden tests 2/17"
       }
      ]
     },
@@ -2575,6 +3302,41 @@
       }
      ]
     },
+    "minimax-m4": {
+     "status": "fail",
+     "passed": 0,
+     "total": 2,
+     "runs": [
+      {
+       "sessionId": "01a28e75-3f74-7679-9862-2cac49673456",
+       "sample": 1,
+       "verdict": "fail",
+       "cases": [
+        1,
+        29
+       ],
+       "steps": 73,
+       "tokens": 5974855,
+       "durationMs": 3601210,
+       "cost": 0.0,
+       "detail": "hidden tests 1/29 · AgentTimeoutError"
+      },
+      {
+       "sessionId": "01a28ea6-97eb-757e-aec5-aac3b8d41c34",
+       "sample": 2,
+       "verdict": "fail",
+       "cases": [
+        1,
+        29
+       ],
+       "steps": 11,
+       "tokens": 230675,
+       "durationMs": 531023,
+       "cost": 0.0,
+       "detail": "hidden tests 1/29"
+      }
+     ]
+    },
     "qwen4-35b-a3b": {
      "status": "fail",
      "passed": 0,
@@ -2651,6 +3413,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -2693,6 +3461,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -2745,6 +3519,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -2787,6 +3567,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -2839,6 +3625,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -2881,6 +3673,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -2933,6 +3731,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -2975,6 +3779,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -3027,6 +3837,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -3069,6 +3885,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -3121,6 +3943,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -3163,6 +3991,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -3215,6 +4049,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -3257,6 +4097,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -3309,6 +4155,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -3351,6 +4203,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -3403,6 +4261,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -3445,6 +4309,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -3497,6 +4367,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -3539,6 +4415,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -3591,6 +4473,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -3633,6 +4521,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -3685,6 +4579,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -3727,6 +4627,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,
@@ -3779,6 +4685,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -3826,6 +4738,12 @@
      "total": 0,
      "runs": []
     },
+    "minimax-m4": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
     "qwen4-35b-a3b": {
      "status": "ungraded",
      "passed": 0,
@@ -3868,6 +4786,12 @@
      ]
     },
     "deepseek-v4.1-flash-1214": {
+     "status": "ungraded",
+     "passed": 0,
+     "total": 0,
+     "runs": []
+    },
+    "minimax-m4": {
      "status": "ungraded",
      "passed": 0,
      "total": 0,

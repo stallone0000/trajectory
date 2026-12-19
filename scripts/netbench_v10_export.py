@@ -24,6 +24,7 @@ HERE = pathlib.Path(__file__).resolve().parent.parent
 DEFAULT_BENCH_ROOT = pathlib.Path("/data/shared/benchmarks/network-agent-benchmark-20261107")
 DEFAULT_V10_SYNTH_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-synth-20261218-v10-realnet")
 DEFAULT_V10_EVAL_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-eval-v10-realnet-20261219")
+DEFAULT_V10_M4_EVAL_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-eval-v10-minimax-m4-20261219")
 V10_PROJECT = "netbench-v10-realnet"
 
 MAX_FILE_CONTENT = 1_000_000
@@ -219,27 +220,29 @@ def build_benchmark_v10_json(
     ]
 
     # Map (task_id, model_key) -> list of sample runs sorted by sample index
-    # Normalize model_key to one of: gpt-6.2-sol, deepseek-v4.1-flash-1214, qwen4-35b-a3b
+    # Normalize model_key to one of: gpt-6.2-sol, deepseek-v4.1-flash-1214, minimax-m4, qwen4-35b-a3b
     def norm_model(m: str) -> str:
         low = m.lower()
         if "gpt-6.2-sol" in low:
             return "gpt-6.2-sol"
         if "deepseek-v4.1-flash-1214" in low:
             return "deepseek-v4.1-flash-1214"
+        if "minimax-m4" in low:
+            return "minimax-m4"
         if "qwen4-35b-a3b" in low:
             return "qwen4-35b-a3b"
         return m.split("/")[-1]
 
-    # Also load ledger for exact verifier check counts & sub-check rates
+    # Also load ledgers (Bailian + XHS-MaaS MiniMax M4) for exact verifier check counts & sub-check rates
     ledger_by_key: dict[tuple[str, str, int], dict[str, Any]] = {}
-    ledger_p = v10_eval_root / "EVAL-LEDGER.jsonl"
-    if ledger_p.is_file():
-        for ln in ledger_p.read_text(encoding="utf-8").splitlines():
-            if not ln.strip():
-                continue
-            r = json.loads(ln)
-            if r.get("valid_execution"):
-                ledger_by_key[(norm_model(str(r["model"])), str(r["task_id"]), int(r.get("sample", 1)))] = r
+    for ledger_p in (v10_eval_root / "EVAL-LEDGER.jsonl", DEFAULT_V10_M4_EVAL_ROOT / "EVAL-LEDGER.jsonl"):
+        if ledger_p.is_file():
+            for ln in ledger_p.read_text(encoding="utf-8").splitlines():
+                if not ln.strip():
+                    continue
+                r = json.loads(ln)
+                if r.get("valid_execution"):
+                    ledger_by_key[(norm_model(str(r["model"])), str(r["task_id"]), int(r.get("sample", 1)))] = r
 
     # Compute canonical full-suite denominator per task (guards against fail-fast early-abort smaller totals like 4/5 vs 866)
     canonical_total: dict[str, int] = {}
@@ -290,6 +293,7 @@ def build_benchmark_v10_json(
     models_spec = [
         {"id": "gpt-6.2-sol", "label": "gpt-6.2-sol (medium)", "protocol": "avg@1 gate", "provider": "OpenAI / Codex"},
         {"id": "deepseek-v4.1-flash-1214", "label": "deepseek-v4.1-flash-1214", "protocol": "avg@2", "provider": "Alibaba Cloud Model Studio"},
+        {"id": "minimax-m4", "label": "minimax-m4", "protocol": "avg@2", "provider": "XHS-MaaS"},
         {"id": "qwen4-35b-a3b", "label": "qwen4-35b-a3b", "protocol": "avg@2", "provider": "Alibaba Cloud Model Studio"},
     ]
 

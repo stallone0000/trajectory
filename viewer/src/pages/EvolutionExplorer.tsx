@@ -88,6 +88,7 @@ export interface EvolutionVersionSummary {
 	sol62m: Sol62mVersionSummary;
 	deepseek: ModelVersionAggregate;
 	deepseek1214?: ModelVersionAggregate;
+	minimaxM4?: ModelVersionAggregate;
 	qwen4: ModelVersionAggregate;
 }
 
@@ -165,6 +166,7 @@ export interface EvolutionCatalog {
 		modelStats?: {
 			deepseek?: ModelSummaryStats;
 			deepseek1214?: ModelSummaryStats;
+			minimaxM4?: ModelSummaryStats;
 			qwen4?: ModelSummaryStats;
 		};
 		sseStats?: {
@@ -401,7 +403,7 @@ function SubcheckBar({
 }: {
 	pct: number | null;
 	passCount?: number;
-	tone: "deepseek" | "deepseek1214" | "qwen4" | "sol62m";
+	tone: "deepseek" | "deepseek1214" | "minimax" | "qwen4" | "sol62m";
 }) {
 	const width = pct == null ? 0 : Math.max(0, Math.min(100, pct));
 	const fill =
@@ -409,11 +411,13 @@ function SubcheckBar({
 			? "bg-[#0f9480] dark:bg-[#1aa898]"
 			: tone === "deepseek1214"
 				? "bg-[#0284c7]/80 dark:bg-[#38bdf8]/80"
-				: tone === "deepseek"
-					? "bg-model-deepseek/75"
-					: tone === "qwen4"
-						? "bg-model-qwen/75"
-						: "bg-model-openai/75";
+				: tone === "minimax"
+					? "bg-[#e11d48]/80 dark:bg-[#fb7185]/80"
+					: tone === "deepseek"
+						? "bg-model-deepseek/75"
+						: tone === "qwen4"
+							? "bg-model-qwen/75"
+							: "bg-model-openai/75";
 	return (
 		<div className="h-1.5 w-14 overflow-hidden rounded-full bg-soft" aria-hidden="true">
 			<div className={cx("h-full rounded-full transition-all", fill)} style={{ width: `${width}%` }} />
@@ -534,7 +538,10 @@ function VersionRoundCard({ task, version }: { task: EvolutionTaskSummary; versi
 	const dsPassed = version.deepseek.passAvg2 > 0;
 	const ds1214 = version.deepseek1214;
 	const ds1214Passed = (ds1214?.passAvg2 ?? 0) > 0;
+	const m4 = version.minimaxM4;
+	const m4Passed = (m4?.passAvg2 ?? 0) > 0;
 	const showDs1214 = !!ds1214 && (!isV10 || ds1214.totalAll > 0);
+	const showM4 = isV10 && !!m4 && m4.totalAll > 0;
 	const showDs1017 = !isV10;
 	const showQwen4 = !isV10 || version.qwen4.totalAll > 0;
 	return (
@@ -603,6 +610,35 @@ function VersionRoundCard({ task, version }: { task: EvolutionTaskSummary; versi
 						<div className="flex shrink-0 items-center gap-1">
 							{ds1214.runs.map((r) => (
 								<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="DeepSeek V4.1 Flash 1214" compact />
+							))}
+						</div>
+					</div>
+				)}
+
+				{/* MiniMax M4 (XHS-MaaS) */}
+				{showM4 && m4 && (
+					<div className="flex items-center justify-between gap-2">
+						<div className="flex min-w-0 items-center gap-1.5">
+							<span className="shrink-0 font-medium text-[#e11d48] dark:text-[#fb7185]">M4</span>
+							<span
+								className={cx(
+									"tnum rounded px-1 py-0.25 text-[10.5px] font-semibold",
+									m4Passed
+										? "bg-[#0f9480]/15 text-[#0b7a6a] dark:text-[#5fd3c4]"
+										: "bg-soft text-muted",
+								)}
+								title={`MiniMax M4 avg@2: ${m4.passAvg2}/${m4.totalAvg2}`}
+							>
+								{m4.passAvg2}/{m4.totalAvg2}
+							</span>
+							<SubcheckBar pct={m4.meanSubcheckPct} passCount={m4.passAvg2} tone="minimax" />
+							<span className="tnum text-[10.5px] text-muted">
+								{m4.meanSubcheckPct != null ? `${m4.meanSubcheckPct.toFixed(0)}%` : "—"}
+							</span>
+						</div>
+						<div className="flex shrink-0 items-center gap-1">
+							{m4.runs.map((r) => (
+								<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="MiniMax M4" compact />
 							))}
 						</div>
 					</div>
@@ -835,6 +871,7 @@ function EvolutionMatrixTable({ tasks, isV10 = false }: { tasks: EvolutionTaskSu
 						<th className="px-3 py-2.5">Diff vs Prev</th>
 						<th className="px-3 py-2.5">gpt-6.2-sol (m)</th>
 						<th className="px-3 py-2.5 text-[#0284c7] dark:text-[#38bdf8]">DeepSeek 1214 (avg@2)</th>
+						{isV10 && <th className="px-3 py-2.5 text-[#e11d48] dark:text-[#fb7185]">MiniMax M4 (avg@2)</th>}
 						{!isV10 && <th className="px-3 py-2.5">DeepSeek 1017 (avg@2)</th>}
 						<th className="px-3 py-2.5">Qwen4-35B-A3B (avg@2)</th>
 						<th className="px-3 py-2.5 text-right">Action</th>
@@ -948,6 +985,33 @@ function EvolutionMatrixTable({ tasks, isV10 = false }: { tasks: EvolutionTaskSu
 										<span className="text-[11px] text-subtle">—</span>
 									)}
 								</td>
+								{isV10 && (
+									<td className="px-3 py-2 whitespace-nowrap">
+										{ver.minimaxM4 && ver.minimaxM4.totalAll > 0 ? (
+											<div className="flex items-center gap-2">
+												<span
+													className={cx(
+														"tnum w-8 font-semibold",
+														ver.minimaxM4.passAvg2 > 0 ? "text-[#0b7a6a] dark:text-[#5fd3c4]" : "text-muted",
+													)}
+												>
+													{ver.minimaxM4.passAvg2}/{ver.minimaxM4.totalAvg2}
+												</span>
+												<SubcheckBar pct={ver.minimaxM4.meanSubcheckPct} passCount={ver.minimaxM4.passAvg2} tone="minimax" />
+												<span className="tnum w-9 text-[11px] text-muted">
+													{ver.minimaxM4.meanSubcheckPct != null ? `${ver.minimaxM4.meanSubcheckPct.toFixed(0)}%` : "—"}
+												</span>
+												<div className="flex items-center gap-1">
+													{ver.minimaxM4.runs.map((r) => (
+														<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="MiniMax M4" compact />
+													))}
+												</div>
+											</div>
+										) : (
+											<span className="text-[11px] text-subtle">—</span>
+										)}
+									</td>
+								)}
 								{!isV10 && (
 									<td className="px-3 py-2 whitespace-nowrap">
 										<div className="flex items-center gap-2">
@@ -1275,16 +1339,21 @@ export function EvolutionExplorerPage() {
 
 								<div className="rounded-lg border border-[#0284c7]/40 bg-raised/90 p-3.5 shadow-card">
 									<div className="text-[11.5px] font-medium text-[#0284c7] dark:text-[#38bdf8]">Wave-1 19-Task avg@2 Eval</div>
-									<div className="tnum mt-1 flex items-baseline gap-2">
-										<span className="text-[20px] font-bold tracking-tight text-ink">
-											DS1214 {m1214 ? `${m1214.finalPass}/${m1214.finalTotal}` : "—"}
-										</span>
-										<span className="text-[12px] text-muted">
-											· Q4 {mq4 ? `${mq4.finalPass}/${mq4.finalTotal}` : "—"}
+									<div className="tnum mt-1 flex flex-wrap items-baseline gap-x-2 text-[15px] font-bold tracking-tight text-ink">
+										<span>DS1214 {m1214 ? `${m1214.finalPass}/${m1214.finalTotal}` : "—"}</span>
+										{s.modelStats?.minimaxM4 && (
+											<span className="text-[#e11d48] dark:text-[#fb7185]">
+												M4 {s.modelStats.minimaxM4.finalPass}/{s.modelStats.minimaxM4.finalTotal}
+											</span>
+										)}
+										<span className="text-[12px] font-medium text-muted">
+											Q4 {mq4 ? `${mq4.finalPass}/${mq4.finalTotal}` : "—"}
 										</span>
 									</div>
 									<p className="tnum mt-1.5 text-[11.5px] leading-snug text-muted">
-										Mean sub-check: DS-1214 {m1214?.finalMeanSubcheckPct != null ? `${m1214.finalMeanSubcheckPct.toFixed(1)}%` : "—"} vs Qwen4 {mq4?.finalMeanSubcheckPct != null ? `${mq4.finalMeanSubcheckPct.toFixed(1)}%` : "—"}.
+										Sub-check: DS1214 {m1214?.finalMeanSubcheckPct != null ? `${m1214.finalMeanSubcheckPct.toFixed(1)}%` : "—"}
+										{s.modelStats?.minimaxM4?.finalMeanSubcheckPct != null ? ` · M4 ${s.modelStats.minimaxM4.finalMeanSubcheckPct.toFixed(1)}%` : ""}
+										{` · Q4 ${mq4?.finalMeanSubcheckPct != null ? `${mq4.finalMeanSubcheckPct.toFixed(1)}%` : "—"}`}
 									</p>
 								</div>
 							</div>
@@ -2184,6 +2253,7 @@ export function EvolutionTaskDetailPage() {
 								<th className="py-2 pr-3">Version</th>
 								<th className="py-2 pr-3 text-model-openai">gpt-6.2-sol (medium)</th>
 								<th className="py-2 pr-3 text-[#0284c7] dark:text-[#38bdf8]">DeepSeek 1214</th>
+								{isV10 && <th className="py-2 pr-3 text-[#e11d48] dark:text-[#fb7185]">MiniMax M4</th>}
 								{!isV10 && <th className="py-2 pr-3 text-model-deepseek">DeepSeek 1017</th>}
 								<th className="py-2 pr-0 text-model-qwen">Qwen4-35B-A3B</th>
 							</tr>
@@ -2258,6 +2328,35 @@ export function EvolutionTaskDetailPage() {
 												<span className="text-[11.5px] text-subtle">—</span>
 											)}
 										</td>
+										{isV10 && (
+											<td className="py-2.5 pr-3">
+												{ver.minimaxM4 && ver.minimaxM4.totalAll > 0 ? (
+													<div className="space-y-1.5">
+														<div className="flex items-center gap-2">
+															<span
+																className={cx(
+																	"tnum font-semibold",
+																	ver.minimaxM4.passAvg2 > 0 ? "text-[#0b7a6a] dark:text-[#5fd3c4]" : "text-ink",
+																)}
+															>
+																{ver.minimaxM4.passAvg2}/{ver.minimaxM4.totalAvg2} avg@2
+															</span>
+															<SubcheckBar pct={ver.minimaxM4.meanSubcheckPct} passCount={ver.minimaxM4.passAvg2} tone="minimax" />
+															<span className="tnum text-[11.5px] text-muted">
+																mean {ver.minimaxM4.meanSubcheckPct != null ? `${ver.minimaxM4.meanSubcheckPct.toFixed(1)}%` : "—"}
+															</span>
+														</div>
+														<div className="flex flex-wrap gap-1.5">
+															{ver.minimaxM4.runs.map((r) => (
+																<RunChip key={r.sample} run={r} label={`s${r.sample}`} modelLabel="MiniMax M4" />
+															))}
+														</div>
+													</div>
+												) : (
+													<span className="text-[11.5px] text-subtle">—</span>
+												)}
+											</td>
+										)}
 										{!isV10 && (
 											<td className="py-2.5 pr-3">
 												<div className="space-y-1.5">

@@ -1,7 +1,7 @@
 {
  "name": "NetBench v10 Real-Systems (55 Tasks) · Task Evolution Explorer",
  "track": "v10",
- "generatedUtc": "2026-12-19T14:55:00+00:00",
+ "generatedUtc": "2026-12-19T15:45:46+00:00",
  "stacks": [
   {
    "id": "ebpf-dpdk",
@@ -42,7 +42,7 @@
   "deepseek1214EvoSolvedTasks": 0,
   "sol62mEvoPassed": 84,
   "sol62mEvoTotal": 84,
-  "totalTrajectories": 215,
+  "totalTrajectories": 253,
   "stackCounts": {
    "p4": 12,
    "netstack": 19,
@@ -61,6 +61,21 @@
     "finalTotal": 38,
     "evoMeanSubcheckPct": null,
     "finalMeanSubcheckPct": 32.8,
+    "evoTimeoutPct": null,
+    "finalTimeoutPct": null,
+    "evoSolvedTaskNumbers": []
+   },
+   "minimaxM4": {
+    "evoPass": 0,
+    "evoTotal": 0,
+    "v8EvoPass": 0,
+    "v8EvoTotal": 0,
+    "v9EvoPass": 0,
+    "v9EvoTotal": 0,
+    "finalPass": 2,
+    "finalTotal": 38,
+    "evoMeanSubcheckPct": null,
+    "finalMeanSubcheckPct": 34.8,
     "evoTimeoutPct": null,
     "finalTimeoutPct": null,
     "evoSolvedTaskNumbers": []
@@ -208,6 +223,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -267,6 +291,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -342,6 +375,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -409,6 +451,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -467,6 +518,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -560,6 +620,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -628,6 +697,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -687,6 +765,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -780,6 +867,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -839,6 +935,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -914,6 +1019,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -981,6 +1095,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -1040,6 +1163,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -1125,6 +1257,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -1225,6 +1366,44 @@
         "timeout": true,
         "detail": "hidden tests 0/37 · AgentTimeoutError",
         "sessionId": "01a28a03-e020-7c01-8da1-cfcc0b706ae5",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 74.3,
+      "bestSubcheckPct": 75.7,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 28,
+        "subcheckTotal": 37,
+        "subcheckPct": 75.7,
+        "turns": 98,
+        "durationSec": 5452.8,
+        "timeout": true,
+        "detail": "hidden tests 28/37 · AgentTimeoutError",
+        "sessionId": "01a28e53-1449-74e1-bc35-9de16dd53b63",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 27,
+        "subcheckTotal": 37,
+        "subcheckPct": 73.0,
+        "turns": 101,
+        "durationSec": 5400.9,
+        "timeout": true,
+        "detail": "hidden tests 27/37 · AgentTimeoutError",
+        "sessionId": "01a28e53-7719-7d26-92d8-523bf05bebd8",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -1343,6 +1522,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -1402,6 +1590,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -1502,6 +1699,44 @@
         "timeout": true,
         "detail": "hidden tests 21/28 · AgentTimeoutError",
         "sessionId": "01a28a04-1c31-705c-a8bc-824cc3d1efe0",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 78.6,
+      "bestSubcheckPct": 85.7,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 24,
+        "subcheckTotal": 28,
+        "subcheckPct": 85.7,
+        "turns": 90,
+        "durationSec": 5400.9,
+        "timeout": true,
+        "detail": "hidden tests 24/28 · AgentTimeoutError",
+        "sessionId": "01a28e53-1e82-7bd3-80a8-05ffff6f6737",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 20,
+        "subcheckTotal": 28,
+        "subcheckPct": 71.4,
+        "turns": 75,
+        "durationSec": 5445.1,
+        "timeout": true,
+        "detail": "hidden tests 20/28 · AgentTimeoutError",
+        "sessionId": "01a28e53-8005-7876-9f50-4e46339d6293",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -1620,6 +1855,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -1687,6 +1931,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -1746,6 +1999,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -1846,6 +2108,44 @@
         "timeout": true,
         "detail": "hidden tests 1/19 · AgentTimeoutError",
         "sessionId": "01a28ab9-24de-74f4-a71b-05dcf50175a1",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 29.0,
+      "bestSubcheckPct": 31.6,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 6,
+        "subcheckTotal": 19,
+        "subcheckPct": 31.6,
+        "turns": 60,
+        "durationSec": 3601.5,
+        "timeout": true,
+        "detail": "hidden tests 6/19 · AgentTimeoutError",
+        "sessionId": "01a28ea5-e852-7f92-a05f-58000fd5942c",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 5,
+        "subcheckTotal": 19,
+        "subcheckPct": 26.3,
+        "turns": 52,
+        "durationSec": 3621.5,
+        "timeout": true,
+        "detail": "hidden tests 5/19 · AgentTimeoutError",
+        "sessionId": "01a28ea6-678d-7039-bdc1-3b55b34b0afd",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -1964,6 +2264,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -2022,6 +2331,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -2121,6 +2439,44 @@
         "timeout": true,
         "detail": "hidden tests 14/27 · AgentTimeoutError",
         "sessionId": "01a28aa9-6dab-7eeb-9021-5e909174d09c",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 29.6,
+      "bestSubcheckPct": 29.6,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 8,
+        "subcheckTotal": 27,
+        "subcheckPct": 29.6,
+        "turns": 41,
+        "durationSec": 3600.9,
+        "timeout": true,
+        "detail": "hidden tests 8/27 · AgentTimeoutError",
+        "sessionId": "01a28ea6-2bdf-7c35-a22e-5ad4c2fa72de",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 8,
+        "subcheckTotal": 27,
+        "subcheckPct": 29.6,
+        "turns": 65,
+        "durationSec": 4145.5,
+        "timeout": true,
+        "detail": "hidden tests 8/27 · AgentTimeoutError",
+        "sessionId": "01a28ea6-97ff-7821-ac3d-7287f6720607",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -2239,6 +2595,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -2297,6 +2662,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -2396,6 +2770,44 @@
         "timeout": true,
         "detail": "hidden tests 16/29 · AgentTimeoutError",
         "sessionId": "01a28a55-ab8a-70d9-bd2e-a893b068090e",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 56.9,
+      "bestSubcheckPct": 58.6,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 16,
+        "subcheckTotal": 29,
+        "subcheckPct": 55.2,
+        "turns": 62,
+        "durationSec": 5478.0,
+        "timeout": true,
+        "detail": "hidden tests 16/29 · AgentTimeoutError",
+        "sessionId": "01a28e53-2887-767a-8453-4fabe087ab3e",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 17,
+        "subcheckTotal": 29,
+        "subcheckPct": 58.6,
+        "turns": 69,
+        "durationSec": 5400.9,
+        "timeout": true,
+        "detail": "hidden tests 17/29 · AgentTimeoutError",
+        "sessionId": "01a28e53-873a-7452-8cf2-7f6eec1735b9",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -2514,6 +2926,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -2573,6 +2994,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -2648,6 +3078,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -2715,6 +3154,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -2773,6 +3221,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -2866,6 +3323,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -2932,6 +3398,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -2990,6 +3465,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -3089,6 +3573,44 @@
         "timeout": false,
         "detail": "hidden tests 1/22",
         "sessionId": "01a28a56-3d71-7e64-ae04-9a17133becee",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 4.5,
+      "bestSubcheckPct": 4.5,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 1,
+        "subcheckTotal": 22,
+        "subcheckPct": 4.5,
+        "turns": 158,
+        "durationSec": 5411.5,
+        "timeout": true,
+        "detail": "hidden tests 1/22 · AgentTimeoutError",
+        "sessionId": "01a28e53-2bea-7742-aef1-6610525a17e5",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 1,
+        "subcheckTotal": 22,
+        "subcheckPct": 4.5,
+        "turns": 220,
+        "durationSec": 5424.5,
+        "timeout": true,
+        "detail": "hidden tests 1/22 · AgentTimeoutError",
+        "sessionId": "01a28e53-8f31-7427-9a03-d5d2e99ece47",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -3207,6 +3729,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -3266,6 +3797,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -3341,6 +3881,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -3408,6 +3957,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -3467,6 +4025,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -3560,6 +4127,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -3627,6 +4203,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -3686,6 +4271,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -3785,6 +4379,44 @@
         "timeout": true,
         "detail": "hidden tests 1/28 · AgentTimeoutError",
         "sessionId": "01a28aa9-32d1-798f-a7b4-fcf2674c09b4",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 3.6,
+      "bestSubcheckPct": 3.6,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 1,
+        "subcheckTotal": 28,
+        "subcheckPct": 3.6,
+        "turns": 70,
+        "durationSec": 3762.7,
+        "timeout": true,
+        "detail": "hidden tests 1/28 · AgentTimeoutError",
+        "sessionId": "01a28ea6-3329-7654-ae7b-864bd7a22485",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 1,
+        "subcheckTotal": 28,
+        "subcheckPct": 3.6,
+        "turns": 33,
+        "durationSec": 3644.0,
+        "timeout": true,
+        "detail": "hidden tests 1/28 · AgentTimeoutError",
+        "sessionId": "01a28ea6-b070-76c5-a7da-49ffa5531db0",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -3903,6 +4535,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -3962,6 +4603,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -4037,6 +4687,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -4096,6 +4755,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -4189,6 +4857,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -4256,6 +4933,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -4315,6 +5001,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -4415,6 +5110,44 @@
         "timeout": true,
         "detail": "hidden tests 0/39 · AgentTimeoutError",
         "sessionId": "01a28a56-48c2-7dd6-9845-2821d1de5347",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 0.0,
+      "bestSubcheckPct": 0.0,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 0,
+        "subcheckTotal": 39,
+        "subcheckPct": 0.0,
+        "turns": 46,
+        "durationSec": 5555.6,
+        "timeout": true,
+        "detail": "hidden tests 0/39 · AgentTimeoutError",
+        "sessionId": "01a28e53-33a6-7fdd-ab22-dae6fbf2af05",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 0,
+        "subcheckTotal": 39,
+        "subcheckPct": 0.0,
+        "turns": 41,
+        "durationSec": 5472.8,
+        "timeout": true,
+        "detail": "hidden tests 0/39 · AgentTimeoutError",
+        "sessionId": "01a28e53-96c7-773f-9d87-49ba5ec9d5c6",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -4533,6 +5266,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -4599,6 +5341,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -4657,6 +5408,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -4756,6 +5516,44 @@
         "timeout": true,
         "detail": "hidden tests 4/5 · AgentTimeoutError",
         "sessionId": "01a28a56-5aaf-726a-b077-9d405b7551c6",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 0.4,
+      "bestSubcheckPct": 0.8,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 0,
+        "subcheckTotal": 866,
+        "subcheckPct": 0.0,
+        "turns": 75,
+        "durationSec": 5569.4,
+        "timeout": true,
+        "detail": "hidden tests 0/1 · AgentTimeoutError",
+        "sessionId": "01a28e53-5adc-7c54-86cc-7e5aff23f221",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 7,
+        "subcheckTotal": 866,
+        "subcheckPct": 0.8,
+        "turns": 66,
+        "durationSec": 5430.9,
+        "timeout": true,
+        "detail": "hidden tests 7/8 · AgentTimeoutError",
+        "sessionId": "01a28e53-c2b4-71ff-b17c-fb2a2cca9202",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -4874,6 +5672,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -4933,6 +5740,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -5008,6 +5824,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -5074,6 +5899,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -5132,6 +5966,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -5225,6 +6068,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -5292,6 +6144,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -5351,6 +6212,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -5451,6 +6321,44 @@
         "timeout": true,
         "detail": "hidden tests 15/30 · AgentTimeoutError",
         "sessionId": "01a28a56-58d8-7461-af9f-f116c91e7e23",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 11.7,
+      "bestSubcheckPct": 23.3,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 7,
+        "subcheckTotal": 30,
+        "subcheckPct": 23.3,
+        "turns": 52,
+        "durationSec": 5511.9,
+        "timeout": true,
+        "detail": "hidden tests 7/30 · AgentTimeoutError",
+        "sessionId": "01a28e53-52fc-7664-9379-c7927b4829c9",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 0,
+        "subcheckTotal": 30,
+        "subcheckPct": 0.0,
+        "turns": 91,
+        "durationSec": 5545.9,
+        "timeout": true,
+        "detail": "hidden tests 0/30 · AgentTimeoutError",
+        "sessionId": "01a28e53-ba6b-7c81-905f-6b1193e0a52e",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -5569,6 +6477,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -5627,6 +6544,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -5727,6 +6653,44 @@
         "timeout": true,
         "detail": "hidden tests 99/168 · AgentTimeoutError",
         "sessionId": "01a28a04-0e33-741a-8a05-c000c2f50943",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 97.6,
+      "bestSubcheckPct": 97.6,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 164,
+        "subcheckTotal": 168,
+        "subcheckPct": 97.6,
+        "turns": 100,
+        "durationSec": 5533.5,
+        "timeout": true,
+        "detail": "hidden tests 164/168 · AgentTimeoutError",
+        "sessionId": "01a28e53-4b29-7f61-9118-95a09cb22578",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 164,
+        "subcheckTotal": 168,
+        "subcheckPct": 97.6,
+        "turns": 88,
+        "durationSec": 5494.0,
+        "timeout": true,
+        "detail": "hidden tests 164/168 · AgentTimeoutError",
+        "sessionId": "01a28e53-b264-761f-88d2-ec7b5e1b069a",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -5845,6 +6809,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -5904,6 +6877,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -6003,6 +6985,44 @@
         "timeout": true,
         "detail": "hidden tests 0/22 · AgentTimeoutError",
         "sessionId": "01a28aa9-1753-7240-87d4-16381bc644cb",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 13.7,
+      "bestSubcheckPct": 27.3,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 0,
+        "subcheckTotal": 22,
+        "subcheckPct": 0.0,
+        "turns": 18,
+        "durationSec": 3613.0,
+        "timeout": true,
+        "detail": "hidden tests 0/22 · AgentTimeoutError",
+        "sessionId": "01a28ea6-4355-7a5e-b22e-66090db10d21",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 6,
+        "subcheckTotal": 22,
+        "subcheckPct": 27.3,
+        "turns": 37,
+        "durationSec": 3600.9,
+        "timeout": true,
+        "detail": "hidden tests 6/22 · AgentTimeoutError",
+        "sessionId": "01a28ea6-cc3b-73d5-9285-02b1f6c9d863",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -6150,6 +7170,44 @@
        }
       ]
      },
+     "minimaxM4": {
+      "passAvg2": 1,
+      "totalAvg2": 2,
+      "passAll": 1,
+      "totalAll": 2,
+      "meanSubcheckPct": 54.5,
+      "bestSubcheckPct": 100.0,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "pass",
+        "reward": 1.0,
+        "subcheckPassed": 11,
+        "subcheckTotal": 11,
+        "subcheckPct": 100.0,
+        "turns": 34,
+        "durationSec": 3602.7,
+        "timeout": true,
+        "detail": "hidden tests 11/11 · AgentTimeoutError",
+        "sessionId": "01a28eb5-efc4-7687-81e4-095b1b062d90",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 1,
+        "subcheckTotal": 11,
+        "subcheckPct": 9.1,
+        "turns": 34,
+        "durationSec": 3600.9,
+        "timeout": true,
+        "detail": "hidden tests 1/11 · AgentTimeoutError",
+        "sessionId": "01a28ea7-2765-7f43-956f-17cb0a33d478",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 2,
@@ -6264,6 +7322,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -6355,6 +7422,44 @@
         "timeout": true,
         "detail": "hidden tests 23/36 · AgentTimeoutError",
         "sessionId": "01a28a8e-e8c7-74e2-b62b-71169329472c",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 1,
+      "totalAvg2": 2,
+      "passAll": 1,
+      "totalAll": 2,
+      "meanSubcheckPct": 97.2,
+      "bestSubcheckPct": 100.0,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "pass",
+        "reward": 1.0,
+        "subcheckPassed": 36,
+        "subcheckTotal": 36,
+        "subcheckPct": 100.0,
+        "turns": 62,
+        "durationSec": 3639.9,
+        "timeout": true,
+        "detail": "hidden tests 36/36 · AgentTimeoutError",
+        "sessionId": "01a28ea5-fdbe-75aa-b12d-6a9975f57d25",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 34,
+        "subcheckTotal": 36,
+        "subcheckPct": 94.4,
+        "turns": 47,
+        "durationSec": 3603.5,
+        "timeout": true,
+        "detail": "hidden tests 34/36 · AgentTimeoutError",
+        "sessionId": "01a28ea8-0c58-7723-ae33-7fa110e27be5",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -6473,6 +7578,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -6539,6 +7653,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -6597,6 +7720,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -6696,6 +7828,44 @@
         "timeout": true,
         "detail": "hidden tests 0/27 · AgentTimeoutError",
         "sessionId": "01a28a8e-92a5-781f-b409-9b479e61cd50",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 7.4,
+      "bestSubcheckPct": 7.4,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 2,
+        "subcheckTotal": 27,
+        "subcheckPct": 7.4,
+        "turns": 59,
+        "durationSec": 3608.5,
+        "timeout": true,
+        "detail": "hidden tests 2/27 · AgentTimeoutError",
+        "sessionId": "01a28e97-5c0b-7198-bd0e-a628c57c460b",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 2,
+        "subcheckTotal": 27,
+        "subcheckPct": 7.4,
+        "turns": 64,
+        "durationSec": 3736.1,
+        "timeout": true,
+        "detail": "hidden tests 2/27 · AgentTimeoutError",
+        "sessionId": "01a28ea6-e165-73af-a51d-547e96953ef9",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -6814,6 +7984,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -6872,6 +8051,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -6946,6 +8134,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -7004,6 +8201,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -7097,6 +8303,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -7155,6 +8370,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -7254,6 +8478,44 @@
         "timeout": true,
         "detail": "hidden tests 14/27 · AgentTimeoutError",
         "sessionId": "01a28a8e-ac77-74e5-bb3f-60c3780bfff8",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 44.4,
+      "bestSubcheckPct": 48.1,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 11,
+        "subcheckTotal": 27,
+        "subcheckPct": 40.7,
+        "turns": 56,
+        "durationSec": 3636.8,
+        "timeout": true,
+        "detail": "hidden tests 11/27 · AgentTimeoutError",
+        "sessionId": "01a28e8b-1d95-7927-bb77-24b9b2adbdd1",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 13,
+        "subcheckTotal": 27,
+        "subcheckPct": 48.1,
+        "turns": 83,
+        "durationSec": 3600.9,
+        "timeout": true,
+        "detail": "hidden tests 13/27 · AgentTimeoutError",
+        "sessionId": "01a28ea6-9efc-7f49-b7fc-e9a695f32eef",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -7372,6 +8634,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -7463,6 +8734,44 @@
         "timeout": true,
         "detail": "hidden tests 0/125 · AgentTimeoutError",
         "sessionId": "01a28a8e-7da1-78bb-91f6-adc8fed6d284",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 48.4,
+      "bestSubcheckPct": 96.8,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 0,
+        "subcheckTotal": 125,
+        "subcheckPct": 0.0,
+        "turns": 36,
+        "durationSec": 3620.3,
+        "timeout": true,
+        "detail": "hidden tests 0/125 · AgentTimeoutError",
+        "sessionId": "01a28e53-d229-7e56-90fe-5cbdc3a989fd",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 121,
+        "subcheckTotal": 125,
+        "subcheckPct": 96.8,
+        "turns": 69,
+        "durationSec": 3603.0,
+        "timeout": true,
+        "detail": "hidden tests 121/125 · AgentTimeoutError",
+        "sessionId": "01a28ea6-4c5d-7346-98af-9d7783d8c705",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -7581,6 +8890,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -7639,6 +8957,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -7714,6 +9041,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -7780,6 +9116,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -7838,6 +9183,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -7956,6 +9310,44 @@
         "timeout": true,
         "detail": "hidden tests 17/17 · AgentTimeoutError",
         "sessionId": "01a28a03-fe1a-77f8-b774-958ac43a27d1",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 5.9,
+      "bestSubcheckPct": 11.8,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 0,
+        "subcheckTotal": 17,
+        "subcheckPct": 0.0,
+        "turns": 70,
+        "durationSec": 5426.1,
+        "timeout": true,
+        "detail": "hidden tests 0/17 · AgentTimeoutError",
+        "sessionId": "01a28e53-4316-7db4-8fa4-ec28174023c2",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 2,
+        "subcheckTotal": 17,
+        "subcheckPct": 11.8,
+        "turns": 64,
+        "durationSec": 4428.7,
+        "timeout": false,
+        "detail": "hidden tests 2/17",
+        "sessionId": "01a28e53-62da-7239-b0a8-f67945c1a0e6",
         "project": "netbench-v10-realnet"
        }
       ]
@@ -8103,6 +9495,44 @@
        }
       ]
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 2,
+      "passAll": 0,
+      "totalAll": 2,
+      "meanSubcheckPct": 3.4,
+      "bestSubcheckPct": 3.4,
+      "runs": [
+       {
+        "sample": 1,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 1,
+        "subcheckTotal": 29,
+        "subcheckPct": 3.4,
+        "turns": 73,
+        "durationSec": 3601.2,
+        "timeout": true,
+        "detail": "hidden tests 1/29 · AgentTimeoutError",
+        "sessionId": "01a28e75-3f74-7679-9862-2cac49673456",
+        "project": "netbench-v10-realnet"
+       },
+       {
+        "sample": 2,
+        "verdict": "fail",
+        "reward": 0.0,
+        "subcheckPassed": 1,
+        "subcheckTotal": 29,
+        "subcheckPct": 3.4,
+        "turns": 11,
+        "durationSec": 531.0,
+        "timeout": false,
+        "detail": "hidden tests 1/29",
+        "sessionId": "01a28ea6-97eb-757e-aec5-aac3b8d41c34",
+        "project": "netbench-v10-realnet"
+       }
+      ]
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 2,
@@ -8217,6 +9647,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -8276,6 +9715,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -8350,6 +9798,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -8408,6 +9865,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -8501,6 +9967,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -8559,6 +10034,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -8652,6 +10136,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -8710,6 +10203,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -8803,6 +10305,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -8862,6 +10373,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -8955,6 +10475,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -9013,6 +10542,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -9106,6 +10644,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -9164,6 +10711,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -9257,6 +10813,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -9342,6 +10907,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -9400,6 +10974,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -9493,6 +11076,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -9578,6 +11170,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -9636,6 +11237,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -9729,6 +11339,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -9806,6 +11425,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -9899,6 +11527,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -9984,6 +11621,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -10042,6 +11688,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -10135,6 +11790,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -10212,6 +11876,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -10305,6 +11978,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -10390,6 +12072,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -10448,6 +12139,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -10541,6 +12241,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -10599,6 +12308,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -10692,6 +12410,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -10777,6 +12504,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -10835,6 +12571,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -10928,6 +12673,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -11005,6 +12759,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -11098,6 +12861,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -11156,6 +12928,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -11249,6 +13030,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -11307,6 +13097,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,
@@ -11400,6 +13199,15 @@
       "bestSubcheckPct": null,
       "runs": []
      },
+     "minimaxM4": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
      "qwen4": {
       "passAvg2": 0,
       "totalAvg2": 0,
@@ -11477,6 +13285,15 @@
       "runs": []
      },
      "deepseek1214": {
+      "passAvg2": 0,
+      "totalAvg2": 0,
+      "passAll": 0,
+      "totalAll": 0,
+      "meanSubcheckPct": null,
+      "bestSubcheckPct": null,
+      "runs": []
+     },
+     "minimaxM4": {
       "passAvg2": 0,
       "totalAvg2": 0,
       "passAll": 0,

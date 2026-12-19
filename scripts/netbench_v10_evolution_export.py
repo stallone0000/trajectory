@@ -31,6 +31,7 @@ import netbench_v10_export as nv10  # type: ignore
 DEFAULT_BENCH_ROOT = pathlib.Path("/data/shared/benchmarks/network-agent-benchmark-20261107")
 DEFAULT_V10_SYNTH_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-synth-20261218-v10-realnet")
 DEFAULT_V10_EVAL_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-eval-v10-realnet-20261219")
+DEFAULT_V10_M4_EVAL_ROOT = pathlib.Path("/data/shared/benchmarks/dgx-eval-v10-minimax-m4-20261219")
 V10_PROJECT = "netbench-v10-realnet"
 V10_EVO_PROJECT = "netbench-v10-evo"
 
@@ -177,16 +178,16 @@ def export_v10_evolution(
     mswea = json.loads(mswea_path.read_text(encoding="utf-8")) if mswea_path.is_file() else {"sessions": {}}
     mswea_sessions = mswea.get("sessions") or {}
 
-    # Load v10 eval ledger for canonical verifier sub-check denominators
+    # Load v10 eval ledgers (Bailian + XHS-MaaS MiniMax M4) for canonical verifier sub-check denominators
     ledger_by_key: dict[tuple[str, str, int], dict[str, Any]] = {}
-    ledger_p = v10_eval_root / "EVAL-LEDGER.jsonl"
-    if ledger_p.is_file():
-        for ln in ledger_p.read_text(encoding="utf-8").splitlines():
-            if not ln.strip():
-                continue
-            r = json.loads(ln)
-            if r.get("valid_execution"):
-                ledger_by_key[(_norm_model(str(r["model"])), str(r["task_id"]), int(r.get("sample", 1)))] = r
+    for ledger_p in (v10_eval_root / "EVAL-LEDGER.jsonl", DEFAULT_V10_M4_EVAL_ROOT / "EVAL-LEDGER.jsonl"):
+        if ledger_p.is_file():
+            for ln in ledger_p.read_text(encoding="utf-8").splitlines():
+                if not ln.strip():
+                    continue
+                r = json.loads(ln)
+                if r.get("valid_execution"):
+                    ledger_by_key[(_norm_model(str(r["model"])), str(r["task_id"]), int(r.get("sample", 1)))] = r
 
     # Index all sessions from netbench-v10-realnet & netbench-v10-evo by (version_task_id, norm_model)
     canonical_total: dict[str, int] = {}
@@ -235,6 +236,9 @@ def export_v10_evolution(
     ds1214_final_pass = 0
     ds1214_final_total = 0
     ds1214_final_pcts: list[float] = []
+    m4_final_pass = 0
+    m4_final_total = 0
+    m4_final_pcts: list[float] = []
     qwen4_final_pass = 0
     qwen4_final_total = 0
     qwen4_final_pcts: list[float] = []
@@ -395,16 +399,23 @@ def export_v10_evolution(
                 return out_runs
 
             ds1214_runs = collect_model_runs("deepseek-v4.1-flash-1214")
+            m4_runs = collect_model_runs("minimax-m4")
             qwen4_runs = collect_model_runs("qwen4-35b-a3b")
             ds1214_agg = _build_model_agg(ds1214_runs)
+            m4_agg = _build_model_agg(m4_runs)
             qwen4_agg = _build_model_agg(qwen4_runs)
-            if is_final and (ds1214_runs or qwen4_runs):
+            if is_final and (ds1214_runs or m4_runs or qwen4_runs):
                 task_has_wave1_eval = True
                 ds1214_final_pass += ds1214_agg["passAvg2"]
                 ds1214_final_total += ds1214_agg["totalAvg2"]
                 for r in ds1214_runs[:2]:
                     if r["subcheckPct"] is not None:
                         ds1214_final_pcts.append(r["subcheckPct"])
+                m4_final_pass += m4_agg["passAvg2"]
+                m4_final_total += m4_agg["totalAvg2"]
+                for r in m4_runs[:2]:
+                    if r["subcheckPct"] is not None:
+                        m4_final_pcts.append(r["subcheckPct"])
                 qwen4_final_pass += qwen4_agg["passAvg2"]
                 qwen4_final_total += qwen4_agg["totalAvg2"]
                 for r in qwen4_runs[:2]:
@@ -426,6 +437,7 @@ def export_v10_evolution(
                 "sol62m": sol_summary,
                 "deepseek": _empty_model_agg(),
                 "deepseek1214": ds1214_agg,
+                "minimaxM4": m4_agg,
                 "qwen4": qwen4_agg,
             }
             version_summaries.append(ver_summary)
@@ -537,6 +549,21 @@ def export_v10_evolution(
                     "finalTotal": ds1214_final_total,
                     "evoMeanSubcheckPct": None,
                     "finalMeanSubcheckPct": round(sum(ds1214_final_pcts) / len(ds1214_final_pcts), 1) if ds1214_final_pcts else None,
+                    "evoTimeoutPct": None,
+                    "finalTimeoutPct": None,
+                    "evoSolvedTaskNumbers": [],
+                },
+                "minimaxM4": {
+                    "evoPass": 0,
+                    "evoTotal": 0,
+                    "v8EvoPass": 0,
+                    "v8EvoTotal": 0,
+                    "v9EvoPass": 0,
+                    "v9EvoTotal": 0,
+                    "finalPass": m4_final_pass,
+                    "finalTotal": m4_final_total,
+                    "evoMeanSubcheckPct": None,
+                    "finalMeanSubcheckPct": round(sum(m4_final_pcts) / len(m4_final_pcts), 1) if m4_final_pcts else None,
                     "evoTimeoutPct": None,
                     "finalTimeoutPct": None,
                     "evoSolvedTaskNumbers": [],
